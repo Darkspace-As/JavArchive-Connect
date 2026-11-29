@@ -15,8 +15,8 @@ from test_storage import store
 
 
 @contextmanager
-def server_for(store):
-    with HTTPServer(("127.0.0.1", 0), Handler) as server:
+def server_for(store, handler=Handler):
+    with HTTPServer(("127.0.0.1", 0), handler) as server:
         server.store = store
         thread = Thread(target=server.serve_forever, daemon=True)
         thread.start()
