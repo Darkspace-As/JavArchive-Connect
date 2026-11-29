@@ -24,6 +24,7 @@ bash native/scripts/build-device-ipa.sh ./device-output
 在 Mac 上执行：
 
 ```sh
+bash native/scripts/prepare-assets.sh
 cd native
 xcodegen generate
 open JavConnect.xcodeproj
@@ -36,3 +37,5 @@ Apple 官方说明：https://developer.apple.com/documentation/xcode/distributin
 ## 验收边界
 
 设备编译和 IPA ZIP 校验不是签名验证、安装验证或真机运行。尚未提供签名 IPA、TestFlight、App Store 发布、真实 Notion OAuth 登录或真实设备验收。需先验收 PR #15，再合并此候选；不允许绕过失败的 CI。
+
+自 v0.14.0 候选起，原生构建先执行 `bash native/scripts/prepare-assets.sh`（在仓库根目录），生成 1024×1024 原创 RGB AppIcon.png。设备打包脚本会自动生成并校验图标，检查 CFBundleIconName 及 Assets.car。生成图片不提交；Swift 源文件和 asset catalog 配置纳入版本控制。
