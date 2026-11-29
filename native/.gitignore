@@ -3,3 +3,9 @@
 JavConnect.xcodeproj/
 DerivedData/
 *.xcuserstate
+
+*.ipa
+*.xcarchive/
+*.p12
+*.mobileprovision
+device-output/
