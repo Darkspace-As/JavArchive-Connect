@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.13.0 — Consolidated release preparation candidate
+
+- v0.10.5: six CI jobs and device package workflow passed; PR #16 merged. Add native PDF, explicit collection rename/delete, local delivery receipt visibility, appearance preferences, app-switcher cover, private compact JSON import into Python and regression tests. Combined candidate CI pending. No production OAuth, complete private-state migration, host integration, signed IPA/device run or stable release.
+
 ## 0.10.5 — iOS unsigned device package candidate
 
 - Add separate Release iphoneos device build, arm64/platform and IPA ZIP checks, checksum/build metadata, seven-day workflow artifact and local signing guide. No signed IPA or real device validation. Prior v0.10.4 fixes pass native build in CI #463; WebKit version-status assertion failed once and its job was re-run; merge remains gated.
