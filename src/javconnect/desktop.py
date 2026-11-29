@@ -34,7 +34,10 @@ def launch(engine):
     import tkinter as tk
     from tkinter import ttk, filedialog, messagebox, simpledialog
     ctl = DesktopController(engine)
-    root = tk.Tk()
+    try:
+        root = tk.Tk()
+    except tk.TclError:
+        raise ValueError("Desktop graphical display unavailable") from None
     root.title("JavConnect · 本机私人资料库")
     root.geometry("920x660")
     root.minsize(650, 450)
@@ -107,7 +110,7 @@ def launch(engine):
             if ctl.library.note(uid) != old:
                 messagebox.showwarning("笔记已改变", "请关闭并重新打开，避免覆盖其他编辑。", parent=dialog)
                 return
-            ctl.library.set_note(uid, editor.get("1.0", "end-1c"))
+            ctl.library.set_note(uid, editor.get("1.0", "end-1c"), expected=old)
             dialog.destroy()
         ttk.Button(dialog, text="保存笔记", command=guard(save_note)).pack(pady=8)
     def toggle():
