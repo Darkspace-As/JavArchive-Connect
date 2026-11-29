@@ -1,0 +1,121 @@
+import json
+import time
+import os
+from contextlib import contextmanager
+from http.server import HTTPServer
+from threading import Thread
+from urllib.request import Request, urlopen
+from urllib.error import HTTPError
+
+import pytest
+
+from javconnect.private_web import Workspace, PrivateHandler
+from javconnect.collections import CollectionService
+from javconnect.sdk import Record, CollectionSnapshot, StoragePolicy
+from javconnect.web import ASSETS
+from test_storage import store
+
+
+@contextmanager
+def private_server(workspace):
+    with HTTPServer(("127.0.0.1", 0), PrivateHandler) as server:
+        server.workspace = workspace
+        server.token = "fixture-session-token"
+        server.deadline = time.monotonic() + 60
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            yield f"http://127.0.0.1:{server.server_port}", server
+        finally:
+            server.shutdown()
+            thread.join(timeout=5)
+
+
+def seed(store):
+    lib = CollectionService(store.engine, "local-operator")
+    lib.import_snapshot(CollectionSnapshot("Museum", (Record("fixture", "A", "Museum example"),)),
+                        policy=StoragePolicy.SAVE)
+    CollectionService(store.engine, "another-owner").import_snapshot(
+        CollectionSnapshot("Other", (Record("fixture", "B", "Private other owner"),)),
+        policy=StoragePolicy.SAVE)
+    return lib.library()[0]["id"]
+
+
+def test_private_workspace_security_and_management(store):
+    uid = seed(store)
+    workspace = Workspace(store.engine)
+    with private_server(workspace) as (base, server):
+        def request(action, params=None, *, auth=True, origin=base):
+            headers = {"Content-Type": "application/json", "Origin": origin}
+            if auth:
+                headers["Authorization"] = "Bearer " + server.token
+            raw = json.dumps({"action": action, "params": params or {}}).encode()
+            with urlopen(Request(base + "/api", data=raw, headers=headers), timeout=5) as response:
+                assert response.headers["Cache-Control"] == "no-store"
+                return json.load(response)["result"]
+        with pytest.raises(HTTPError) as err:
+            request("settings", auth=False)
+        assert err.value.code == 401
+        with pytest.raises(HTTPError) as err:
+            request("settings", origin="https://example.org")
+        assert err.value.code == 403
+        assert request("settings")["vault_configured"] is False
+        params = {"query": "", "favorite_only": False, "status": None, "offset": 0}
+        assert [row["id"] for row in request("library", params)["records"]] == [uid]
+        assert request("favorite", {"id": uid, "enabled": True})["ok"]
+        assert request("library", params)["records"][0]["favorite"]
+        assert request("note-save", {"id": uid, "note": "private note", "expected": ""})["ok"]
+        with pytest.raises(HTTPError):
+            request("note-save", {"id": uid, "note": "stale", "expected": ""})
+        assert request("note", {"id": uid})["note"] == "private note"
+        cid = request("collection-create", {"name": "Local list"})["id"]
+        request("collection-add", {"collection_id": cid, "id": uid})
+        assert request("items", {"collection_id": cid})[0]["id"] == uid
+        request("collection-remove", {"collection_id": cid, "id": uid})
+        assert request("items", {"collection_id": cid}) == []
+        result = request("export", {"ids": [uid], "format": "md", "template": "reference"})
+        assert result["filename"] == "catalog.md" and "private note" not in result["text"]
+        with pytest.raises(HTTPError):
+            request("notion-sync", {"ids": [uid], "account_id": "fixture", "parent_id": "fixture", "confirmed": False})
+        server.deadline = time.monotonic() - 1
+        with pytest.raises(HTTPError) as err:
+            request("settings")
+        assert err.value.code == 401
+
+
+def test_pwa_static_only():
+    manifest = json.loads(ASSETS["/manifest.webmanifest"][1])
+    assert manifest["display"] == "standalone" and manifest["start_url"] == "/"
+    worker = ASSETS["/sw.js"][1].decode()
+    assert "cache.add('/offline.html')" in worker
+    assert "url.pathname!=='/'" in worker
+    assert "/api" not in worker and "/search" not in worker
+    assert b"serviceWorker.register" in ASSETS["/app.js"][1]
+
+
+@pytest.mark.skipif(os.getenv("JAVCONNECT_BROWSER_TEST") != "1", reason="Browser job only")
+@pytest.mark.parametrize("engine", ["chromium", "webkit"])
+def test_private_browser_unlock_lock(store, engine):
+    from playwright.sync_api import sync_playwright, expect
+    seed(store)
+    with private_server(Workspace(store.engine)) as (base, server), sync_playwright() as p:
+        browser = getattr(p, engine).launch()
+        try:
+            page = browser.new_page(viewport={"width": 390, "height": 844})
+            page.goto(base)
+            expect(page.locator("#unlock")).to_be_visible()
+            expect(page.locator("#workspace")).not_to_be_visible()
+            page.locator("#token").fill(server.token)
+            page.locator("#login button").click()
+            expect(page.locator("#rows article")).to_have_count(1)
+            expect(page.locator("#rows")).to_contain_text("Museum example")
+            page.locator("#rows").get_by_role("button", name="收藏", exact=True).click()
+            expect(page.locator("#rows").get_by_role("button", name="取消收藏")).to_be_visible()
+            page.locator('[data-tab="settings"]').click()
+            expect(page.locator("#info")).to_contain_text("未配置")
+            page.locator("#lock").click()
+            expect(page.locator("#unlock")).to_be_visible()
+            expect(page.locator("#rows article")).to_have_count(0)
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        finally:
+            browser.close()
