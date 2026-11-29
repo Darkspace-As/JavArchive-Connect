@@ -32,7 +32,7 @@ struct PreviewHomeView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    HStack(spacing: 12) {
+                    HStack(spacing: 10) {
                         shortcut("资料库", "magnifyingglass", 1)
                         shortcut("个人", "heart", 2)
                         shortcut("知识库", "square.and.arrow.up", 3)
@@ -63,8 +63,8 @@ struct PreviewHomeView: View {
                                 Button { category = item } label: {
                                     Text(item).font(.subheadline)
                                         .padding(.horizontal,14).padding(.vertical,8)
-                                        .background(category == item ? Color.teal.opacity(0.16) : Color.secondary.opacity(0.08), in: Capsule())
-                                        .foregroundStyle(category == item ? Color.teal : Color.primary)
+                                        .background(category == item ? Color.accentColor.opacity(0.13) : Color.secondary.opacity(0.08), in: Capsule())
+                                        .foregroundStyle(category == item ? Color.accentColor : Color.primary)
                                 }.buttonStyle(.plain)
                             }
                         }
@@ -82,7 +82,7 @@ struct PreviewHomeView: View {
                     }
                     Text("导入自己的获准普通资料，请进入资料库。演示资料与私人数据库完全独立。")
                         .font(.footnote).foregroundStyle(.secondary)
-                }.padding().frame(maxWidth:900).frame(maxWidth:.infinity)
+                }.padding(.horizontal,16).padding(.vertical,12).frame(maxWidth:900).frame(maxWidth:.infinity)
             }
             .navigationTitle("JavConnect")
             .toolbar {
