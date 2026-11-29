@@ -16,9 +16,9 @@ final class JavDBClientTests: XCTestCase {
             XCTAssertEqual(request.url?.path, "/api/v1/sessions")
             XCTAssertNil(request.value(forHTTPHeaderField: "Authorization"))
             XCTAssertNotNil(request.value(forHTTPHeaderField: "jdsignature"))
-            let body = String(data: request.httpBody ?? Data(), encoding: .utf8) ?? ""
-            XCTAssertTrue(body.contains("username=fixture-user"))
-            XCTAssertTrue(body.contains("password=fixture-password"))
+            let body = formParameters(request)
+            XCTAssertEqual(body["username"], "fixture-user")
+            XCTAssertEqual(body["password"], "fixture-password")
             return (#"{"success":true,"data":{"token":"fixture-token"}}"#, 200)
         }
         let client = try JavDBClient(baseURL: URL(string: "https://javdb.test")!, session: makeSession())
@@ -143,6 +143,31 @@ final class JavDBClientTests: XCTestCase {
         XCTAssertEqual(page.movies[0].id, "SAFE-1")
         XCTAssertEqual(page.movies[0].title.unicodeScalars.count, 500)
         XCTAssertEqual(page.movies[0].cast.first?.unicodeScalars.count, 120)
+    }
+
+    private func formParameters(_ request: URLRequest) -> [String: String] {
+        let body: Data
+        if let directBody = request.httpBody {
+            body = directBody
+        } else if let stream = request.httpBodyStream {
+            stream.open()
+            defer { stream.close() }
+            var data = Data()
+            var buffer = [UInt8](repeating: 0, count: 1024)
+            while true {
+                let count = buffer.withUnsafeMutableBufferPointer { bytes in
+                    stream.read(bytes.baseAddress!, maxLength: bytes.count)
+                }
+                guard count > 0 else { break }
+                data.append(buffer, count: count)
+            }
+            body = data
+        } else {
+            return [:]
+        }
+        guard let text = String(data: body, encoding: .utf8),
+              let items = URLComponents(string: "?\(text)")?.queryItems else { return [:] }
+        return Dictionary(items.map { ($0.name, $0.value ?? "") }, uniquingKeysWith: { _, new in new })
     }
 
     private func makeSession() -> URLSession {

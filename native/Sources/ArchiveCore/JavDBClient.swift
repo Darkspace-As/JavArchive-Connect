@@ -338,7 +338,13 @@ public struct JavDBMovie: Identifiable, Equatable {
             if let text = object[key] as? String, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 return bounded(text, limit: limit)
             }
-            if let number = object[key] as? NSNumber { return bounded(number.stringValue, limit: limit) }
+            if let number = object[key] as? NSNumber {
+                let formatter = NumberFormatter()
+                formatter.locale = Locale(identifier: "en_US_POSIX")
+                formatter.numberStyle = .decimal
+                formatter.maximumSignificantDigits = 15
+                return bounded(formatter.string(from: number) ?? number.stringValue, limit: limit)
+            }
         }
         return nil
     }
