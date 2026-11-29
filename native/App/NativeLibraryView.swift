@@ -25,7 +25,6 @@ struct NativeLibraryView: View {
     @State private var info: [LocalRecord.Identity: ReferenceInfo] = [:]
 
     var body: some View {
-        NavigationStack {
             ScrollView {
                 VStack(alignment:.leading,spacing:16) {
                     HStack {
@@ -194,7 +193,6 @@ struct NativeLibraryView: View {
                     }
                 }
             }
-        }
     }
 
     private func categoryButton(_ value:ReferenceCategory?) -> some View {

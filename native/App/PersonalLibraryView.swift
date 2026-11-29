@@ -132,7 +132,6 @@ struct PersonalLibraryView: View {
     @State private var message = ""
 
     var body: some View {
-        NavigationStack {
             List {
                 Section("我的收藏") {
                     if favorites.isEmpty { Text("暂无收藏").foregroundStyle(.secondary) }
@@ -191,7 +190,6 @@ struct PersonalLibraryView: View {
                     }
                     Button("取消", role: .cancel) { deleting = nil }
                 } message: { _ in Text("仅删除清单及其成员关联，不删除原始资料。") }
-        }
     }
     private func reload() {
         do {

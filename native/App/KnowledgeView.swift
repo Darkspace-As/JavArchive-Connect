@@ -41,7 +41,6 @@ struct KnowledgeView: View {
     @State private var message = ""
 
     var body: some View {
-        NavigationStack {
             List {
                 Section("选择本地普通资料") {
                     Text("已选择 \(chosen.count) 条（最多 25 条）")
@@ -161,7 +160,6 @@ struct KnowledgeView: View {
             } message: { preview in
                 Text("目标："+preview.parent.title+"\n将新建页面，仅含所选资料标题、来源和编号。")
             }
-        }
     }
 
     private func loadReceipts() {

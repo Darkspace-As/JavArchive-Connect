@@ -10,6 +10,7 @@ final class FirstLaunchTests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.navigationBars["JavConnect"].waitForExistence(timeout:15))
         XCTAssertTrue(app.staticTexts["本机合成示例 · 与在线结果分离"].waitForExistence(timeout:10))
+        app.buttons["home.search"].tap()
         let field = app.textFields["home.sampleSearch"]
         XCTAssertTrue(field.waitForExistence(timeout:5))
         field.tap()
@@ -17,7 +18,10 @@ final class FirstLaunchTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["城市建筑图鉴"].waitForExistence(timeout:5))
         app.terminate()
         app.launch()
-        app.tabBars.buttons["资料"].tap()
+        XCTAssertEqual(app.tabBars.buttons.count, 3)
+        app.tabBars.buttons["本地"].tap()
+        XCTAssertTrue(app.buttons["local.library"].waitForExistence(timeout:10))
+        app.buttons["local.library"].tap()
         XCTAssertTrue(app.navigationBars["资料库"].waitForExistence(timeout:10))
         XCTAssertTrue(app.buttons["reference.add"].waitForExistence(timeout:5))
         app.buttons["reference.add"].tap()
@@ -31,6 +35,7 @@ final class FirstLaunchTests: XCTestCase {
     func testSyntheticDetailAndCreatorNavigation() throws {
         let app = XCUIApplication()
         app.launch()
+        app.buttons["home.search"].tap()
         let field = app.textFields["home.sampleSearch"]
         XCTAssertTrue(field.waitForExistence(timeout:15))
         field.tap()
@@ -60,6 +65,8 @@ final class FirstLaunchTests: XCTestCase {
         app.launch()
         app.tabBars.buttons["设置"].tap()
         XCTAssertTrue(app.navigationBars["设置"].waitForExistence(timeout:15))
+        app.buttons["settings.appearance"].tap()
+        XCTAssertTrue(app.navigationBars["外观"].waitForExistence(timeout:5))
         let icons = app.buttons["settings.icons"]
         XCTAssertTrue(icons.waitForExistence(timeout:5))
         icons.tap()

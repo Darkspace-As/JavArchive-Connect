@@ -155,3 +155,7 @@ main 提交 `473fbbe8e9b20ba7c7f8445ba0c42b41836c8cd4` 的 [iOS Device Package �
 - 新增真实模拟器 UI 冒烟工作流，仍需 CI 和实际签名设备验收。插件协议保持现有本机只读普通资料范围，不宣称真实宿主已集成。
 
 详见 [联合候选验收](docs/development/PRODUCT_ACCEPTANCE_v0.20.0.md)。正式 v1.0.0 未发布。
+
+## 原生三栏导航重构候选
+
+首页、本地、设置为三个一级栏目。本地集中资料库、收藏与清单、知识库和备份；设置采用多级菜单。首页四标签及三列布局仍以现有合成资料为设计验证，不代表真实在线功能已经验收。详见 [开发日记](docs/devlog/native-three-tab-redesign.md)。

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — Native three-tab navigation candidate
+
+- Reorganize iOS navigation into Home, Local and Settings, group local tools, introduce nested settings and a three-column synthetic preview layout. Update UI test paths; Xcode and device verification pending. No database or network protocol changes.
+
 ## Unreleased — Private catalog + JavDB API integration candidate
 
 - Keep the AVPlay-inspired synthetic local catalog separate, and add an opt-in native JavDB account/API adapter based on the unofficial `javdb-cli` v0.8.5 reference: login, device-only Keychain token, manual token check, read-only search/details/single-page reviews/rankings, and explicit local save. Passwords are transient; no CLI auth.json, third-party mirror, cross-site redirect, media assets, magnets, playback, downloads, or account mutations. Upstream permission and protocol stability remain unverified by the owner; no live JavDB request, native Xcode/Simulator CI, device acceptance, merge or release has been performed.
