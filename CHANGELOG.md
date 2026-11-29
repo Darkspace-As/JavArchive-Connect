@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.1 — Local acceptance and maintenance
+
+- Second review CI run 46236146258 succeeded. Explicit migration requirement, schema diagnostics, no-overwrite consistent SQLite backups, redacted database errors, wheel installation smoke test and text validation. New CI pending; no live integrations or device acceptance.
+
 ## 0.6.0 — Local file export
 
 - First hardening CI run 46235807092 passed all three jobs. Second review: collection add/rename, private library filters/pagination, sync-history pagination, bounded export query and PDF font error handling. Second-review CI pending.
