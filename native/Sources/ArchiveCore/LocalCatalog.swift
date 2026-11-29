@@ -237,7 +237,8 @@ extension LocalCatalog {
     }
 
     public func setNote(_ record: LocalRecord, note: String, expected: String) throws {
-        guard note.unicodeScalars.count <= 4000, !note.contains("\0") else { throw CatalogError.invalidRecord }
+        guard note.unicodeScalars.count <= 4000, expected.unicodeScalars.count <= 4000,
+              !note.contains("\0"), !expected.contains("\0") else { throw CatalogError.invalidRecord }
         guard try update("UPDATE local_records SET note=? WHERE source=? AND external_id=? AND note=?", [note,record.source,record.externalID,expected]) == 1 else { throw CatalogError.conflict }
     }
 
