@@ -6,7 +6,7 @@
 
 连接授权资料来源、私人资料库与个人知识管理工具。
 
-![Version](https://img.shields.io/badge/version-0.9.0-blue)
+![Version](https://img.shields.io/badge/version-0.9.1-blue)
 ![Python](https://img.shields.io/badge/Python-3.12+-3776AB)
 ![Status](https://img.shields.io/badge/status-development-lightgrey)
 
@@ -119,6 +119,10 @@ python -m javconnect serve
 ## 独立 Web 工作台（v0.9.0）
 
 备份并迁移已有数据库后，执行 `javconnect serve`，在同一设备打开 `http://127.0.0.1:8765/`。首页、资料搜索、详情、分页、关于页支持响应式布局和系统深色模式。Web 只读且不要求登录，私人操作仍使用本机桌面/CLI。不是公网服务或已可安装的 PWA。详见 [Web 工作台](docs/architecture/web-workspace.md)。
+
+## Web 搜索体验（v0.9.1）
+
+新增每页数量切换、会话内最多 5 条最近查询、清空记录、失败重试和分页范围提示。搜索历史仅在当前页面内存，不写浏览器存储。新增 Chromium/WebKit 浏览器 CI，实机 Safari 与 iOS 尚待验收。
 
 ## 工程结构
 
