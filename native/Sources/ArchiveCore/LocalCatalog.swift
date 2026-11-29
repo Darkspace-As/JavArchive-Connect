@@ -49,7 +49,8 @@ public final class LocalCatalog {
                 let version = try integer("PRAGMA user_version")
                 if version == 0 {
                     // Refuse any existing application schema rather than reusing it.
-                    guard try integer("SELECT count(*) FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'") == 0 else {
+                    guard try integer("PRAGMA application_id") == 0,
+                          try integer("SELECT count(*) FROM sqlite_master WHERE name NOT LIKE 'sqlite_%'") == 0 else {
                         throw CatalogError.unsupportedSchema
                     }
                     try execute("CREATE TABLE local_records (source TEXT NOT NULL, external_id TEXT NOT NULL, title TEXT NOT NULL, PRIMARY KEY(source, external_id))")
