@@ -15,6 +15,7 @@
 | 0.6.4 | Offline snapshot run receipts and explicit retry |
 | 0.6.5 | Rendered export preview and PDF page numbering |
 | 0.7.0 | Obsidian, Notion and optional WebDAV |
+| 0.7.1 | Local knowledge conflict recovery and CLI acceptance |
 | 0.8.0 | JavArchive integration and compatibility |
 | 0.9.0 | Independent Web/PWA |
 | 0.10.0 | Native client and device acceptance |
@@ -35,3 +36,5 @@ v0.6.1 CI run 46236639460 passed all four jobs and PR #1 was merged. v0.6.2 reco
 v0.6.2 CI run 46237331159 passed all four jobs; PR #2 merged. 0.6.3–0.6.5 are one candidate at version 0.6.5; CI pending. Tk desktop requires graphical OS; no native iOS or real external provider acceptance.
 
 v0.6.5 CI run 46237824761 passed all four jobs and PR #3 merged. v0.7.0 candidate adds local knowledge file delivery for Obsidian and Notion; real client import, cloud API, WebDAV and device validation remain incomplete. CI pending.
+
+v0.7.0 run 46238171554: SQLite jobs failed because test DB and output directory were shared; PostgreSQL and wheel passed. v0.7.1 candidate fixes test isolation and adds explicit conflict copies; new CI pending.
