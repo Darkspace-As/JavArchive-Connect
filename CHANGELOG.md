@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.6 — Web workspace review and regression fixes
+
+- v0.9.5 CI #338: four jobs passed, WebKit retry assertion failed. Replace route interception with actual fixture HTTP 503; test active service worker cache. Add local expiry lock, stale request guards and one-use Notion preview tickets bound to account, selected IDs, parent and exact payload digest. New CI pending; no live Notion or physical device acceptance.
+
 ## 0.9.5 — Combined local Web workspace (0.9.2–0.9.5)
 
 - v0.9.1 CI #316 passed five jobs; PR #12 merged. Add separate explicitly started token-protected loopback workspace, owner-scoped library/collections/notes, account settings, browser file downloads and authorized Notion sync, guest-only PWA manifest and offline notice. New HTTP and browser tests. New CI pending; first OAuth authorization remains CLI, real Notion and device installation unverified.
