@@ -6,7 +6,7 @@
 
 连接授权资料来源、私人资料库与个人知识管理工具。
 
-![Version](https://img.shields.io/badge/version-0.8.0-blue)
+![Version](https://img.shields.io/badge/version-0.8.1-blue)
 ![Python](https://img.shields.io/badge/Python-3.12+-3776AB)
 ![Status](https://img.shields.io/badge/status-development-lightgrey)
 
@@ -107,6 +107,10 @@ python -m javconnect serve
 ## 主程序兼容接口（v0.8.0）
 
 新增 `javconnect-host` 独立进程入口与版本化 JSON 请求协议，只读本机明确公开的普通资料。支持 manifest、catalog.search、catalog.detail，独立进程采用 SQLite 只读连接，不创建数据库。实际主程序尚未适配；详见 [主程序接口](docs/architecture/host-bridge.md)。
+
+## 宿主查询客户端（v0.8.1）
+
+`javconnect.host_client` 提供 HostClient/LocalTransport：版本检查、公开普通资料查询、分页、详情与安全错误分类。独立子进程只读已有可信本地 SQLite；不接入真实外部资料源。原主程序尚未适配。详见 [主程序接口](docs/architecture/host-bridge.md)。
 
 ## 工程结构
 

@@ -52,3 +52,5 @@ v0.7.3 CI 46239351466 passed all four jobs, PR #5 merged. v0.7.4 candidate adds 
 v0.7.4 CI 46239750081 passed all four jobs and PR #6 merged. v0.7.5 adds durable local receipts and record-to-batch page associations. Remote item-level editing, concurrent cross-device idempotency and live acceptance are not implemented; CI pending.
 
 v0.7.5 CI 46240201453 passed four jobs and PR #7 merged. v0.8.0 candidate provides host-independent public metadata contract and read-only local subprocess. Actual host interoperability, real source authorization, UI/device acceptance remain unverified. New CI pending.
+
+v0.8.0 CI 46240604767 passed four jobs; PR #8 merged. v0.8.1 reference host client adds local protocol negotiation, result validation, pagination and detail; actual original host integration and device acceptance remain pending.
