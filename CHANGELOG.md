@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased — Private offline catalog prototype
+## Unreleased — Private catalog + JavDB API integration candidate
 
-- Rework the native home into an AVPlay-inspired but original local catalog experience: synthetic ordinary metadata, category/search, in-memory browsing history, synthetic-score ranking, detail and creator pages, plus explicit save into the existing private library. Existing favorites, collections and settings remain local. No App Store submission, public app deployment, live JavDB access, adult-content discovery, playback, downloads or magnets. Native Xcode/Simulator CI remains required; no release is implied.
+- Keep the AVPlay-inspired synthetic local catalog separate, and add an opt-in native JavDB account/API adapter based on the unofficial `javdb-cli` v0.8.5 reference: login, device-only Keychain token, manual token check, read-only search/details/single-page reviews/rankings, and explicit local save. Passwords are transient; no CLI auth.json, third-party mirror, cross-site redirect, media assets, magnets, playback, downloads, or account mutations. Upstream permission and protocol stability remain unverified by the owner; no live JavDB request, native Xcode/Simulator CI, device acceptance, merge or release has been performed.
 
 ## 0.20.0 — Consolidated local product experience candidate
 
