@@ -74,9 +74,21 @@ def verify_backup(path):
         revisions = []
         if "alembic_version" in tables:
             revisions = [r[0] for r in db.execute("SELECT version_num FROM alembic_version ORDER BY version_num")]
+        missing = sorted(set(metadata.tables) - tables)
+        missing_columns = {}
+        for name, table in metadata.tables.items():
+            if name in tables:
+                actual = {r[1] for r in db.execute(f'PRAGMA table_info("{name}")')}
+                absent = sorted(set(table.c.keys()) - actual)
+                if absent:
+                    missing_columns[name] = absent
+    cfg = Config()
+    cfg.set_main_option("script_location", str(Path(__file__).parent / "migrations"))
+    expected = sorted(ScriptDirectory.from_config(cfg).get_heads())
     return {"integrity_ok": integrity, "foreign_keys_ok": foreign_keys_ok,
-            "revision": revisions, "missing_tables": sorted(set(metadata.tables) - tables),
-            "valid": integrity and foreign_keys_ok and bool(revisions) and "records" in tables}
+            "revision": revisions, "expected_revision": expected, "missing_tables": missing,
+            "missing_columns": missing_columns,
+            "valid": integrity and foreign_keys_ok and revisions == expected and not missing and not missing_columns}
 
 
 def restore_backup(source, destination):
