@@ -90,9 +90,10 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["serve", "migrate", "seed-demo", "account-key-init", "account-demo", "accounts", "account-disconnect", "collection-import", "collection-create", "collections", "collection-items", "collection-remove", "library", "favorite", "record-status", "follow", "follows", "sync-preview", "sync-stage", "sync-history", "sync-resolve", "title-edit", "title-unlock", "export", "note", "note-set", "catalog-import", "collection-add", "collection-rename", "doctor", "backup", "backup-verify", "backup-restore", "desktop", "sync-run", "knowledge-export", "knowledge-profile", "notion-login", "notion-sync"], nargs="?", default="serve")
+    parser.add_argument("action", choices=["serve", "migrate", "seed-demo", "account-key-init", "account-demo", "accounts", "account-disconnect", "collection-import", "collection-create", "collections", "collection-items", "collection-remove", "library", "favorite", "record-status", "follow", "follows", "sync-preview", "sync-stage", "sync-history", "sync-resolve", "title-edit", "title-unlock", "export", "note", "note-set", "catalog-import", "collection-add", "collection-rename", "doctor", "backup", "backup-verify", "backup-restore", "desktop", "sync-run", "knowledge-export", "knowledge-profile", "notion-login", "notion-sync", "notion-refresh", "notion-pages", "notion-check"], nargs="?", default="serve")
     parser.add_argument("--demo-provider", action="store_true", help="Enable synthetic demo only")
     parser.add_argument("--account-id", help="Local account ID for authorized account operations")
+    parser.add_argument("--cursor", help="Explicit Notion search pagination cursor")
     parser.add_argument("--parent-page", help="Explicit authorized Notion parent page UUID")
     parser.add_argument("--demo-subject", default="example", help="Synthetic account name only")
     parser.add_argument("--file", type=Path, help="Authorized local JSON collection file")
@@ -128,7 +129,13 @@ def main():
     parser.add_argument("--conflict-copy", action="store_true", help="Create a separate Markdown revision when an existing note differs")
     parser.add_argument("--render-preview", action="store_true", help="Render export in memory before writing")
     args = parser.parse_args()
-    if args.action == "notion-sync":
+    if args.action in {"notion-refresh", "notion-pages", "notion-check"} and not args.account_id:
+        parser.error("Notion account ID required")
+    if args.action == "notion-refresh" and not args.save:
+        parser.error("Explicit --save required for token rotation")
+    if args.action == "notion-check" and args.write:
+        parser.error("notion-check is read-only")
+    if args.action in {"notion-sync", "notion-check"}:
         if not args.parent_page or bool(args.export_id) == args.all_records or (args.write and not args.account_id):
             parser.error("notion-sync requires --parent-page, explicit selection; --write also requires --account-id")
         if args.profile is not None or args.output is not None:
@@ -144,7 +151,7 @@ def main():
         except (ValueError, OSError):
             raise SystemExit("Invalid local knowledge profile") from None
         args.target, args.template, args.conflict_copy = profile.target, profile.template, profile.conflict_copy
-    args.template = args.template or ("reference" if args.action == "notion-sync" else "detailed")
+    args.template = args.template or ("reference" if args.action in {"notion-sync", "notion-check"} else "detailed")
     if args.action == "knowledge-profile":
         from javconnect.profiles import KnowledgeProfile, save_profile
         if not args.target or args.write != (args.output is not None):
@@ -240,7 +247,7 @@ def main():
             raise SystemExit("Invalid collection file or selection") from None
     account_actions = {"account-key-init", "account-demo", "accounts", "account-disconnect"}
     key = None
-    if args.action in account_actions or args.action == "notion-login" or (args.action == "notion-sync" and args.write):
+    if args.action in account_actions or args.action in {"notion-login", "notion-refresh", "notion-pages", "notion-check"} or (args.action == "notion-sync" and args.write):
         location = os.getenv("JAVCONNECT_VAULT_KEY_FILE")
         if not location:
             parser.error("Set JAVCONNECT_VAULT_KEY_FILE to an absolute private key path")
@@ -326,15 +333,29 @@ def main():
             except (ValueError, OSError, KeyError, TypeError):
                 raise SystemExit("Notion authorization failed; check configured integration and redirect URI") from None
             print(json.dumps({"id": uid, "provider": "notion", "status": "stored"}))
-        elif args.action == "notion-sync":
-            from javconnect.notion_sync import plan, sync_pages
+        elif args.action in {"notion-refresh", "notion-pages"}:
+            from javconnect.notion_sync import refresh_grant, list_pages
+            from javconnect.accounts import GrantUnavailable
+            service = AccountService(engine, key)
+            try:
+                if args.action == "notion-refresh":
+                    uid = service.renew("local-operator", args.account_id, lambda grant: refresh_grant(grant,
+                        os.environ.get("JAVCONNECT_NOTION_CLIENT_ID", ""), os.environ.get("JAVCONNECT_NOTION_CLIENT_SECRET", "")))
+                    result = {"id": uid, "status": "renewed"}
+                else:
+                    result = list_pages(service.grant("local-operator", args.account_id), args.query, args.cursor)
+                print(json.dumps(result, ensure_ascii=False))
+            except (ValueError, OSError, KeyError, TypeError, GrantUnavailable):
+                raise SystemExit("Notion operation failed; check authorization or reauthorize") from None
+        elif args.action in {"notion-sync", "notion-check"}:
+            from javconnect.notion_sync import plan, sync_pages, find_delivery
             from javconnect.accounts import GrantUnavailable
             try:
                 rows = select_records(engine, "local-operator", ids=args.export_id, all_records=args.all_records)
                 payload = plan(rows, args.parent_page, args.template)
-                if args.write:
+                if args.action == "notion-check" or args.write:
                     grant = AccountService(engine, key).grant("local-operator", args.account_id)
-                    result = sync_pages(grant, payload)
+                    result = find_delivery(grant, payload) if args.action == "notion-check" else sync_pages(grant, payload)
                 else:
                     result = {"status": "preview", "network_used": False}
                 print(json.dumps({**result, "count": len(rows), "parent_page": payload["parent"]["page_id"]}))

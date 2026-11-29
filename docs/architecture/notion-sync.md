@@ -26,3 +26,13 @@ API 版本固定 2026-03-11。参考官方文档：
 
 ## 验收
 测试只使用合成令牌和模拟 API，真实 Notion 开发者配置、登录、写入、刷新及移动端验收未完成。不得把模拟测试当作真实连接成功。CI 待确认。
+
+## v0.7.4 授权续期及安全核对
+
+```sh
+javconnect notion-refresh --account-id LOCAL_ID --save
+javconnect notion-pages --account-id LOCAL_ID --query Notes
+javconnect notion-check --account-id LOCAL_ID --parent-page UUID --all-records
+```
+
+续期使用官方 POST /v1/oauth/token refresh_token 流程，显式保存新令牌对，数据库事务中锁定所属账号并校验 bot/workspace 身份。本地 30 天窗口过期须重新授权；远端续期成功但本机存储失败时也可能需要重新授权。授权页面搜索使用官方 POST /v1/search，每页 50 条、只返回标题和 ID；结果受 Notion 授权范围及搜索限制影响，不代表完整工作区。桌面端已加入页面选择。notion-check 仅读取远程子页面，使用与原批次相同的选中资料、模板、父页面；同名仅表示存在，不证明内容一致。未找到不保证先前请求未写入，不自动重试。仍未实现持久化条目级映射、并发幂等、自动续期及后台同步。参考：https://developers.notion.com/reference/refresh-a-token 和 https://developers.notion.com/reference/post-search 。真实账号、客户端和设备尚未验证，新 CI 待确认。

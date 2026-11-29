@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.4 — Notion authorization lifecycle and reconciliation
+
+- v0.7.3 CI #211 passed all four jobs; PR #5 merged. Add explicit refresh-token rotation under account lock, authorized page title search/pagination, desktop page selection, read-only reconciliation and mocked regression tests. New CI pending; no live account or device validation.
+
 ## 0.7.3 — Notion OAuth direct sync candidate
 
 - Fix v0.7.2 CI #186 malformed health test version assertion by comparing runtime version. Separate Obsidian file export from Notion OAuth authorization and append-only page delivery. Add official API client, state validation, encrypted local token pair storage, explicit destination/selection/write and mocked tests. No live OAuth/client acceptance; CI pending.

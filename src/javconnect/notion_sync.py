@@ -12,7 +12,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import urlencode, urlsplit, parse_qs
 from uuid import UUID
 
-from javconnect.sdk import AccountGrant
+from javconnect.sdk import AccountGrant, valid_text
 from javconnect.exporting import TEMPLATES
 
 API_VERSION = "2026-03-11"
@@ -69,14 +69,74 @@ def exchange(client_id, client_secret, code, *, transport=request):
     basic = base64.b64encode((str(UUID(client_id)) + ":" + client_secret).encode()).decode()
     result = transport("POST", "/v1/oauth/token", "Basic " + basic,
                        {"grant_type": "authorization_code", "code": code, "redirect_uri": REDIRECT})
+    return _grant_from_response(result)
+
+
+def _grant_from_response(result):
     token, refresh = result.get("access_token"), result.get("refresh_token")
-    if not isinstance(token, str) or not token or not isinstance(refresh, str) or not refresh:
+    if not valid_text(token, 4096) or not valid_text(refresh, 4096) or any(c in token or c in refresh for c in "\r\n"):
         raise ValueError("Notion did not return an authorized token pair")
     subject = str(UUID(result["bot_id"]))
     workspace = str(UUID(result["workspace_id"]))
     raw = json.dumps({"access_token": token, "refresh_token": refresh,
                       "workspace_id": workspace}).encode()
     return AccountGrant("notion", subject, int(time.time()) + LOCAL_GRANT_SECONDS, raw)
+
+
+def refresh_grant(grant, client_id, client_secret, *, transport=request):
+    if grant.provider != "notion" or grant.expires_at <= int(time.time()):
+        raise ValueError("Active local Notion grant required; reauthorize")
+    if not valid_text(client_secret, 4096):
+        raise ValueError("OAuth client secret required")
+    old = json.loads(grant.access_token)
+    refresh = old.get("refresh_token")
+    if not valid_text(refresh, 4096):
+        raise ValueError("Refresh token unavailable; reauthorize")
+    basic = base64.b64encode((str(UUID(client_id)) + ":" + client_secret).encode()).decode()
+    response = transport("POST", "/v1/oauth/token", "Basic " + basic,
+                         {"grant_type": "refresh_token", "refresh_token": refresh})
+    updated = _grant_from_response(response)
+    if updated.subject != grant.subject or json.loads(updated.access_token)["workspace_id"] != old["workspace_id"]:
+        raise ValueError("Renewed authorization identity mismatch")
+    return updated
+
+
+def _bearer(grant):
+    if grant.provider != "notion" or grant.expires_at <= int(time.time()):
+        raise ValueError("Active Notion authorization required")
+    token = json.loads(grant.access_token)["access_token"]
+    if not valid_text(token, 4096) or "\r" in token or "\n" in token:
+        raise ValueError("Invalid stored authorization")
+    return "Bearer " + token
+
+
+def list_pages(grant, query="", cursor=None, *, transport=request):
+    """One bounded page of authorized page titles; no persistence."""
+    if not valid_text(query, 200, allow_empty=True):
+        raise ValueError("Invalid page query")
+    body = {"page_size": 50, "filter": {"property": "object", "value": "page"}}
+    if query:
+        body["query"] = query
+    if cursor is not None:
+        if not valid_text(cursor, 200):
+            raise ValueError("Invalid cursor")
+        body["start_cursor"] = cursor
+    result = transport("POST", "/v1/search", _bearer(grant), body)
+    pages = []
+    for item in result["results"]:
+        if item.get("object") != "page" or item.get("in_trash") or item.get("archived") or item.get("is_archived"):
+            continue
+        title = []
+        for prop in item.get("properties", {}).values():
+            if prop.get("type") == "title":
+                title = prop.get("title", [])
+                break
+        text = "".join(part.get("plain_text", "") for part in title)[:500]
+        pages.append({"id": str(UUID(item["id"])), "title": text or "Untitled"})
+    next_cursor = result.get("next_cursor") if result.get("has_more") else None
+    if result.get("has_more") and not valid_text(next_cursor, 200):
+        raise ValueError("Invalid page pagination")
+    return {"pages": pages, "next_cursor": next_cursor}
 
 
 def login(client_id, client_secret, *, browser=webbrowser.open):
@@ -146,32 +206,36 @@ def plan(rows, parent_id, template="reference"):
             "title": rich(title)}}, "children": blocks}
 
 
-def sync_pages(grant, payload, *, transport=request):
-    if grant.provider != "notion" or grant.expires_at <= int(time.time()):
-        raise ValueError("Active Notion authorization required")
-    token = json.loads(grant.access_token)["access_token"]
-    if not isinstance(token, str) or not token or "\r" in token or "\n" in token:
-        raise ValueError("Invalid stored authorization")
-    auth = "Bearer " + token
-    parent = payload["parent"]["page_id"]
+def find_delivery(grant, payload, *, transport=request):
+    """Read-only reconciliation; a matching title is not content verification."""
+    auth = _bearer(grant)
+    parent = str(UUID(payload["parent"]["page_id"]))
     title = payload["properties"]["title"]["title"][0]["text"]["content"]
     cursor = None
-    # Explicit parent only. A matching title is a conflict/skip, never overwrite.
+    seen = set()
     for _ in range(20):
         query = {"page_size": 100}
         if cursor:
             query["start_cursor"] = cursor
         page = transport("GET", f"/v1/blocks/{parent}/children?" + urlencode(query), auth)
-        for item in page["results"]:
-            if item.get("type") == "child_page" and item.get("child_page", {}).get("title") == title:
-                return {"status": "existing", "page_id": str(UUID(item["id"]))}
+        matches = [str(UUID(item["id"])) for item in page["results"]
+                   if item.get("type") == "child_page" and not item.get("in_trash")
+                   and not item.get("archived") and item.get("child_page", {}).get("title") == title]
+        if matches:
+            return {"status": "existing", "page_id": matches[0]}
         if not page.get("has_more"):
-            break
+            return {"status": "not_found"}
         cursor = page.get("next_cursor")
-        if not cursor:
+        if not valid_text(cursor, 200) or cursor in seen:
             raise ValueError("Invalid Notion pagination")
-    else:
-        raise ValueError("Parent has too many children; choose a dedicated page")
-    # No automatic retry after ambiguous network failure; inspect before rerun.
-    created = transport("POST", "/v1/pages", auth, payload)
+        seen.add(cursor)
+    raise ValueError("Parent has too many children; choose a dedicated page")
+
+
+def sync_pages(grant, payload, *, transport=request):
+    existing = find_delivery(grant, payload, transport=transport)
+    if existing["status"] == "existing":
+        return existing
+    # Never retry an ambiguous remote write automatically.
+    created = transport("POST", "/v1/pages", _bearer(grant), payload)
     return {"status": "created", "page_id": str(UUID(created["id"]))}

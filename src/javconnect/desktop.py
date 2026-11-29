@@ -178,7 +178,7 @@ def launch(engine):
     def notion():
         import os
         from javconnect.accounts import AccountService, key_file
-        from javconnect.notion_sync import login, plan, sync_pages
+        from javconnect.notion_sync import login, plan, sync_pages, list_pages, refresh_grant
         location = os.getenv("JAVCONNECT_VAULT_KEY_FILE", "")
         service = AccountService(ctl.engine, key_file(Path(location)))
         accounts = [a for a in service.list(ctl.owner) if a["provider"] == "notion" and a["status"] == "stored"]
@@ -191,13 +191,35 @@ def launch(engine):
             account_id = simpledialog.askstring("授权账号", "请选择本机授权 ID：\n" + "\n".join(a["id"] for a in accounts), initialvalue=accounts[0]["id"], parent=root)
             if account_id is None:
                 return
+        if messagebox.askyesno("Notion", "是否刷新现有授权令牌？", parent=root):
+            service.renew(ctl.owner, account_id, lambda grant: refresh_grant(grant,
+                os.environ.get("JAVCONNECT_NOTION_CLIENT_ID", ""), os.environ.get("JAVCONNECT_NOTION_CLIENT_SECRET", "")))
         ids = list(tree.selection())
         if not ids:
             messagebox.showinfo("Notion", "授权已保存。请选择资料后再次打开 Notion。", parent=root)
             return
-        parent = simpledialog.askstring("Notion", "输入授权目标父页面 UUID", parent=root)
-        if not parent:
+        query = simpledialog.askstring("Notion", "搜索已授权页面标题（留空列出第一页）", parent=root)
+        if query is None:
             return
+        grant = service.grant(ctl.owner, account_id)
+        cursor = None
+        while True:
+            result = list_pages(grant, query, cursor)
+            pages = result["pages"]
+            options = "\n".join(f"{i+1}. {p['title'][:70]}" for i, p in enumerate(pages))
+            if result["next_cursor"]:
+                options += "\n0. 下一页"
+            if not pages and not result["next_cursor"]:
+                messagebox.showinfo("Notion", "未找到可选授权页面，请检查授权范围。", parent=root)
+                return
+            choice = simpledialog.askinteger("选择授权页面", options, minvalue=0 if result["next_cursor"] else 1, maxvalue=len(pages), parent=root)
+            if choice is None:
+                return
+            if choice == 0:
+                cursor = result["next_cursor"]
+                continue
+            parent = pages[choice-1]["id"]
+            break
         rows = select_records(ctl.engine, ctl.owner, ids=ids)
         payload = plan(rows, parent)
         if messagebox.askyesno("同步确认", f"将 {len(rows)} 条资料直接写入所选 Notion 页面？不修改已有页面。", parent=root):
