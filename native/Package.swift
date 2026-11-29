@@ -8,6 +8,6 @@ let package = Package(
     targets: [
         .systemLibrary(name: "CSQLite", pkgConfig: "sqlite3", providers: [.apt(["libsqlite3-dev"])]),
         .target(name: "ArchiveCore", dependencies: ["CSQLite"]),
-        .testTarget(name: "ArchiveCoreTests", dependencies: ["ArchiveCore"])
+        .testTarget(name: "ArchiveCoreTests", dependencies: ["ArchiveCore", "CSQLite"])
     ]
 )
