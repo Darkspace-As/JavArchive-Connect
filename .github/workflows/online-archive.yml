@@ -1,0 +1,26 @@
+name: Online Archive Live Check
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'native/Sources/ArchiveCore/FilmRegistry.swift'
+      - 'native/Tests/ArchiveCoreTests/FilmRegistryTests.swift'
+      - '.github/workflows/online-archive.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: online-archive-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  live-archive:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Query the official collection through production Swift client
+        env:
+          JAVCONNECT_LIVE_SMOKE: '1'
+        run: swift test --package-path native --filter FilmRegistryTests/testLiveCollection
