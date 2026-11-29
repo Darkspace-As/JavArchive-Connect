@@ -88,7 +88,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["serve", "migrate", "seed-demo", "account-key-init", "account-demo", "accounts", "account-disconnect", "collection-import", "collection-create", "collections", "collection-items", "collection-remove", "library", "favorite", "record-status", "follow", "follows", "sync-preview", "sync-stage", "sync-history", "sync-resolve", "title-edit", "title-unlock", "export"], nargs="?", default="serve")
+    parser.add_argument("action", choices=["serve", "migrate", "seed-demo", "account-key-init", "account-demo", "accounts", "account-disconnect", "collection-import", "collection-create", "collections", "collection-items", "collection-remove", "library", "favorite", "record-status", "follow", "follows", "sync-preview", "sync-stage", "sync-history", "sync-resolve", "title-edit", "title-unlock", "export", "note", "note-set"], nargs="?", default="serve")
     parser.add_argument("--demo-provider", action="store_true", help="Enable synthetic demo only")
     parser.add_argument("--account-id", help="Local account ID to disconnect")
     parser.add_argument("--demo-subject", default="example", help="Synthetic account name only")
@@ -115,6 +115,19 @@ def main():
     parser.add_argument("--write", action="store_true")
     parser.add_argument("--font", type=Path)
     args = parser.parse_args()
+    if args.action == "note-set" and (not args.save or not args.record_id or args.file is None):
+        parser.error("note-set requires --record-id, --file and --save")
+    if args.action == "note" and not args.record_id:
+        parser.error("note requires --record-id")
+    if args.action == "note-set":
+        try:
+            with args.file.open("rb") as stream:
+                raw = stream.read(40001)
+            if len(raw) > 40000:
+                raise ValueError("Note too large")
+            note = raw.decode("utf-8")
+        except (OSError, ValueError):
+            raise SystemExit("Invalid note file") from None
     if args.action == "export":
         if bool(args.export_id) == args.all_records:
             parser.error("Select --export-id or --all-records")
@@ -136,7 +149,7 @@ def main():
         except (OSError, ValueError):
             raise SystemExit("Invalid snapshot") from None
     collection_actions = {"collection-import", "collection-create", "collections", "collection-items",
-                          "collection-remove", "library", "favorite", "record-status", "follow", "follows"}
+                          "collection-remove", "library", "favorite", "record-status", "follow", "follows", "note", "note-set"}
     # A preview must not initialize even an empty database file.
     if args.action == "collection-import":
         if args.file is None:
@@ -163,10 +176,11 @@ def main():
         if args.action == "account-key-init":
             print("Private vault key initialized")
             return
+    existing_actions = {"serve", "accounts", "collections", "collection-items", "library", "follows", "sync-preview", "sync-history", "export", "note", "note-set"}
     url = os.getenv("JAVCONNECT_DATABASE_URL")
     if not url:
         root = Path.home() / ".javconnect"
-        if args.action in {"sync-preview", "sync-history", "export"} and not (root / "catalog.sqlite").is_file():
+        if args.action in existing_actions and not (root / "catalog.sqlite").is_file():
             raise SystemExit("Existing catalog required")
         root.mkdir(mode=0o700, exist_ok=True)
         if root.is_symlink() or not root.is_dir() or root.stat().st_mode & 0o077:
@@ -180,7 +194,7 @@ def main():
         if not path.is_file() or path.stat().st_mode & 0o077:
             raise SystemExit("Use a private database file")
         url = sa.URL.create("sqlite", database=str(path))
-    if args.action in {"sync-preview", "sync-history", "export"}:
+    if args.action in existing_actions:
         parsed = sa.make_url(url)
         if parsed.get_backend_name() == "sqlite" and (not parsed.database or not Path(parsed.database).is_file()):
             raise SystemExit("Existing catalog required")
@@ -240,6 +254,11 @@ def main():
                     result = {"ok": True}
                 elif args.action == "record-status":
                     service.set_status(args.record_id, args.status)
+                    result = {"ok": True}
+                elif args.action == "note":
+                    result = {"note": service.note(args.record_id)}
+                elif args.action == "note-set":
+                    service.set_note(args.record_id, note)
                     result = {"ok": True}
                 elif args.action == "follow":
                     service.follow(args.source, args.external_id, args.label, enabled=not args.remove)
