@@ -119,3 +119,61 @@ def test_private_browser_unlock_lock(store, engine):
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
         finally:
             browser.close()
+
+
+
+def test_notion_preview_ticket_binds_payload(store, monkeypatch):
+    from uuid import uuid4
+    from javconnect.accounts import AccountService
+    from javconnect.sdk import AccountGrant
+    from javconnect.notion_ledger import payload_digest
+    from javconnect.notion_sync import plan
+    from javconnect.exporting import select_records
+    uid = seed(store)
+    service = AccountService(store.engine, b"x" * 32)
+    aid = service.connect("local-operator", AccountGrant(
+        "notion", str(uuid4()), int(time.time()) + 3600,
+        b'{"access_token":"fixture","refresh_token":"fixture"}'))
+    workspace = Workspace(store.engine, service)
+    parent = str(uuid4())
+    params = {"account_id": aid, "ids": [uid], "parent_id": parent, "confirmed": False}
+    writes = []
+    def send(service, account_id, ids, parent_id, *, expected_digest):
+        assert expected_digest == payload_digest(plan(select_records(store.engine, "local-operator", ids=ids), parent_id))
+        writes.append(account_id)
+        return {"status": "created", "id": "fixture-receipt"}
+    monkeypatch.setattr(workspace.ledger, "send", send)
+    with pytest.raises(ValueError):
+        workspace.call("notion-sync", dict(params, confirmed=True, ticket="missing"))
+    first = workspace.call("notion-preview", params)
+    CollectionService(store.engine, "local-operator").set_status(uid, "completed")
+    with pytest.raises(ValueError):
+        workspace.call("notion-sync", dict(params, confirmed=True, ticket=first["ticket"]))
+    assert not writes
+    second = workspace.call("notion-preview", params)
+    assert workspace.call("notion-sync", dict(params, confirmed=True, ticket=second["ticket"]))["status"] == "created"
+    with pytest.raises(ValueError):
+        workspace.call("notion-sync", dict(params, confirmed=True, ticket=second["ticket"]))
+    third = workspace.call("notion-preview", params)
+    ticket, binding, _ = workspace.preview
+    workspace.preview = (ticket, binding, time.monotonic() - 1)
+    with pytest.raises(ValueError):
+        workspace.call("notion-sync", dict(params, confirmed=True, ticket=third["ticket"]))
+    assert writes == [aid]
+
+
+def test_ledger_digest_mismatch_never_claims_or_sends(store):
+    from uuid import uuid4
+    from javconnect.accounts import AccountService
+    from javconnect.sdk import AccountGrant
+    uid = seed(store)
+    service = AccountService(store.engine, b"x" * 32)
+    aid = service.connect("local-operator", AccountGrant(
+        "notion", str(uuid4()), int(time.time()) + 3600, b"fixture"))
+    workspace = Workspace(store.engine, service)
+    def forbidden(*args):
+        pytest.fail("Changed payload cannot be sent")
+    with pytest.raises(ValueError, match="changed since preview"):
+        workspace.ledger.send(service, aid, [uid], str(uuid4()),
+                              expected_digest="invalid", sender=forbidden)
+    assert workspace.ledger.history() == []
