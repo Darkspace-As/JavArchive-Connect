@@ -1,0 +1,32 @@
+# v0.10.0 原生 iOS 工程
+
+本阶段建立独立 SwiftUI 基础，仅面向有权处理的普通非露骨本地结构化资料。不是 WebView 套壳。最低目标 iOS/iPadOS 17，Swift Package 支持 macOS 14+ 的核心测试。现有 Python、Web、PWA、CLI 和桌面功能继续保留。
+
+## macOS 开发环境
+
+安装 Xcode（支持 iOS 17 以上 SDK）和 XcodeGen，命令行选择正确的 Xcode。由仓库根目录运行：
+
+```sh
+swift test --package-path native
+brew install xcodegen
+cd native
+xcodegen generate
+open JavConnect.xcodeproj
+```
+
+Xcode 内选择 iPhone 或 iPad 模拟器运行 JavConnect scheme。工程由 project.yml 生成，不提交生成的 xcodeproj 或构建目录。bundle ID 暂定 org.javconnect.local，真实签名前由操作者配置独立 ID 与签名团队。CI 仅运行核心测试并构建 unsigned simulator target，不能用于真机安装，也不产生 IPA。
+
+## 模块
+
+- ArchiveCore：独立 Swift 资料模型、输入验证、SQLite 本地库、显式添加、不覆盖重复身份、读取及版本检查。
+- CSQLite：SQLite SDK 的最小 C module shim。
+- App：SwiftUI TabView、首页、设置、数据库状态与数量、明确确认后保存一条合成示例。
+- Tests：输入验证、持久化、重复保护、未知数据库拒绝。
+
+原生库位于设备应用沙盒 Application Support/JavConnectNative/native.sqlite，application_id 与 user_version 区分原生 schema。它不是 Python 数据库，禁止用原生库直接打开 Python 数据库文件；跨端导入和迁移须另行定义及验证。当前没有网络、外部账号、Keychain、真实来源、Notion、Obsidian、跨端同步或正式用户资料搜索界面。沙盒不等于加密；本轮未实现独立文件保护策略或凭证保存。
+
+## 验收
+
+v0.9.6 五项 CI 已通过并合并。新增 macOS 任务执行 Swift 单元测试、生成工程、构建通用 iOS 模拟器目标。新 CI 尚待确认；未运行 iOS 模拟器界面、未签名、未产生 IPA、未进行实体 iPhone/iPad 验收。
+
+下一阶段计划开发原生查询/详情、明确选择的本地普通资料导入；随后开发私人资料管理、Keychain、Obsidian 文件交付及 Notion 官方授权同步。
