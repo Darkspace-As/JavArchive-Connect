@@ -64,6 +64,22 @@ final class FirstLaunchTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["林间工作室"].exists)
     }
 
+    func testHomeProviderConnectionNavigation() throws {
+        let app = XCUIApplication()
+        app.launch()
+        let source = app.buttons["home.javdb"]
+        XCTAssertTrue(source.waitForExistence(timeout:10))
+        let manage = app.buttons["home.javdb.manage"]
+        XCTAssertTrue(manage.waitForExistence(timeout:5))
+        manage.tap()
+        XCTAssertTrue(app.navigationBars["JavDB 连接"].waitForExistence(timeout:5))
+        // Do not submit credentials, verify a token, or call any remote API.
+        app.navigationBars["JavDB 连接"].buttons.element(boundBy:0).tap()
+        XCTAssertTrue(source.waitForExistence(timeout:5))
+        XCTAssertTrue(app.buttons["home.section.推荐"].exists)
+        XCTAssertEqual(app.tabBars.buttons.count, 3)
+    }
+
     func testIconPickerAndPrivacySettings() throws {
         let app = XCUIApplication()
         app.launch()

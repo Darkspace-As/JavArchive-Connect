@@ -2,6 +2,8 @@
 
 ## Unreleased — Native three-tab navigation candidate
 
+- Restore the original optional provider entry and connection management under the home tabs, with local-only credential status. Preserve the existing API behavior; no automatic requests or live validation.
+
 - Reorganize iOS navigation into Home, Local and Settings, group local tools, introduce nested settings and a three-column synthetic preview layout. Update UI test paths; Xcode and device verification pending. No database or network protocol changes.
 
 ## Unreleased — Private catalog + JavDB API integration candidate

@@ -91,6 +91,9 @@ struct PreviewHomeView: View {
                     }
                 }.padding(.top, 12)
                 Divider()
+                HomeJavDBSourceLink(model: model)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 8)
                 if searchVisible {
                     HStack(spacing: 10) {
                         Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
@@ -115,7 +118,7 @@ struct PreviewHomeView: View {
                             if section == .recommended {
                                 quickActions
                                 HStack {
-                                    Text("近期更新").font(.title2.bold())
+                                    Text("近期更新 · 演示").font(.title2.bold())
                                     Spacer()
                                     Button("全部 ›") { category = "全部" }.foregroundStyle(.secondary)
                                 }
