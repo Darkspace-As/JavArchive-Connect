@@ -225,7 +225,7 @@ def main():
             if not report["ready"]:
                 raise SystemExit(1)
             return
-        if args.action != "migrate" and not doctor(engine)["ready"]:
+        if args.action not in {"migrate", "backup"} and not doctor(engine)["ready"]:
             raise SystemExit("Catalog schema not ready; back up and run migrate")
         if args.action == "backup":
             backup_sqlite(engine, args.output)
