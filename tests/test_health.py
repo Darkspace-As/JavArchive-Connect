@@ -7,6 +7,7 @@ from urllib.error import HTTPError
 import pytest
 
 from javconnect.__main__ import Handler
+from javconnect import __version__
 
 
 def test_health():
@@ -16,7 +17,7 @@ def test_health():
         try:
             base = f"http://127.0.0.1:{server.server_port}"
             with urlopen(base + "/health", timeout=5) as response:
-                assert json.load(response) == {"status": "ok", "version": 0.7.2"}
+                assert json.load(response) == {"status": "ok", "version": __version__}
                 assert response.headers["Cache-Control"] == "no-store"
             with pytest.raises(HTTPError) as error:
                 urlopen(base + "/missing", timeout=5)
