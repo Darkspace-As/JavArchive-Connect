@@ -380,8 +380,8 @@ struct GuestHomeView: View {
             OnlineCatalogDetailView(
                 repository: repository,
                 workspace: workspace,
-                historyStore: historyStore,
                 identity: item.identity,
+                historyStore: historyStore,
                 initialItem: item
             )
         } label: {

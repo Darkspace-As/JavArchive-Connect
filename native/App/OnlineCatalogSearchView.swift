@@ -279,60 +279,12 @@ struct OnlineCatalogSearchView: View {
     var body: some View {
         List {
             searchControls
-
             if historyEnabled && !history.isEmpty {
                 historySection
             }
-
             searchStateContent
-
-            if !model.results.isEmpty {
-                Section("搜索结果") {
-                    if model.resultOrigin == .memoryCache {
-                        Label("来自获准的本机临时缓存", systemImage: "clock")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .accessibilityIdentifier("online.search.cache")
-                    }
-                    ForEach(model.results) { item in
-                        NavigationLink {
-                            OnlineCatalogDetailView(
-                                repository: repository,
-                                workspace: workspace,
-                                historyStore: historyStore,
-                                identity: item.identity,
-                                initialItem: item
-                            )
-                        } label: {
-                            resultRow(item)
-                        }
-                        .accessibilityIdentifier("online.search.item.\(item.identity.value)")
-                    }
-                }
-            }
-
-            if model.isLoadingMore {
-                Section { ProgressView("正在加载更多资料…") }
-            }
-
-            if let failure = model.pageFailure {
-                Section {
-                    Text(failure.errorDescription ?? "加载下一页失败。")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                    Button("重试加载更多", action: model.retryNextPage)
-                        .accessibilityIdentifier("online.search.retry-more")
-                }
-            }
-
-            if model.nextPage != nil {
-                Section {
-                    Button("加载更多", action: model.loadNextPage)
-                        .disabled(model.isLoadingMore)
-                        .frame(maxWidth: .infinity)
-                        .accessibilityIdentifier("online.search.load-more")
-                }
-            }
+            resultsSection
+            paginationSections
         }
         .navigationTitle("在线搜索")
         .navigationBarTitleDisplayMode(.inline)
@@ -341,6 +293,58 @@ struct OnlineCatalogSearchView: View {
         .onChange(of: model.selectedCategoryID) { _, _ in model.criteriaChanged() }
         .onChange(of: model.selectedSourceID) { _, _ in model.sourceSelectionChanged() }
         .onDisappear { model.cancel() }
+    }
+
+    @ViewBuilder
+    private var resultsSection: some View {
+        if !model.results.isEmpty {
+            Section("搜索结果") {
+                if model.resultOrigin == .memoryCache {
+                    Label("来自获准的本机临时缓存", systemImage: "clock")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("online.search.cache")
+                }
+                ForEach(model.results) { item in
+                    NavigationLink {
+                        OnlineCatalogDetailView(
+                            repository: repository,
+                            workspace: workspace,
+                            identity: item.identity,
+                            historyStore: historyStore,
+                            initialItem: item
+                        )
+                    } label: {
+                        resultRow(item)
+                    }
+                    .accessibilityIdentifier("online.search.item.\(item.identity.value)")
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var paginationSections: some View {
+        if model.isLoadingMore {
+            Section { ProgressView("正在加载更多资料…") }
+        }
+        if let failure = model.pageFailure {
+            Section {
+                Text(failure.errorDescription ?? "加载下一页失败。")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                Button("重试加载更多", action: model.retryNextPage)
+                    .accessibilityIdentifier("online.search.retry-more")
+            }
+        }
+        if model.nextPage != nil {
+            Section {
+                Button("加载更多", action: model.loadNextPage)
+                    .disabled(model.isLoadingMore)
+                    .frame(maxWidth: .infinity)
+                    .accessibilityIdentifier("online.search.load-more")
+            }
+        }
     }
 
     private var searchControls: some View {
