@@ -85,7 +85,17 @@ struct RootView: View {
 
     var body: some View {
         TabView(selection: $selection) {
-            PreviewHomeView(model: model, selection: $selection)
+            Group {
+                #if DEBUG
+                if ProcessInfo.processInfo.arguments.contains("--ui-test-offline") {
+                    PreviewHomeView(model:model,selection:$selection)
+                } else {
+                    OnlineHomeView(workspace:model,selection:$selection)
+                }
+                #else
+                OnlineHomeView(workspace:model,selection:$selection)
+                #endif
+            }
                 .tabItem { Label("首页", systemImage: "house") }.tag(0)
             NativeLibraryView(model: model)
                 .tabItem { Label("资料", systemImage: "doc.text.magnifyingglass") }.tag(1)
@@ -96,7 +106,7 @@ struct RootView: View {
             NavigationStack {
                 List {
                     Section("应用") {
-                        LabeledContent("版本", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.20.0")
+                        LabeledContent("版本", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.32.0")
                         LabeledContent("存储", value: "独立本地 SQLite")
                     }
                     Section("外观") {
