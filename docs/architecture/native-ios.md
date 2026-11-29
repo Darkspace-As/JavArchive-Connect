@@ -30,3 +30,15 @@ Xcode 内选择 iPhone 或 iPad 模拟器运行 JavConnect scheme。工程由 pr
 v0.9.6 五项 CI 已通过并合并。新增 macOS 任务执行 Swift 单元测试、生成工程、构建通用 iOS 模拟器目标。新 CI 尚待确认；未运行 iOS 模拟器界面、未签名、未产生 IPA、未进行实体 iPhone/iPad 验收。
 
 下一阶段计划开发原生查询/详情、明确选择的本地普通资料导入；随后开发私人资料管理、Keychain、Obsidian 文件交付及 Notion 官方授权同步。
+
+## v0.10.1 原生资料浏览与文件导入
+
+资料标签页按标题/编号查询，每页 24 条，稳定排序并用额外一条记录判断后续页。SQLite 参数绑定和 instr 字面匹配，不接受 SQL/通配符；ASCII 大小写不敏感，非 ASCII 字符按原字面匹配，不提供全文分词。打开详情仅显示本地标题、来源和编号。选择本地 JSON 文件先在内存解析和展示全部条目，再明确确认保存或取消；不自动导入。限 512 KiB、1–100 条、版本 1；字段仅 source、external_id、title。Foundation JSONSerialization 不提供重复 JSON 键拒绝保证，格式不用于验证第三方真实性。仅导入可信操作者自己有权处理的普通非露骨资料。
+
+示例：
+
+```json
+{"schema_version":1,"records":[{"source":"fixture","external_id":"M-1","title":"博物馆示例"}]}
+```
+
+Python compact JSON 导出具有同样的字段结构；不支持 reference/detailed 格式、私人笔记、账号、清单、原始数据库迁移或自动同步。批量保存事务内只插入缺失身份，不覆盖旧标题；文件内重复身份拒绝，现有身份跳过。原生库仍使用 schema v1，未改表。系统文件选择器按用户选择读取，不保留文件访问书签。新 Swift 测试和 CI 待确认；未运行实体 iOS，未生成签名 IPA。
