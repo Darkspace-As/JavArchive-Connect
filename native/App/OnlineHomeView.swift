@@ -38,10 +38,10 @@ final class OnlineCatalogModel: ObservableObject {
                 films = fallback?.films ?? []
                 cached = fallback != nil
                 page = number; more = fallback?.hasMore ?? false; applied = term
-                switch error {
-                case FilmServiceError.rateLimited: self.error = "来源暂时限制请求，请稍后再试。"
-                case FilmServiceError.invalidQuery: self.error = "查询文字或页码不符合要求。"
-                case FilmServiceError.invalidResponse: self.error = "来源返回非预期数据，暂不继续请求。"
+                switch error as? FilmServiceError {
+                case .rateLimited: self.error = "来源暂时限制请求，请稍后再试。"
+                case .invalidQuery: self.error = "查询文字或页码不符合要求。"
+                case .invalidResponse: self.error = "来源返回非预期数据，暂不继续请求。"
                 default: self.error = "在线来源暂时不可用，请检查网络后重试。"
                 }
             }
