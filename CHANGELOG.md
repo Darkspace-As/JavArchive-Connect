@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.2 — Non-destructive local recovery
+
+- v0.6.1 CI run 46236639460 passed all four jobs; PR #1 merged. Add read-only SQLite backup verification, schema/foreign-key checks, explicit restore to a new file and regression tests. New CI pending.
+
 ## 0.6.1 — Local acceptance and maintenance
 
 - Second review CI run 46236146258 succeeded. Explicit migration requirement, schema diagnostics, no-overwrite consistent SQLite backups, redacted database errors, wheel installation smoke test and text validation. New CI pending; no live integrations or device acceptance.
