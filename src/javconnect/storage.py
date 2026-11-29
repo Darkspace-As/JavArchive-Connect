@@ -97,6 +97,27 @@ sync_changes = sa.Table(
 )
 
 
+notion_deliveries = sa.Table(
+    "notion_deliveries", metadata,
+    sa.Column("id", sa.String(64), primary_key=True),
+    sa.Column("account_id", sa.String(36), sa.ForeignKey("external_accounts.id"), nullable=False),
+    sa.Column("parent_id", sa.String(36), nullable=False),
+    sa.Column("digest", sa.String(64), nullable=False),
+    sa.Column("template", sa.String(20), nullable=False),
+    sa.Column("status", sa.String(16), nullable=False),
+    sa.Column("page_id", sa.String(36)),
+    sa.Column("created_at", sa.BigInteger, nullable=False),
+    sa.Column("updated_at", sa.BigInteger, nullable=False),
+    sa.CheckConstraint("status IN ('pending', 'uncertain', 'created', 'existing')", name="ck_notion_delivery_status"),
+    sa.Index("ix_notion_delivery_account", "account_id", "created_at"),
+)
+notion_delivery_items = sa.Table(
+    "notion_delivery_items", metadata,
+    sa.Column("delivery_id", sa.String(64), sa.ForeignKey("notion_deliveries.id"), primary_key=True),
+    sa.Column("record_id", sa.String(36), sa.ForeignKey("records.id"), primary_key=True),
+)
+
+
 def migrate(engine):
     """Upgrade an operator-selected database; never downgrade or delete data."""
     cfg = Config()
