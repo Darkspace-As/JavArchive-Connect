@@ -100,7 +100,7 @@ struct RootView: View {
                         LabeledContent("存储", value: "独立本地 SQLite")
                     }
                     Section("外观") {
-                        NavigationLink { AppIconPickerView() } label: { Label("应用图标", systemImage: "app.badge") }
+                        NavigationLink { AppIconPickerView() } label: { Label("应用图标", systemImage: "app.badge") }.accessibilityIdentifier("settings.icons")
 
                         Picker("外观", selection: $appearance) {
                             Text("跟随系统").tag("system")
