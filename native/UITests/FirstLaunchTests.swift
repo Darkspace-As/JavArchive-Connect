@@ -9,7 +9,9 @@ final class FirstLaunchTests: XCTestCase {
         let app = XCUIApplication()
         app.launch()
         XCTAssertTrue(app.navigationBars["JavConnect"].waitForExistence(timeout:15))
-        XCTAssertTrue(app.staticTexts["本机合成示例 · 与在线结果分离"].waitForExistence(timeout:10))
+        XCTAssertTrue(app.buttons["home.section.推荐"].waitForExistence(timeout:10))
+        XCTAssertTrue(app.buttons["home.search"].waitForExistence(timeout:10))
+        app.buttons["home.search"].tap()
         let field = app.textFields["home.sampleSearch"]
         XCTAssertTrue(field.waitForExistence(timeout:5))
         field.tap()
@@ -17,7 +19,10 @@ final class FirstLaunchTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["城市建筑图鉴"].waitForExistence(timeout:5))
         app.terminate()
         app.launch()
-        app.tabBars.buttons["资料"].tap()
+        XCTAssertEqual(app.tabBars.buttons.count, 3)
+        app.tabBars.buttons["本地"].tap()
+        XCTAssertTrue(app.buttons["local.library"].waitForExistence(timeout:10))
+        app.buttons["local.library"].tap()
         XCTAssertTrue(app.navigationBars["资料库"].waitForExistence(timeout:10))
         XCTAssertTrue(app.buttons["reference.add"].waitForExistence(timeout:5))
         app.buttons["reference.add"].tap()
@@ -31,6 +36,8 @@ final class FirstLaunchTests: XCTestCase {
     func testSyntheticDetailAndCreatorNavigation() throws {
         let app = XCUIApplication()
         app.launch()
+        XCTAssertTrue(app.buttons["home.search"].waitForExistence(timeout:10))
+        app.buttons["home.search"].tap()
         let field = app.textFields["home.sampleSearch"]
         XCTAssertTrue(field.waitForExistence(timeout:15))
         field.tap()
@@ -42,17 +49,35 @@ final class FirstLaunchTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["演示详情"].waitForExistence(timeout:5))
 
         let save = app.buttons["preview.save"]
-        XCTAssertTrue(save.waitForExistence(timeout:5))
+        for _ in 0..<5 where !save.isHittable { app.swipeUp() }
+        XCTAssertTrue(save.isHittable)
         save.tap()
         let savedMessage = app.staticTexts["已保存到本机资料库。"]
         let duplicateMessage = app.staticTexts["这条演示资料已存在，未覆盖。"]
         XCTAssertTrue(savedMessage.waitForExistence(timeout:5) || duplicateMessage.waitForExistence(timeout:5))
 
         let creator = app.buttons["preview.creatorLink"]
-        XCTAssertTrue(creator.waitForExistence(timeout:5))
+        for _ in 0..<5 where !creator.isHittable { app.swipeDown() }
+        XCTAssertTrue(creator.isHittable)
         creator.tap()
         XCTAssertTrue(app.navigationBars["创作者资料"].waitForExistence(timeout:5))
         XCTAssertTrue(app.staticTexts["林间工作室"].exists)
+    }
+
+    func testHomeProviderConnectionNavigation() throws {
+        let app = XCUIApplication()
+        app.launch()
+        let source = app.buttons["home.javdb"]
+        XCTAssertTrue(source.waitForExistence(timeout:10))
+        let manage = app.buttons["home.javdb.manage"]
+        XCTAssertTrue(manage.waitForExistence(timeout:5))
+        manage.tap()
+        XCTAssertTrue(app.navigationBars["JavDB 连接"].waitForExistence(timeout:5))
+        // Do not submit credentials, verify a token, or call any remote API.
+        app.navigationBars["JavDB 连接"].buttons.element(boundBy:0).tap()
+        XCTAssertTrue(source.waitForExistence(timeout:5))
+        XCTAssertTrue(app.buttons["home.section.推荐"].exists)
+        XCTAssertEqual(app.tabBars.buttons.count, 3)
     }
 
     func testIconPickerAndPrivacySettings() throws {
@@ -60,6 +85,8 @@ final class FirstLaunchTests: XCTestCase {
         app.launch()
         app.tabBars.buttons["设置"].tap()
         XCTAssertTrue(app.navigationBars["设置"].waitForExistence(timeout:15))
+        app.buttons["settings.appearance"].tap()
+        XCTAssertTrue(app.navigationBars["外观"].waitForExistence(timeout:5))
         let icons = app.buttons["settings.icons"]
         XCTAssertTrue(icons.waitForExistence(timeout:5))
         icons.tap()

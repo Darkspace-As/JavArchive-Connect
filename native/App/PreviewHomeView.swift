@@ -39,6 +39,7 @@ private enum PreviewSection: String, CaseIterable, Identifiable {
     case history = "足迹"
     case recommended = "推荐"
     case ranking = "排行榜"
+    case reviews = "热评"
     var id: String { rawValue }
 }
 
@@ -55,247 +56,108 @@ struct PreviewHomeView: View {
     @State private var section: PreviewSection = .recommended
     @State private var selectedEntry: PreviewEntry?
     @State private var selectedCreator: PreviewCreator?
-    @State private var saved: [LocalRecord] = []
-    @State private var savedInfo: [LocalRecord.Identity: ReferenceInfo] = [:]
     @State private var sampleQuery = ""
     @State private var recentIDs: [String] = []
-    @State private var localError = false
-    @State private var javdbStatus = "正在读取"
     @FocusState private var searchFocused: Bool
 
     private let categories = ["全部","建筑","艺术","历史","科学"]
-    private let columns = [GridItem(.adaptive(minimum: 104), spacing: 12)]
-
-    private var javdbHasToken: Bool { javdbStatus == "令牌已保存" }
-    private var javdbActionTitle: String {
-        if javdbHasToken { return "JavDB 只读目录" }
-        if javdbStatus == "Keychain 暂不可用" { return "检查 JavDB 连接状态" }
-        return "连接 JavDB 账号"
-    }
-    private var javdbActionHint: String {
-        if javdbHasToken { return "令牌已保存" }
-        if javdbStatus == "Keychain 暂不可用" { return "本机凭据不可读" }
-        return "可选"
-    }
+    private let columns = Array(repeating: GridItem(.flexible(minimum: 0), spacing: 10), count: 3)
+    @State private var searchVisible = false
+    @State private var showCreators = false
+    @State private var showCategories = false
+    @State private var reviewPeriod = "上周"
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    Text("本机合成示例 · 与在线结果分离")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-
-                    NavigationLink {
-                        if javdbHasToken {
-                            JavDBCatalogView(model: model)
-                        } else {
-                            JavDBConnectionView(onStatusChange: { loadJavDBStatus() })
-                        }
-                    } label: {
-                        HStack {
-                            Label(javdbActionTitle, systemImage: "network")
-                            Spacer()
-                            Text(javdbActionHint)
-                                .font(.caption).foregroundStyle(.secondary)
-                            Image(systemName: "chevron.right").foregroundStyle(.secondary)
-                        }
-                        .padding()
-                        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 14))
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("home.javdb")
-
-                    HStack(spacing: 0) {
-                        ForEach(PreviewSection.allCases) { item in
-                            Button { section = item } label: {
-                                VStack(spacing: 9) {
-                                    Text(item.rawValue)
-                                        .font(.subheadline.weight(section == item ? .semibold : .regular))
-                                        .foregroundStyle(section == item ? Color.accentColor : Color.secondary)
-                                    Capsule()
-                                        .fill(section == item ? Color.accentColor : Color.clear)
-                                        .frame(height: 3)
-                                }
-                                .frame(maxWidth: .infinity)
-                                .contentShape(Rectangle())
+            VStack(spacing: 0) {
+                HStack(spacing: 0) {
+                    ForEach(PreviewSection.allCases) { item in
+                        Button {
+                            section = item
+                            category = "全部"
+                        } label: {
+                            VStack(spacing: 11) {
+                                Text(item.rawValue)
+                                    .font(.subheadline.weight(section == item ? .semibold : .regular))
+                                    .foregroundStyle(section == item ? Color.accentColor : Color.secondary)
+                                Capsule()
+                                    .fill(section == item ? Color.accentColor : Color.clear)
+                                    .frame(width: 34, height: 4)
                             }
-                            .buttonStyle(.plain)
+                            .frame(maxWidth: .infinity)
+                            .contentShape(Rectangle())
+                        }.buttonStyle(.plain)
                             .accessibilityIdentifier("home.section.\(item.id)")
-                        }
                     }
-                    .overlay(alignment: .bottom) { Rectangle().fill(Color.secondary.opacity(0.15)).frame(height: 0.5) }
-
+                }.padding(.top, 12)
+                Divider()
+                HomeJavDBSourceLink(model: model)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 8)
+                if searchVisible {
                     HStack(spacing: 10) {
                         Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
                         TextField("搜索内置合成资料", text: $sampleQuery)
-                            .focused($searchFocused)
-                            .submitLabel(.search)
+                            .focused($searchFocused).submitLabel(.search)
                             .onSubmit { searchFocused = false }
                             .accessibilityIdentifier("home.sampleSearch")
-                        if !sampleQuery.isEmpty {
-                            Button { sampleQuery = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
-                                .accessibilityLabel("清除搜索")
-                        }
+                        Button {
+                            sampleQuery = ""; searchVisible = false; searchFocused = false
+                        } label: { Image(systemName: "xmark.circle.fill") }
+                            .accessibilityLabel("关闭搜索")
                     }
                     .padding(11)
-                    .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
-
-                    if !model.ready {
-                        HStack {
-                            Text(model.state).foregroundStyle(.secondary)
-                            Spacer()
-                            Button("重试", action: model.open)
-                        }
-                    } else {
-                        Button { selection = 1 } label: {
-                            HStack {
-                                Label("我的本地资料", systemImage: "folder")
-                                Spacer()
-                                Text("\(model.count) 条").foregroundStyle(.secondary)
-                                Image(systemName: "chevron.right").foregroundStyle(.secondary)
-                            }
-                            .padding()
-                            .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 14))
-                        }
-                        .buttonStyle(.plain)
-                    }
-
-                    if !saved.isEmpty {
-                        HStack {
-                            Text("我的资料").font(.title2.bold())
-                            Spacer()
-                            Button("全部") { selection = 1 }
-                        }
-                        LazyVGrid(columns: columns, spacing: 16) {
-                            ForEach(saved) { record in
-                                NavigationLink {
-                                    PersonalRecordView(model: model, record: record)
-                                } label: {
-                                    VStack(alignment: .leading, spacing: 6) {
-                                        ReferenceCover(title: record.title, category: savedInfo[record.id]?.category ?? .other)
-                                        Text(record.title).font(.subheadline.weight(.medium)).lineLimit(2)
-                                        Text(record.externalID).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                                    }
-                                    .frame(maxWidth: .infinity, alignment: .leading)
-                                }
-                                .buttonStyle(.plain)
-                            }
-                        }
-                    }
-                    if localError { Text("暂时无法读取本机资料").font(.footnote).foregroundStyle(.secondary) }
-
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 9) {
-                            ForEach(categories, id: \.self) { item in
-                                Button { category = item } label: {
-                                    Text(item)
-                                        .font(.subheadline)
-                                        .padding(.horizontal, 15)
-                                        .padding(.vertical, 9)
-                                        .background(category == item ? Color.accentColor.opacity(0.15) : Color.secondary.opacity(0.08), in: Capsule())
-                                        .foregroundStyle(category == item ? Color.accentColor : Color.primary)
-                                }
-                                .buttonStyle(.plain)
-                                .accessibilityIdentifier("home.category.\(item)")
-                            }
-                        }
-                    }
-
-                    if section == .recommended, let featured = filteredExamples.first {
-                        Button { openEntry(featured) } label: {
-                            ZStack(alignment: .leading) {
-                                RoundedRectangle(cornerRadius: 18).fill(featured.tint.gradient)
-                                HStack {
-                                    VStack(alignment: .leading, spacing: 9) {
-                                        Text("今日推荐 · 合成示例")
-                                            .font(.caption.weight(.semibold))
-                                            .padding(.horizontal, 9).padding(.vertical, 5)
-                                            .background(.white.opacity(0.2), in: Capsule())
-                                        Text(featured.title).font(.title2.bold()).lineLimit(2)
-                                        Text("\(featured.category) · \(featured.creator)")
-                                            .font(.subheadline).foregroundStyle(.white.opacity(0.9)).lineLimit(1)
-                                    }
-                                    Spacer(minLength: 8)
-                                    Image(systemName: featured.symbol)
-                                        .font(.system(size: 48, weight: .medium))
-                                        .foregroundStyle(.white.opacity(0.9))
-                                }
-                                .foregroundStyle(.white)
-                                .padding(18)
-                            }
-                            .frame(height: 150)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("home.featured")
-                    }
-
-                    HStack(alignment: .firstTextBaseline) {
-                        Text(sectionTitle).font(.title2.bold())
-                        Spacer()
-                        if section == .ranking {
-                            Text("仅按合成评分排序").font(.caption).foregroundStyle(.secondary)
-                        }
-                    }
-
-                    if visibleEntries.isEmpty {
-                        ContentUnavailableView {
-                            Label(section == .history ? "暂无浏览足迹" : "暂无匹配资料", systemImage: "books.vertical")
-                        } description: {
-                            Text(section == .history ? "足迹只保存在当前页面内存中。" : "试试其他关键词或分类。")
-                        }
-                    } else {
-                        LazyVGrid(columns: columns, spacing: 16) {
-                            ForEach(Array(visibleEntries.enumerated()), id: \.element.id) { pair in
-                                entryCard(pair.element, rank: section == .ranking ? pair.offset + 1 : nil)
-                            }
-                        }
-                    }
-
-                    HStack {
-                        Text("创作者").font(.title2.bold())
-                        Spacer()
-                        Text("合成资料").font(.caption).foregroundStyle(.secondary)
-                    }
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 12) {
-                            ForEach(creatorNames, id: \.self) { name in
-                                Button { selectedCreator = PreviewCreator(name: name) } label: {
-                                    VStack(spacing: 8) {
-                                        Image(systemName: "person.crop.circle.fill")
-                                            .font(.system(size: 42)).foregroundStyle(Color.accentColor)
-                                        Text(name).font(.caption.weight(.medium)).lineLimit(1)
-                                    }
-                                    .frame(width: 104)
-                                    .padding(.vertical, 12)
-                                    .background(Color.secondary.opacity(0.07), in: RoundedRectangle(cornerRadius: 14))
-                                }
-                                .buttonStyle(.plain)
-                            }
-                        }
-                    }
-
-                    Text("所有演示条目、创作者与评分均为合成数据。浏览为只读；仅在详情中明确点击保存，才会写入你的本地资料库。")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
+                    .background(Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))
+                    .padding(12)
                 }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 12)
-                .frame(maxWidth: 920)
-                .frame(maxWidth: .infinity)
+                if section == .ranking {
+                    rankingContent
+                } else {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 18) {
+                            if section == .recommended {
+                                quickActions
+                                HStack {
+                                    Text("近期更新 · 演示").font(.title2.bold())
+                                    Spacer()
+                                    Button("全部 ›") { category = "全部" }.foregroundStyle(.secondary)
+                                }
+                                categoryStrip
+                            }
+                            if section == .reviews {
+                                reviewContent
+                            } else {
+                                if section == .history { Text("最近浏览").font(.title2.bold()) }
+                                if visibleEntries.isEmpty {
+                                    ContentUnavailableView("暂无匹配资料", systemImage: "books.vertical",
+                                                           description: Text(section == .history ? "本次浏览的示例将在此显示。" : "试试其他关键词或分类。"))
+                                } else {
+                                    LazyVGrid(columns: columns, spacing: 16) {
+                                        ForEach(visibleEntries) { entry in entryCard(entry, rank: nil) }
+                                    }
+                                }
+                            }
+                            Text("本机合成示例 · 与在线结果分离")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }.padding(16)
+                            .frame(maxWidth: 920)
+                            .frame(maxWidth: .infinity)
+                    }
+                }
             }
+            .background(Color(uiColor: .systemBackground))
             .navigationTitle("JavConnect")
-            .navigationBarTitleDisplayMode(.inline)
-            .onAppear { model.open(); loadSaved(); loadJavDBStatus() }
-            .onChange(of: model.count) { _, _ in loadSaved() }
-            .refreshable { loadSaved() }
+            .navigationBarTitleDisplayMode(.large)
+            .onAppear { model.open() }
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
-                    Button { searchFocused = true } label: { Image(systemName: "magnifyingglass") }
-                        .accessibilityLabel("搜索")
-                    Button { selection = 2 } label: { Image(systemName: "heart") }
-                        .accessibilityLabel("收藏与清单")
-                    Button { selection = 4 } label: { Image(systemName: "gearshape") }
+                    Button {
+                        searchVisible = true; section = .recommended; category = "全部"
+                    } label: { Image(systemName: "magnifyingglass") }
+                        .accessibilityLabel("搜索").accessibilityIdentifier("home.search")
+                    Button { selection = 1 } label: { Image(systemName: "folder") }
+                        .accessibilityLabel("本地资料")
+                    Button { selection = 2 } label: { Image(systemName: "gearshape") }
                         .accessibilityLabel("设置")
                 }
             }
@@ -305,22 +167,131 @@ struct PreviewHomeView: View {
                         .navigationTitle("演示详情")
                         .navigationBarTitleDisplayMode(.inline)
                         .toolbar {
-                            ToolbarItem(placement: .confirmationAction) {
-                                Button("完成") { selectedEntry = nil }
-                            }
+                            ToolbarItem(placement: .confirmationAction) { Button("完成") { selectedEntry = nil } }
                         }
                 }
             }
             .sheet(item: $selectedCreator) { creator in
+                NavigationStack { PreviewCreatorView(model: model, creator: creator.name) }
+            }
+            .sheet(isPresented: $showCreators) {
                 NavigationStack {
-                    PreviewCreatorView(model: model, creator: creator.name)
-                        .toolbar {
-                            ToolbarItem(placement: .confirmationAction) {
-                                Button("完成") { selectedCreator = nil }
+                    ScrollView {
+                        LazyVGrid(columns: columns, spacing: 18) {
+                            ForEach(creatorNames, id: \.self) { name in
+                                NavigationLink {
+                                    PreviewCreatorView(model: model, creator: name)
+                                } label: {
+                                    VStack(spacing: 8) {
+                                        RoundedRectangle(cornerRadius: 10).fill(Color.accentColor.opacity(0.12))
+                                            .aspectRatio(1, contentMode: .fit)
+                                            .overlay { Image(systemName: "person.crop.circle").font(.largeTitle).foregroundStyle(Color.accentColor) }
+                                        Text(name).font(.caption).foregroundStyle(.primary)
+                                    }
+                                }.buttonStyle(.plain)
                             }
-                        }
+                        }.padding(16)
+                    }.navigationTitle("创作者")
+                        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("完成") { showCreators = false } } }
                 }
             }
+            .confirmationDialog("选择分类", isPresented: $showCategories, titleVisibility: .visible) {
+                ForEach(categories, id: \.self) { value in Button(value) { category = value } }
+                Button("取消", role: .cancel) {}
+            }
+        }
+    }
+
+    private var quickActions: some View {
+        HStack(spacing: 12) {
+            quickAction("全部", "rectangle.stack") { category = "全部"; sampleQuery = "" }
+            quickAction("创作者", "person.crop.circle") { showCreators = true }
+            quickAction("分类", "square.grid.2x2") { showCategories = true }
+            quickAction("收藏", "tag") { selection = 1 }
+        }
+    }
+
+    private func quickAction(_ label: String, _ symbol: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 7) {
+                Image(systemName: symbol).font(.system(size: 24, weight: .medium))
+                Text(label).font(.caption).foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity)
+            .frame(height: 62)
+            .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 14))
+            .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Color.secondary.opacity(0.12)) }
+        }.buttonStyle(.plain)
+    }
+
+    private var categoryStrip: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 10) {
+                ForEach(categories, id: \.self) { item in
+                    Button { category = item } label: {
+                        Text(item).font(.subheadline)
+                            .padding(.horizontal, 14).padding(.vertical, 9)
+                            .foregroundStyle(category == item ? Color.accentColor : Color.secondary)
+                            .background(category == item ? Color.accentColor.opacity(0.15) : Color.clear,
+                                        in: RoundedRectangle(cornerRadius: 9))
+                    }.buttonStyle(.plain).accessibilityIdentifier("home.category.\(item)")
+                }
+            }
+        }
+    }
+
+    private var rankingContent: some View {
+        HStack(alignment: .top, spacing: 0) {
+            VStack(spacing: 0) {
+                ForEach(categories, id: \.self) { item in
+                    Button { category = item } label: {
+                        Text(item == "全部" ? "总榜" : item).font(.subheadline)
+                            .foregroundStyle(category == item ? Color.accentColor : Color.secondary)
+                            .frame(maxWidth: .infinity).frame(height: 52)
+                            .background(category == item ? Color(uiColor: .systemBackground) : Color.clear)
+                    }.buttonStyle(.plain)
+                }
+                Spacer(minLength: 0)
+            }.frame(width: 80).background(Color(uiColor: .secondarySystemBackground))
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 16) {
+                    Text("演示评分榜").font(.headline)
+                    ForEach(Array(visibleEntries.enumerated()), id: \.element.id) { pair in
+                        Button { openEntry(pair.element) } label: {
+                            VStack(alignment: .leading, spacing: 8) {
+                                ZStack(alignment: .topLeading) {
+                                    RoundedRectangle(cornerRadius: 10).fill(pair.element.tint.gradient)
+                                        .aspectRatio(16 / 9, contentMode: .fit)
+                                        .overlay { Image(systemName: pair.element.symbol).font(.system(size: 42)).foregroundStyle(.white) }
+                                    Text("\(pair.offset + 1)").font(.headline).foregroundStyle(.white)
+                                        .padding(8).background(.black.opacity(0.25), in: RoundedRectangle(cornerRadius: 8))
+                                }
+                                Text(pair.element.title).font(.headline).foregroundStyle(.primary)
+                                Text("\(pair.element.id) / \(pair.element.date)").font(.caption).foregroundStyle(.secondary)
+                            }
+                        }.buttonStyle(.plain)
+                    }
+                    Text("本机合成示例 · 与在线结果分离").font(.caption).foregroundStyle(.secondary)
+                }.padding(14)
+            }
+        }
+    }
+
+    private var reviewContent: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(["上周", "月度", "季度", "年度", "全部"], id: \.self) { period in
+                        Button { reviewPeriod = period } label: {
+                            Text(period).font(.subheadline).padding(.horizontal, 12).padding(.vertical, 8)
+                                .background(reviewPeriod == period ? Color.accentColor.opacity(0.15) : Color.clear, in: RoundedRectangle(cornerRadius: 8))
+                                .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(Color.secondary.opacity(0.35)) }
+                        }.buttonStyle(.plain)
+                    }
+                }
+            }
+            ContentUnavailableView("暂无评论数据", systemImage: "text.bubble",
+                                   description: Text("当前没有已验证的评论来源；不会生成虚假的社区评论。"))
         }
     }
 
@@ -337,7 +308,9 @@ struct PreviewHomeView: View {
     private var visibleEntries: [PreviewEntry] {
         switch section {
         case .recommended:
-            return filteredExamples
+            return filteredExamples.sorted { $0.date > $1.date }
+        case .reviews:
+            return []
         case .ranking:
             return filteredExamples.sorted { $0.rating > $1.rating }
         case .history:
@@ -357,6 +330,7 @@ struct PreviewHomeView: View {
         case .history: return "最近浏览"
         case .recommended: return "探索资料"
         case .ranking: return "演示榜单"
+        case .reviews: return "热评"
         }
     }
 
@@ -377,7 +351,7 @@ struct PreviewHomeView: View {
                             .font(.system(size: 34, weight: .medium))
                             .foregroundStyle(.white)
                     }
-                    .aspectRatio(3 / 4, contentMode: .fit)
+                    .aspectRatio(0.70, contentMode: .fit)
                     if let rank {
                         Text("\(rank)")
                             .font(.caption.bold())
@@ -387,12 +361,11 @@ struct PreviewHomeView: View {
                             .padding(7)
                     }
                 }
-                Text(entry.title).font(.subheadline.weight(.medium)).lineLimit(2)
+                Text(entry.title).font(.subheadline.weight(.medium)).lineLimit(1)
                 Text(entry.id).font(.caption).foregroundStyle(Color.accentColor).lineLimit(1)
                 HStack(spacing: 4) {
-                    Text(entry.category).lineLimit(1)
-                    Spacer(minLength: 2)
-                    Text(String(format: "%.1f", entry.rating))
+                    Text(entry.date).lineLimit(1)
+                    Spacer(minLength: 0)
                 }
                 .font(.caption2)
                 .foregroundStyle(.secondary)
@@ -403,24 +376,6 @@ struct PreviewHomeView: View {
         .accessibilityIdentifier("preview.entry.\(entry.id)")
     }
 
-    private func loadSaved() {
-        do {
-            let catalog = try model.catalog()
-            let records = try catalog.records(limit: 6)
-            savedInfo = Dictionary(uniqueKeysWithValues: try records.map { ($0.id, try catalog.referenceInfo(for: $0)) })
-            saved = records
-            localError = false
-        } catch {
-            saved = []
-            savedInfo = [:]
-            localError = model.ready
-        }
-    }
-
-    private func loadJavDBStatus() {
-        do { javdbStatus = try JavDBTokenVault.read() == nil ? "未配置" : "令牌已保存" }
-        catch { javdbStatus = "Keychain 暂不可用" }
-    }
 }
 
 @MainActor
@@ -429,35 +384,70 @@ private struct PreviewEntryDetailView: View {
     let entry: PreviewEntry
     @State private var message = ""
 
+    @State private var detailTab = "资料说明"
+    @State private var expanded = false
+
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 20) {
                 Text(entry.title).font(.largeTitle.bold())
+                    .foregroundStyle(.white)
+                ZStack {
+                    RoundedRectangle(cornerRadius: 12).fill(entry.tint.gradient)
+                    Image(systemName: entry.symbol).font(.system(size: 68, weight: .medium)).foregroundStyle(.white)
+                }
+                .aspectRatio(3 / 2, contentMode: .fit)
+                .accessibilityHidden(true)
+
+                VStack(alignment: .leading, spacing: 14) {
+                    LabeledContent("编号", value: entry.id)
+                    LabeledContent("分类", value: entry.category)
+                    LabeledContent("日期", value: entry.date)
+                    LabeledContent("演示评分", value: String(format: "%.1f", entry.rating))
+                    Text(entry.description).font(.subheadline)
+                }
+                .padding(16)
+                .foregroundStyle(.white)
+                .background(.black.opacity(0.15), in: RoundedRectangle(cornerRadius: 12))
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack {
+                        Text("相关分类").foregroundStyle(.white.opacity(0.8))
+                        ForEach(entry.tags, id: \.self) { tag in
+                            Text(tag).font(.subheadline)
+                                .padding(.horizontal, 12).padding(.vertical, 8)
+                                .background(.black.opacity(0.15), in: Capsule())
+                                .foregroundStyle(.white)
+                        }
+                    }
+                }
+                Text("创作者").font(.title2.bold()).foregroundStyle(.white)
                 NavigationLink {
                     PreviewCreatorView(model: model, creator: entry.creator)
                 } label: {
-                    Label(entry.creator, systemImage: "person.crop.circle")
-                }
-                .accessibilityIdentifier("preview.creatorLink")
-
-                ZStack {
-                    RoundedRectangle(cornerRadius: 16).fill(entry.tint.gradient)
-                    Image(systemName: entry.symbol).font(.system(size: 54, weight: .medium)).foregroundStyle(.white)
-                }
-                .frame(height: 190)
-                .accessibilityHidden(true)
-
-                LabeledContent("编号", value: entry.id)
-                LabeledContent("分类", value: entry.category)
-                LabeledContent("日期", value: entry.date)
-                LabeledContent("演示评分", value: String(format: "%.1f", entry.rating))
-                Text(entry.description).font(.body)
+                    VStack(alignment: .leading, spacing: 0) {
+                        RoundedRectangle(cornerRadius: 10).fill(.white.opacity(0.2))
+                            .frame(width: 108, height: 108)
+                            .overlay { Image(systemName: "person.crop.circle").font(.system(size: 45)).foregroundStyle(.white) }
+                        Text(entry.creator).font(.subheadline).foregroundStyle(.white).padding(.top, 7)
+                    }
+                }.buttonStyle(.plain)
+                    .accessibilityIdentifier("preview.creatorLink")
+                Text("相关资料").font(.title2.bold()).foregroundStyle(.white)
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack {
-                        ForEach(entry.tags, id: \.self) { tag in
-                            Text(tag).font(.caption)
-                                .padding(.horizontal, 11).padding(.vertical, 7)
-                                .background(Color.accentColor.opacity(0.12), in: Capsule())
+                    HStack(alignment: .top, spacing: 12) {
+                        ForEach(PreviewEntry.examples.filter { $0.id != entry.id && ($0.creator == entry.creator || $0.category == entry.category) }) { related in
+                            NavigationLink {
+                                PreviewEntryDetailView(model: model, entry: related)
+                                    .navigationTitle("演示详情").navigationBarTitleDisplayMode(.inline)
+                            } label: {
+                                VStack(alignment: .leading, spacing: 5) {
+                                    RoundedRectangle(cornerRadius: 9).fill(related.tint.gradient)
+                                        .frame(width: 96, height: 132)
+                                        .overlay { Image(systemName: related.symbol).font(.largeTitle).foregroundStyle(.white) }
+                                    Text(related.title).font(.caption).lineLimit(1)
+                                    Text(related.id).font(.caption2)
+                                }.frame(width: 96, alignment: .leading).foregroundStyle(.white)
+                            }.buttonStyle(.plain)
                         }
                     }
                 }
@@ -466,18 +456,50 @@ private struct PreviewEntryDetailView: View {
                 } label: {
                     Label("保存到我的资料库", systemImage: "tray.and.arrow.down")
                         .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent)
-                .disabled(!model.ready)
-                .accessibilityIdentifier("preview.save")
-                Text("只有点击保存后才会写入本机数据库；可在个人资料页加入清单或管理收藏。")
-                    .font(.footnote).foregroundStyle(.secondary)
-                if !message.isEmpty { Text(message).font(.footnote).foregroundStyle(.secondary) }
+                }.buttonStyle(.borderedProminent)
+                    .disabled(!model.ready)
+                    .accessibilityIdentifier("preview.save")
+                if !message.isEmpty { Text(message).font(.footnote).foregroundStyle(.white) }
+                detailPanel
             }
-            .padding(18)
+            .padding(16)
             .frame(maxWidth: 760)
             .frame(maxWidth: .infinity)
         }
+        .background { Rectangle().fill(entry.tint.opacity(0.85).gradient).ignoresSafeArea() }
+    }
+
+    private var detailPanel: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Button {
+                withAnimation(.easeInOut(duration: 0.2)) { expanded.toggle() }
+            } label: {
+                Capsule().fill(Color.secondary).frame(width: 32, height: 4)
+                    .frame(maxWidth: .infinity).padding(.vertical, 8)
+            }.buttonStyle(.plain).accessibilityLabel(expanded ? "收起详情面板" : "展开详情面板")
+            HStack(spacing: 0) {
+                ForEach(["资料说明", "相关资料", "笔记"], id: \.self) { tab in
+                    Button { detailTab = tab; expanded = true } label: {
+                        VStack(spacing: 9) {
+                            Text(tab).font(.subheadline)
+                            Capsule().fill(detailTab == tab ? Color.accentColor : Color.clear).frame(width: 28, height: 3)
+                        }.frame(maxWidth: .infinity)
+                    }.buttonStyle(.plain).foregroundStyle(detailTab == tab ? Color.accentColor : Color.secondary)
+                }
+            }
+            if expanded {
+                Divider()
+                switch detailTab {
+                case "相关资料":
+                    Text("可在上方相关资料中查看同类合成示例。")
+                case "笔记":
+                    Text("保存后可在本地栏目编辑私人笔记。")
+                default:
+                    Text(entry.description)
+                }
+            }
+        }.padding(16)
+            .background(Color(uiColor: .systemBackground), in: RoundedRectangle(cornerRadius: 26))
     }
 
     private func saveEntry() {
