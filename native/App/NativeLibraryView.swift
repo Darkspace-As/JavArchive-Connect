@@ -40,7 +40,7 @@ struct NativeLibraryView: View {
                     } else {
                         ForEach(rows) { record in
                             NavigationLink {
-                                RecordDetail(record: record)
+                                PersonalRecordView(model: model, record: record)
                             } label: {
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text(record.title).font(.headline)
