@@ -77,6 +77,30 @@ final class KnowledgeTests: XCTestCase {
         } catch ConnectionError.invalidResponse {}
     }
 
+    func testTransportOfflineAndTimeoutMapToUnavailable() async throws {
+        for transportError in [URLError(.notConnectedToInternet), URLError(.timedOut)] {
+            let client = try NotionConnection(token:"fixture-token",transport:{ _ in throw transportError })
+            do {
+                _ = try await client.search(query:"Museum")
+                XCTFail("expected unavailable transport")
+            } catch ConnectionError.unavailable {
+                // Transport details are normalized rather than exposed to callers.
+            } catch {
+                XCTFail("unexpected transport error: \(error)")
+            }
+        }
+    }
+
+    func testTransportCancellationRemainsCancellation() async throws {
+        let client = try NotionConnection(token:"fixture-token",transport:{ _ in throw CancellationError() })
+        do {
+            _ = try await client.search(query:"Museum")
+            XCTFail("expected cancellation")
+        } catch is CancellationError {
+            // Cancellation must remain distinct from an unavailable service.
+        }
+    }
+
     func testPDFContainsReadablePages() throws {
         let records = try [
             LocalRecord(source: "fixture", externalID: "A", title: "Museum"),

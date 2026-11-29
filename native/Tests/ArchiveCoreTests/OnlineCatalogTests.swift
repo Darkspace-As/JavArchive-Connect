@@ -496,6 +496,20 @@ final class OnlineCatalogTests: XCTestCase {
         }
     }
 
+    func testProviderOfflineErrorMapsToNetworkWithoutCaching() async throws {
+        let counter = RequestCounter()
+        let provider = try fixtureProvider(counter: counter, searchFailsOffline: true)
+        let repository = OnlineCatalogRepository(providers: [provider])
+
+        await assertFailure(.network) {
+            try await repository.search(CatalogSearchRequest(query: "SYNTH-1"))
+        }
+        let requestCount = await counter.value()
+        let cachedCount = await repository.memoryCacheEntryCount()
+        XCTAssertEqual(requestCount, 1)
+        XCTAssertEqual(cachedCount, 0)
+    }
+
     func testOnlineItemMappingDoesNotPersistUntilExplicitSaveAndDuplicatesDoNotOverwrite() throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("JavConnect-\(UUID().uuidString)", isDirectory: true)
@@ -612,6 +626,7 @@ final class OnlineCatalogTests: XCTestCase {
         reviewIdentityOverride: CatalogItemIdentity? = nil,
         hotReviewSourceID: String? = nil,
         playbackIdentityOverride: CatalogItemIdentity? = nil,
+        searchFailsOffline: Bool = false,
         delayNanoseconds: UInt64 = 0
     ) throws -> FixtureProvider {
         let descriptor = CatalogProviderDescriptor(
@@ -631,6 +646,7 @@ final class OnlineCatalogTests: XCTestCase {
             reviewIdentityOverride: reviewIdentityOverride,
             hotReviewSourceID: hotReviewSourceID,
             playbackIdentityOverride: playbackIdentityOverride,
+            searchFailsOffline: searchFailsOffline,
             delayNanoseconds: delayNanoseconds
         )
     }
@@ -663,6 +679,7 @@ private struct FixtureProvider: CatalogProvider {
     let reviewIdentityOverride: CatalogItemIdentity?
     let hotReviewSourceID: String?
     let playbackIdentityOverride: CatalogItemIdentity?
+    let searchFailsOffline: Bool
     let delayNanoseconds: UInt64
 
     func browse(_ request: CatalogBrowseRequest) async throws -> CatalogPage {
@@ -675,6 +692,7 @@ private struct FixtureProvider: CatalogProvider {
         if delayNanoseconds > 0 {
             try await Task.sleep(nanoseconds: delayNanoseconds)
         }
+        if searchFailsOffline { throw URLError(.notConnectedToInternet) }
         return page
     }
 

@@ -46,7 +46,17 @@ public final class NotionConnection {
         request.setValue("2026-03-11",forHTTPHeaderField:"Notion-Version")
         request.setValue("application/json",forHTTPHeaderField:"Content-Type")
         request.httpBody = try JSONSerialization.data(withJSONObject:body)
-        let (data,response) = try await transport(request)
+        let data: Data
+        let response: URLResponse
+        do {
+            (data,response) = try await transport(request)
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch let error as URLError where error.code == .cancelled {
+            throw CancellationError()
+        } catch {
+            throw ConnectionError.unavailable
+        }
         guard let http = response as? HTTPURLResponse, http.url == url, (200...299).contains(http.statusCode),
               data.count <= 2_097_152, let result = try JSONSerialization.jsonObject(with:data) as? [String:Any] else {
             throw ConnectionError.invalidResponse

@@ -82,6 +82,59 @@ final class JavDBClientTests: XCTestCase {
         }
     }
 
+    func testOfflineTransportMapsToNetworkFailure() async throws {
+        MockJavDBURLProtocol.installFailure(URLError(.notConnectedToInternet))
+        let client = try JavDBClient(baseURL: URL(string: "https://javdb.test")!, session: makeSession())
+
+        do {
+            _ = try await client.search("SYNTH-1")
+            XCTFail("expected network failure")
+        } catch {
+            XCTAssertEqual(error as? JavDBAPIError, .network)
+        }
+    }
+
+    func testHTTPFailuresAreClassifiedWithoutLeakingResponseBody() async throws {
+        let client = try JavDBClient(baseURL: URL(string: "https://javdb.test")!, token: "fixture-token", session: makeSession())
+        for status in [401, 403, 404, 429, 500] {
+            MockJavDBURLProtocol.install { _ in ("{\"message\":\"private-response-canary\"}", status) }
+            do {
+                try await client.checkAuth()
+                XCTFail("expected HTTP failure for status \(status)")
+            } catch {
+                let expected: JavDBAPIError = status == 401 || status == 403 ? .notAuthenticated : .httpStatus(status)
+                XCTAssertEqual(error as? JavDBAPIError, expected)
+                XCTAssertFalse(error.localizedDescription.contains("private-response-canary"))
+            }
+        }
+    }
+
+    func testMalformedJSONMapsToInvalidResponse() async throws {
+        let client = try JavDBClient(baseURL: URL(string: "https://javdb.test")!, session: makeSession())
+        for body in ["not-json", "[]"] {
+            MockJavDBURLProtocol.install { _ in (body, 200) }
+            do {
+                _ = try await client.search("SYNTH-1")
+                XCTFail("expected invalid response for fixture: \(body)")
+            } catch {
+                XCTAssertEqual(error as? JavDBAPIError, .invalidResponse)
+            }
+        }
+    }
+
+    func testOversizedResponseIsRejected() async throws {
+        let oversizedBody = String(repeating: "x", count: 4 * 1024 * 1024 + 1)
+        MockJavDBURLProtocol.install { _ in (oversizedBody, 200) }
+        let client = try JavDBClient(baseURL: URL(string: "https://javdb.test")!, session: makeSession())
+
+        do {
+            _ = try await client.search("SYNTH-1")
+            XCTFail("expected response-size failure")
+        } catch {
+            XCTAssertEqual(error as? JavDBAPIError, .responseTooLarge)
+        }
+    }
+
     func testRejectsPathInjectionAndUnlistedZoneBeforeRequest() async throws {
         let client = try JavDBClient(baseURL: URL(string: "https://javdb.test")!, session: makeSession())
         do {
@@ -180,10 +233,19 @@ final class JavDBClientTests: XCTestCase {
 private final class MockJavDBURLProtocol: URLProtocol {
     private static let lock = NSLock()
     private static var currentHandler: ((URLRequest) -> (String, Int))?
+    private static var currentFailure: Error?
 
     static func install(handler: @escaping (URLRequest) -> (String, Int)) {
         lock.lock()
+        currentFailure = nil
         currentHandler = handler
+        lock.unlock()
+    }
+
+    static func installFailure(_ error: Error) {
+        lock.lock()
+        currentHandler = nil
+        currentFailure = error
         lock.unlock()
     }
 
@@ -193,8 +255,17 @@ private final class MockJavDBURLProtocol: URLProtocol {
     override func startLoading() {
         Self.lock.lock()
         let handler = Self.currentHandler
+        let failure = Self.currentFailure
         Self.lock.unlock()
-        guard let handler, let url = request.url else {
+        guard let url = request.url else {
+            client?.urlProtocol(self, didFailWithError: JavDBAPIError.invalidResponse)
+            return
+        }
+        if let failure {
+            client?.urlProtocol(self, didFailWithError: failure)
+            return
+        }
+        guard let handler else {
             client?.urlProtocol(self, didFailWithError: JavDBAPIError.invalidResponse)
             return
         }
