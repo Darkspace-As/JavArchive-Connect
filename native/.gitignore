@@ -12,3 +12,6 @@ device-output/
 
 # Deterministically generated app icon; prepare-assets.sh recreates it.
 App/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png
+
+App/Resources/Assets.xcassets/Icon*.appiconset/
+App/Resources/Assets.xcassets/IconPreview*.imageset/
