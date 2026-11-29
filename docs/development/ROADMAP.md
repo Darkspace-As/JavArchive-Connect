@@ -10,6 +10,7 @@
 | 0.5.0 | Explicit storage, sync and conflicts |
 | 0.6.0 | MD, PDF, JSON, CSV and templates |
 | 0.6.1 | Local acceptance, schema diagnostics, backup, wheel installation |
+| 0.6.2 | Local backup verification and non-destructive recovery |
 | 0.7.0 | Obsidian, Notion and optional WebDAV |
 | 0.8.0 | JavArchive integration and compatibility |
 | 0.9.0 | Independent Web/PWA |
@@ -25,3 +26,5 @@ No external login is required for permitted guest catalog browsing/search. Do no
 First review CI run 46235807092 passed all three jobs. Second review adds local collection management, private library filters/pagination, sync-history pagination and bounded export queries; CI pending. Do not start 0.7.0 before prior-stage review gates.
 
 Second review CI run 46236146258 succeeded. v0.6.1 adds maintenance and installation acceptance; revised CI pending. External authorization and actual device validation remain separate gates.
+
+v0.6.1 CI run 46236639460 passed all four jobs and PR #1 was merged. v0.6.2 recovery validation pending CI; external interfaces remain unverified.

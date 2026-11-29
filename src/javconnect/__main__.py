@@ -21,7 +21,7 @@ from javconnect.sync import SyncService
 from javconnect.web import ASSETS
 from javconnect.exporting import FORMATS, TEMPLATES, select_records, render, write_new
 from javconnect.storage import Store, migrate
-from javconnect.maintenance import doctor, backup_sqlite
+from javconnect.maintenance import doctor, backup_sqlite, verify_backup, restore_backup
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -90,7 +90,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["serve", "migrate", "seed-demo", "account-key-init", "account-demo", "accounts", "account-disconnect", "collection-import", "collection-create", "collections", "collection-items", "collection-remove", "library", "favorite", "record-status", "follow", "follows", "sync-preview", "sync-stage", "sync-history", "sync-resolve", "title-edit", "title-unlock", "export", "note", "note-set", "catalog-import", "collection-add", "collection-rename", "doctor", "backup"], nargs="?", default="serve")
+    parser.add_argument("action", choices=["serve", "migrate", "seed-demo", "account-key-init", "account-demo", "accounts", "account-disconnect", "collection-import", "collection-create", "collections", "collection-items", "collection-remove", "library", "favorite", "record-status", "follow", "follows", "sync-preview", "sync-stage", "sync-history", "sync-resolve", "title-edit", "title-unlock", "export", "note", "note-set", "catalog-import", "collection-add", "collection-rename", "doctor", "backup", "backup-verify", "backup-restore"], nargs="?", default="serve")
     parser.add_argument("--demo-provider", action="store_true", help="Enable synthetic demo only")
     parser.add_argument("--account-id", help="Local account ID to disconnect")
     parser.add_argument("--demo-subject", default="example", help="Synthetic account name only")
@@ -122,6 +122,25 @@ def main():
     parser.add_argument("--limit", type=int, default=100)
     parser.add_argument("--offset", type=int, default=0)
     args = parser.parse_args()
+    if args.action in {"backup-verify", "backup-restore"}:
+        if args.file is None:
+            parser.error("Backup file required via --file")
+        if args.action == "backup-verify" and (args.write or args.output is not None):
+            parser.error("Verification is read-only")
+        if args.action == "backup-restore" and (not args.write or args.output is None):
+            parser.error("Restoration requires explicit --output and --write")
+        try:
+            if args.action == "backup-verify":
+                report = verify_backup(args.file)
+                print(json.dumps(report))
+                if not report["valid"]:
+                    raise SystemExit(1)
+            else:
+                restore_backup(args.file, args.output)
+                print(json.dumps({"restored": True, "active_catalog_unchanged": True}))
+        except (ValueError, OSError, sqlite3.Error, sa.exc.SQLAlchemyError):
+            raise SystemExit("Backup verification or recovery failed") from None
+        return
     if args.action == "backup" and (not args.write or args.output is None):
         parser.error("backup requires --output and --write")
     if args.action in {"collection-add", "collection-rename"}:
