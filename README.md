@@ -6,7 +6,7 @@
 
 连接授权资料来源、私人资料库与个人知识管理工具。
 
-![Version](https://img.shields.io/badge/version-0.10.4-blue)
+![Version](https://img.shields.io/badge/version-0.10.5-blue)
 ![Python](https://img.shields.io/badge/Python-3.12+-3776AB)
 ![Status](https://img.shields.io/badge/status-development-lightgrey)
 
@@ -166,3 +166,7 @@ docs/                # 架构、路线图、开发日志
 ## 原生知识库与系统能力（v0.10.3–0.10.4）
 
 新增原生 Markdown/JSON/CSV 文件导出、系统 FileExporter 和 ShareLink；Notion 支持用户自行创建并授权官方连接后，通过 Keychain 保存其 API 令牌，搜索授权页面并显式新增资料页面。不是完整账号 OAuth 登录；未内置客户端密钥。新增应用目录及数据库完全文件保护、受保护的本地批次占位回执；相同批次不自动重发。真实远端、Keychain 和 iOS 实机待验收。详见 [原生知识库](docs/architecture/native-knowledge.md)。
+
+## iOS 设备候选安装包（v0.10.5）
+
+新增 `iOS Device Package` 工作流与 `native/scripts/build-device-ipa.sh`，面向 iPhoneOS arm64 生成未签名 IPA 和 SHA256 校验文件。候选包需自行合法签名，不能直接安装；不上传证书或私钥。详见 [iOS 构建与签名指南](docs/architecture/ios-installation.md)。
