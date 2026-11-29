@@ -86,4 +86,48 @@ final class LocalCatalogTests: XCTestCase {
         XCTAssertThrowsError(try CompactImport.parse(Data(repeating: 0, count: CompactImport.maxBytes + 1)))
         XCTAssertEqual(try store.count(), 1)
     }
+
+    func testVersionOneMigrationAndPersonalPersistence() throws {
+        let path = try temporary()
+        var db: OpaquePointer?
+        XCTAssertEqual(sqlite3_open(path.path, &db), SQLITE_OK)
+        XCTAssertEqual(sqlite3_exec(db, "CREATE TABLE local_records(source TEXT NOT NULL,external_id TEXT NOT NULL,title TEXT NOT NULL,PRIMARY KEY(source,external_id)); INSERT INTO local_records VALUES ('fixture','A','Museum'); PRAGMA application_id=1245922126; PRAGMA user_version=1;", nil,nil,nil), SQLITE_OK)
+        sqlite3_close(db)
+        let record = try LocalRecord(source:"fixture",externalID:"A",title:"Museum")
+        var list: LocalList?
+        do {
+            let store = try LocalCatalog(file:path)
+            XCTAssertEqual(try store.records(),[record])
+            XCTAssertEqual(try store.state(for:record).status,.planned)
+            XCTAssertFalse(try store.state(for:record).favorite)
+            try store.setFavorite(record,enabled:true)
+            try store.setStatus(record,status:.completed)
+            try store.setNote(record,note:"私人笔记",expected:"")
+            XCTAssertThrowsError(try store.setNote(record,note:"stale",expected:"")) {
+                XCTAssertEqual($0 as? CatalogError,.conflict)
+            }
+            let created = try store.createList(name:"Museum list")
+            list = created
+            try store.addToList(record,list:created)
+            try store.addToList(record,list:created)
+            XCTAssertEqual(try store.members(of:created),[record])
+            XCTAssertFalse(try store.add(record))
+            XCTAssertEqual(try store.state(for:record).note,"私人笔记")
+        }
+        let reopened = try LocalCatalog(file:path)
+        let saved = try XCTUnwrap(list)
+        XCTAssertEqual(try reopened.favorites(),[record])
+        XCTAssertEqual(try reopened.state(for:record).status,.completed)
+        XCTAssertEqual(try reopened.state(for:record).note,"私人笔记")
+        XCTAssertEqual(try reopened.lists(),[saved])
+        XCTAssertEqual(try reopened.members(of:saved),[record])
+        try reopened.removeFromList(record,list:saved)
+        XCTAssertEqual(try reopened.members(of:saved),[])
+        XCTAssertEqual(try reopened.records(),[record])
+        let unknown = try LocalRecord(source:"fixture",externalID:"B",title:"Other")
+        XCTAssertThrowsError(try reopened.addToList(unknown,list:saved))
+        XCTAssertThrowsError(try reopened.setFavorite(unknown,enabled:true))
+        XCTAssertThrowsError(try reopened.createList(name:" "))
+        XCTAssertThrowsError(try reopened.setNote(record,note:String(repeating:"x",count:4001),expected:"私人笔记"))
+    }
 }
