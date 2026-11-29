@@ -58,7 +58,6 @@ struct PreviewHomeView: View {
     @State private var selectedCreator: PreviewCreator?
     @State private var sampleQuery = ""
     @State private var recentIDs: [String] = []
-    @State private var javdbStatus = "正在读取"
     @FocusState private var searchFocused: Bool
 
     private let categories = ["全部","建筑","艺术","历史","科学"]
@@ -67,18 +66,6 @@ struct PreviewHomeView: View {
     @State private var showCreators = false
     @State private var showCategories = false
     @State private var reviewPeriod = "上周"
-
-    private var javdbHasToken: Bool { javdbStatus == "令牌已保存" }
-    private var javdbActionTitle: String {
-        if javdbHasToken { return "JavDB 只读目录" }
-        if javdbStatus == "Keychain 暂不可用" { return "检查 JavDB 连接状态" }
-        return "连接 JavDB 账号"
-    }
-    private var javdbActionHint: String {
-        if javdbHasToken { return "令牌已保存" }
-        if javdbStatus == "Keychain 暂不可用" { return "本机凭据不可读" }
-        return "可选"
-    }
 
     var body: some View {
         NavigationStack {
@@ -153,13 +140,12 @@ struct PreviewHomeView: View {
                             .frame(maxWidth: 920)
                             .frame(maxWidth: .infinity)
                     }
-                    .refreshable { loadJavDBStatus() }
                 }
             }
             .background(Color(uiColor: .systemBackground))
             .navigationTitle("JavConnect")
             .navigationBarTitleDisplayMode(.large)
-            .onAppear { model.open(); loadJavDBStatus() }
+            .onAppear { model.open() }
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Button {
@@ -387,10 +373,6 @@ struct PreviewHomeView: View {
         .accessibilityIdentifier("preview.entry.\(entry.id)")
     }
 
-    private func loadJavDBStatus() {
-        do { javdbStatus = try JavDBTokenVault.read() == nil ? "未配置" : "令牌已保存" }
-        catch { javdbStatus = "Keychain 暂不可用" }
-    }
 }
 
 @MainActor
@@ -481,7 +463,7 @@ private struct PreviewEntryDetailView: View {
             .frame(maxWidth: 760)
             .frame(maxWidth: .infinity)
         }
-        .background(entry.tint.opacity(0.85).gradient.ignoresSafeArea())
+        .background { Rectangle().fill(entry.tint.opacity(0.85).gradient).ignoresSafeArea() }
     }
 
     private var detailPanel: some View {

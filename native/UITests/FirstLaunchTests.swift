@@ -10,6 +10,7 @@ final class FirstLaunchTests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.navigationBars["JavConnect"].waitForExistence(timeout:15))
         XCTAssertTrue(app.buttons["home.section.推荐"].waitForExistence(timeout:10))
+        XCTAssertTrue(app.buttons["home.search"].waitForExistence(timeout:10))
         app.buttons["home.search"].tap()
         let field = app.textFields["home.sampleSearch"]
         XCTAssertTrue(field.waitForExistence(timeout:5))
@@ -35,6 +36,7 @@ final class FirstLaunchTests: XCTestCase {
     func testSyntheticDetailAndCreatorNavigation() throws {
         let app = XCUIApplication()
         app.launch()
+        XCTAssertTrue(app.buttons["home.search"].waitForExistence(timeout:10))
         app.buttons["home.search"].tap()
         let field = app.textFields["home.sampleSearch"]
         XCTAssertTrue(field.waitForExistence(timeout:15))
