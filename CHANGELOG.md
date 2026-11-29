@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.3 — Notion OAuth direct sync candidate
+
+- Fix v0.7.2 CI #186 malformed health test version assertion by comparing runtime version. Separate Obsidian file export from Notion OAuth authorization and append-only page delivery. Add official API client, state validation, encrypted local token pair storage, explicit destination/selection/write and mocked tests. No live OAuth/client acceptance; CI pending.
+
 ## 0.7.2 — Reusable knowledge export preferences
 
 - v0.7.1 CI 46238492006 passed all four jobs; PR #4 merged. Strict versioned local JSON profiles, explicit profile creation/use, reference template omits internal IDs and favorite flags, desktop template choice and CLI regression tests. New CI pending.
