@@ -7,6 +7,7 @@ final class FirstLaunchTests: XCTestCase {
 
     func testOfflineHomeAndLibraryNavigation() throws {
         let app = XCUIApplication()
+        app.launchArguments = ["--ui-test-offline"]
         app.launch()
         XCTAssertTrue(app.navigationBars["JavConnect"].waitForExistence(timeout:15))
         XCTAssertTrue(app.staticTexts["离线演示资料"].waitForExistence(timeout:10))
@@ -30,6 +31,7 @@ final class FirstLaunchTests: XCTestCase {
 
     func testIconPickerAndPrivacySettings() throws {
         let app = XCUIApplication()
+        app.launchArguments = ["--ui-test-offline"]
         app.launch()
         app.tabBars.buttons["设置"].tap()
         XCTAssertTrue(app.navigationBars["设置"].waitForExistence(timeout:15))
@@ -39,5 +41,13 @@ final class FirstLaunchTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["应用图标"].waitForExistence(timeout:5))
         XCTAssertTrue(app.buttons["淡粉闪电"].waitForExistence(timeout:5))
         // Simulator does not establish alternate-icon behavior on a signed phone.
+    }
+
+    func testOnlineHomeHasSearchWithoutLogin() throws {
+        let app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.navigationBars["JavConnect"].waitForExistence(timeout:15))
+        XCTAssertTrue(app.textFields["online.search"].waitForExistence(timeout:10))
+        XCTAssertTrue(app.staticTexts["美国国会图书馆 · 国家电影登记册精选 · 免账号"].waitForExistence(timeout:10))
     }
 }
