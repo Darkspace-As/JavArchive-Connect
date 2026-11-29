@@ -88,7 +88,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["serve", "migrate", "seed-demo", "account-key-init", "account-demo", "accounts", "account-disconnect", "collection-import", "collection-create", "collections", "collection-items", "collection-remove", "library", "favorite", "record-status", "follow", "follows", "sync-preview", "sync-stage", "sync-history", "sync-resolve", "title-edit", "title-unlock", "export", "note", "note-set", "catalog-import"], nargs="?", default="serve")
+    parser.add_argument("action", choices=["serve", "migrate", "seed-demo", "account-key-init", "account-demo", "accounts", "account-disconnect", "collection-import", "collection-create", "collections", "collection-items", "collection-remove", "library", "favorite", "record-status", "follow", "follows", "sync-preview", "sync-stage", "sync-history", "sync-resolve", "title-edit", "title-unlock", "export", "note", "note-set", "catalog-import", "collection-add", "collection-rename"], nargs="?", default="serve")
     parser.add_argument("--demo-provider", action="store_true", help="Enable synthetic demo only")
     parser.add_argument("--account-id", help="Local account ID to disconnect")
     parser.add_argument("--demo-subject", default="example", help="Synthetic account name only")
@@ -115,7 +115,14 @@ def main():
     parser.add_argument("--output", type=Path)
     parser.add_argument("--write", action="store_true")
     parser.add_argument("--font", type=Path)
+    parser.add_argument("--query", default="")
+    parser.add_argument("--favorite-only", action="store_true")
+    parser.add_argument("--limit", type=int, default=100)
+    parser.add_argument("--offset", type=int, default=0)
     args = parser.parse_args()
+    if args.action in {"collection-add", "collection-rename"}:
+        if not args.save or not args.collection_id or (args.action == "collection-add" and not args.record_id) or (args.action == "collection-rename" and not args.name):
+            parser.error("Explicit --save, --collection-id and record ID or name required")
     if args.action == "note-set" and (not args.save or not args.record_id or args.file is None):
         parser.error("note-set requires --record-id, --file and --save")
     if args.action == "note" and not args.record_id:
@@ -150,7 +157,7 @@ def main():
         except (OSError, ValueError):
             raise SystemExit("Invalid snapshot") from None
     collection_actions = {"collection-import", "collection-create", "collections", "collection-items",
-                          "collection-remove", "library", "favorite", "record-status", "follow", "follows", "note", "note-set"}
+                          "collection-remove", "library", "favorite", "record-status", "follow", "follows", "note", "note-set", "collection-add", "collection-rename"}
     # A preview must not initialize even an empty database file.
     if args.action == "catalog-import" and args.save != args.guest_visible:
         parser.error("Catalog publication requires both --save and --guest-visible")
@@ -179,7 +186,7 @@ def main():
         if args.action == "account-key-init":
             print("Private vault key initialized")
             return
-    existing_actions = {"serve", "accounts", "collections", "collection-items", "library", "follows", "sync-preview", "sync-history", "export", "note", "note-set"}
+    existing_actions = {"serve", "accounts", "collections", "collection-items", "library", "follows", "sync-preview", "sync-history", "export", "note", "note-set", "collection-add", "collection-rename"}
     url = os.getenv("JAVCONNECT_DATABASE_URL")
     if not url:
         root = Path.home() / ".javconnect"
@@ -235,7 +242,7 @@ def main():
                 if args.action in {"sync-preview", "sync-stage"}:
                     result = service.compare(snapshot, stage=args.action == "sync-stage")
                 elif args.action == "sync-history":
-                    result = service.history()
+                    result = service.history(limit=args.limit, offset=args.offset)
                 elif args.action == "sync-resolve":
                     result = {"status": service.resolve(args.change_id, args.decision)}
                 elif args.action == "title-edit":
@@ -260,8 +267,15 @@ def main():
                     result = service.items(args.collection_id)
                 elif args.action == "collection-remove":
                     result = {"removed": service.remove(args.collection_id, args.record_id)}
+                elif args.action == "collection-add":
+                    service.add(args.collection_id, args.record_id)
+                    result = {"ok": True}
+                elif args.action == "collection-rename":
+                    service.rename(args.collection_id, args.name)
+                    result = {"ok": True}
                 elif args.action == "library":
-                    result = service.library()
+                    result = service.library(query=args.query, favorite_only=args.favorite_only,
+                                             status=args.status, limit=args.limit, offset=args.offset)
                 elif args.action == "favorite":
                     service.favorite(args.record_id, enabled=not args.remove)
                     result = {"ok": True}
