@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.5 — Combined local Web workspace (0.9.2–0.9.5)
+
+- v0.9.1 CI #316 passed five jobs; PR #12 merged. Add separate explicitly started token-protected loopback workspace, owner-scoped library/collections/notes, account settings, browser file downloads and authorized Notion sync, guest-only PWA manifest and offline notice. New HTTP and browser tests. New CI pending; first OAuth authorization remains CLI, real Notion and device installation unverified.
+
 ## 0.9.1 — Public Web search experience
 
 - v0.9.0 CI #302 passed four jobs; PR #11 merged. Add in-memory query history, page size, range, clear/retry and browser test job for Chromium/WebKit. Guest HTTP remains local and read-only. New CI pending; no real iOS or private Web authentication.
