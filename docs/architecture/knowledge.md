@@ -41,3 +41,7 @@ javconnect knowledge-export --profile profile.json --all-records --output ./impo
 ```
 
 配置为严格 JSON（schema_version=1、target、template、conflict_copy），最多 4096 字节；拒绝未知/重复字段、无效版本、符号链接和无效类型；创建新文件不覆盖。配置不保存路径、资料 ID、凭证或写入权限。使用配置时不得混用 --target/--template/--conflict-copy，每次仍必须指定资料与目标目录并明确 --write。新增 reference 模板（title/source/external_id/status）不含内部 ID 和收藏标志；compact 最少字段，detailed 保留原有字段。桌面新增 reference 模板选择，配置文件本身由 CLI 管理。v0.7.1 CI 四项通过，v0.7.2 CI 待确认。
+
+## v0.7.3 集成策略调整
+
+Obsidian 继续本地文件交付。Notion 的主流程改为浏览器 OAuth 登录后直接同步授权页面，旧 CSV 仅保留为兼容导出（不称为同步）。见 [Notion 同步指南](notion-sync.md)。v0.7.2 CI #186 健康测试语法错误已修复，联合候选 CI 待确认。
