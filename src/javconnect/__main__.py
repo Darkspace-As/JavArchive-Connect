@@ -123,8 +123,11 @@ def main():
     parser.add_argument("--offset", type=int, default=0)
     parser.add_argument("--receipt-dir", type=Path)
     parser.add_argument("--target", choices=("obsidian", "notion"))
+    parser.add_argument("--conflict-copy", action="store_true", help="Create a separate Markdown revision when an existing note differs")
     parser.add_argument("--render-preview", action="store_true", help="Render export in memory before writing")
     args = parser.parse_args()
+    if args.conflict_copy and (args.action != "knowledge-export" or args.target != "obsidian"):
+        parser.error("--conflict-copy requires knowledge-export --target obsidian")
     if args.action == "knowledge-export":
         if not args.target or args.output is None or bool(args.export_id) == args.all_records:
             parser.error("knowledge-export requires --target, existing --output directory and explicit record selection")
@@ -286,7 +289,8 @@ def main():
         elif args.action == "knowledge-export":
             from javconnect.knowledge import deliver
             rows = select_records(engine, "local-operator", ids=args.export_id, all_records=args.all_records)
-            result = deliver(rows, args.target, args.output, template=args.template, write=args.write)
+            result = deliver(rows, args.target, args.output, template=args.template, write=args.write,
+                             conflict_copy=args.conflict_copy)
             print(json.dumps(result, ensure_ascii=False))
             if result["counts"]["conflict"] or result["counts"]["failed"]:
                 raise SystemExit(1)
