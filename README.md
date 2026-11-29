@@ -6,7 +6,7 @@
 
 一个独立的本地资料工作台，连接资料归档、私人清单和个人知识库。
 
-[![Version](https://img.shields.io/badge/version-v0.13.0--preview-blue)](https://github.com/Darkspace-As/JavArchive-Connect/releases)
+[![Version](https://img.shields.io/badge/version-v0.15.0--candidate-blue)](https://github.com/Darkspace-As/JavArchive-Connect/releases)
 [![CI](https://github.com/Darkspace-As/JavArchive-Connect/actions/workflows/ci.yml/badge.svg)](https://github.com/Darkspace-As/JavArchive-Connect/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB)
 ![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-17%2B-555555)
@@ -88,6 +88,7 @@ Obsidian 使用 [本地知识库交付](docs/architecture/knowledge.md)；Notion
 ```bash
 swift test --package-path native
 brew install xcodegen
+bash native/scripts/prepare-assets.sh
 cd native
 xcodegen generate
 open JavConnect.xcodeproj
@@ -139,3 +140,11 @@ v0.13.0 候选的六项 [常规 CI](https://github.com/Darkspace-As/JavArchive-C
 ## License
 
 公开仓库不等于开源许可。许可证仍由仓库所有者确定，未授予额外再分发或修改许可。第三方依赖遵守各自许可证。
+
+## 原生体验重构（v0.14.0 候选）
+
+新增原创 AppIcon 的确定性生成流程、离线只读合成普通资料卡片、分类演示和首页快捷入口，不自动写入用户数据库。设备打包检查编译后的图标名和 Assets.car。仅面向合法授权的普通资料；真实外部来源、原宿主集成和真机安装不在本次已实现范围内。详见 [原生产品设计约定](docs/development/NATIVE_PRODUCT_BRIEF.md)。新 CI 尚待验证。
+
+### v0.15.0 候选：应用图标与外观
+
+设置 → 外观 → 应用图标，九款用户提供的参考图按原顺序排列，默认淡粉闪电。使用 iOS 系统备用图标 API；切换支持取决于设备及签名安装环境。统一淡玫瑰色主题（适配浅色/深色）。仓库保存压缩参考图，构建裁切并放大为不透明 RGB 图标，非原生 1024px 画质。部分图案含第三方标识，项目并非其官方客户端。新 CI 与真机待验收。

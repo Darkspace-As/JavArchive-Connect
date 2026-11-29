@@ -65,7 +65,6 @@ final class WorkspaceModel: ObservableObject {
 @MainActor
 struct RootView: View {
     @StateObject private var model = WorkspaceModel()
-    @State private var confirmExample = false
     @Environment(\.scenePhase) private var phase
     @AppStorage("appearance") private var appearance = "system"
     @AppStorage("privacyCover") private var privacyCover = true
@@ -73,51 +72,8 @@ struct RootView: View {
 
     var body: some View {
         TabView(selection: $selection) {
-            NavigationStack {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 20) {
-                        Text("本地资料工作台")
-                            .font(.largeTitle.bold())
-                        Text("独立原生应用 · 无需外部账号")
-                            .foregroundStyle(.secondary)
-                        GroupBox {
-                            VStack(alignment: .leading, spacing: 12) {
-                                Label("本机收录数量", systemImage: "internaldrive")
-                                if model.ready {
-                                    Text("\(model.count)").font(.system(.largeTitle, design: .rounded).bold())
-                                }
-                                Text(model.state).font(.subheadline).foregroundStyle(.secondary)
-                                if !model.ready {
-                                    Button("重新打开数据库", action: model.open)
-                                }
-                            }.frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        GroupBox("快捷入口") {
-                            VStack(alignment: .leading, spacing: 16) {
-                                Button("浏览资料", systemImage: "magnifyingglass") { selection = 1 }
-                                Button("个人清单", systemImage: "heart") { selection = 2 }
-                                Button("文件与知识库", systemImage: "square.and.arrow.up") { selection = 3 }
-                            }.frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        GroupBox("开发示例") {
-                            VStack(alignment: .leading, spacing: 12) {
-                                Text("只有明确确认后才保存一条合成的普通资料；不会连接网络或覆盖已有资料。")
-                                    .font(.subheadline)
-                                Button("添加本地示例") { confirmExample = true }
-                                    .buttonStyle(.borderedProminent)
-                                    .disabled(!model.ready)
-                            }.frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                    }.padding()
-                    .frame(maxWidth: 740)
-                    .frame(maxWidth: .infinity)
-                }
-                .navigationTitle("JavConnect")
-                .confirmationDialog("保存合成示例？", isPresented: $confirmExample, titleVisibility: .visible) {
-                    Button("保存示例", action: model.addExample)
-                    Button("取消", role: .cancel) {}
-                }
-            }.tabItem { Label("首页", systemImage: "house") }.tag(0)
+            PreviewHomeView(model: model, selection: $selection)
+                .tabItem { Label("首页", systemImage: "house") }.tag(0)
             NativeLibraryView(model: model)
                 .tabItem { Label("资料", systemImage: "doc.text.magnifyingglass") }.tag(1)
             PersonalLibraryView(model: model)
@@ -127,15 +83,19 @@ struct RootView: View {
             NavigationStack {
                 List {
                     Section("应用") {
-                        LabeledContent("版本", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.13.0")
+                        LabeledContent("版本", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.15.0")
                         LabeledContent("存储", value: "独立本地 SQLite")
                     }
-                    Section("显示与隐私") {
+                    Section("外观") {
+                        NavigationLink { AppIconPickerView() } label: { Label("应用图标", systemImage: "app.badge") }
+
                         Picker("外观", selection: $appearance) {
                             Text("跟随系统").tag("system")
                             Text("浅色").tag("light")
                             Text("深色").tag("dark")
                         }
+                    }
+                    Section("隐私") {
                         Toggle("离开应用时遮挡内容", isOn: $privacyCover)
                         Text("仅为界面遮挡，不是身份验证，也不能保证系统截图被阻止。").font(.caption)
                     }
@@ -146,6 +106,7 @@ struct RootView: View {
                 }.navigationTitle("设置")
             }.tabItem { Label("设置", systemImage: "gearshape") }.tag(4)
         }
+        .tint(Color.accentColor)
         .preferredColorScheme(appearance == "light" ? .light : appearance == "dark" ? .dark : nil)
         .overlay {
             if privacyCover && phase != .active {
