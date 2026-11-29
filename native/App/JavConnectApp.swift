@@ -14,6 +14,7 @@ final class WorkspaceModel: ObservableObject {
     @Published private(set) var count = 0
     @Published private(set) var state = "正在打开本地数据库"
     @Published private(set) var ready = false
+    let onlineCatalog = OnlineCatalogRepository()
     private var store: LocalCatalog?
 
     func open() {
@@ -61,18 +62,6 @@ final class WorkspaceModel: ObservableObject {
         count = try store.count()
         return inserted
     }
-
-    func addExample() {
-        guard let store else { return }
-        do {
-            let sample = try LocalRecord(source: "fixture", externalID: "MUSEUM-001", title: "博物馆归档示例")
-            let added = try store.add(sample)
-            count = try store.count()
-            state = added ? "已保存一条合成示例" : "示例已存在，未覆盖"
-        } catch {
-            state = "保存失败"
-        }
-    }
 }
 
 @MainActor
@@ -85,7 +74,7 @@ struct RootView: View {
 
     var body: some View {
         TabView(selection: $selection) {
-            PreviewHomeView(model: model, selection: $selection)
+            GuestHomeView(repository: model.onlineCatalog, selection: $selection)
                 .tabItem { Label("首页", systemImage: "house") }.tag(0)
             LocalWorkspaceHome(model: model)
                 .tabItem { Label("本地", systemImage: "folder") }.tag(1)
