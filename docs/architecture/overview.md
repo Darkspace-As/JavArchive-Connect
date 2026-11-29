@@ -16,3 +16,6 @@ Five private tables and a local operator collection service. Authorized JSON sna
 
 ## v0.5.0
 Offline sync is a local file comparison workflow, not network synchronization. Compare only already-owned private records; explicit stage stores a deduplicated proposal and explicit resolve applies a compare-and-swap title update or records ignored/stale. Manual title edits lock the title and increment revision; notes, public metadata and other owners are unchanged. Optional bounded process memory cache only contains fixed synthetic demo results, no database cache, default disabled. Guest API unchanged.
+
+## v0.6.0
+Local-only exporter uses the owner-scoped library projection and explicit selection. Rendering is separate from no-clobber publication; no DB schema change, HTTP endpoint, account data, note export or remote integration. See export.md.
