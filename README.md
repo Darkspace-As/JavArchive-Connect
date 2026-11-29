@@ -6,7 +6,7 @@
 
 连接授权资料来源、私人资料库与个人知识管理工具。
 
-![Version](https://img.shields.io/badge/version-0.1.0-blue)
+![Version](https://img.shields.io/badge/version-0.2.0-blue)
 ![Python](https://img.shields.io/badge/Python-3.12+-3776AB)
 ![Status](https://img.shields.io/badge/status-development-lightgrey)
 
@@ -23,14 +23,14 @@ JavArchive Connect（独立应用暂定名 JavConnect）是 [JavArchive](https:/
 | 模块 | 目标 | 状态 |
 |---|---|---|
 | Core / SDK | 独立数据模型与适配器契约 | 基础实现 |
-| Search | 无需外部登录的本机公共资料查询 | 基础 API；统一搜索待开发 |
+| Search | 无需外部登录的本机资料、合成示例查询和详情预览 | 基础网页与 API |
 | Accounts | 获授权账号、收藏与清单读取 | 待授权接口 |
 | Storage | 选择性收录、SQLite / PostgreSQL | 基础实现，PostgreSQL 待 CI |
 | Export | MD、PDF、JSON、CSV | 规划 |
 | Integrations | Obsidian、Notion、WebDAV | 规划 |
 | Standalone | Web、PWA、Flutter、CLI | 规划 |
 
-当前支持数据库迁移、来源 ID 去重、预览不写入、仅主动公开的本机资料分页搜索。尚无外部来源连接、账号登录、前端或导出功能。
+当前支持数据库迁移、来源 ID 去重、预览不写入、本机游客资料搜索及详情网页。可显式启用仅含合成示例的演示来源。尚无真实外部来源连接、账号登录、保存网页接口或导出功能。
 
 ## 开发启动
 
@@ -46,7 +46,7 @@ python -m pytest
 python -m javconnect serve
 ```
 
-访问 http://127.0.0.1:8765/health 查看健康状态，http://127.0.0.1:8765/catalog 查看合成资料 JSON，http://127.0.0.1:8765/catalog?q=DEMO 查看搜索结果（无需账号）。服务仅本机开发使用，无生产认证，不可对外暴露。Windows 使用 .venv/Scripts/activate。
+打开 http://127.0.0.1:8765/ 直接进入游客搜索首页，无需账号。/health 为健康检查，/catalog 为兼容本地查询接口，/search 与 /record 为新版搜索及预览接口。可使用 python -m javconnect serve --demo-provider 显式启用合成演示来源，选择“全部已启用来源”查看合并结果。详见 [搜索契约](docs/architecture/search.md)。服务仅本机开发使用，无生产认证，不可对外暴露。Windows 使用 .venv/Scripts/activate。
 
 ## 游客模式
 

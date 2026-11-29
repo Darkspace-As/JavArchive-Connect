@@ -15,7 +15,7 @@
 | 0.10.0 | Native client and device acceptance |
 | 1.0.0 | Full acceptance and approved release |
 
-0.0.1 CI passed on Python 3.12 and 3.13. 0.1.0 storage and local guest API are implemented, PostgreSQL and full CI pending. Later phases are planned. External interfaces and login require explicit authorization; no simulated integration may be counted as a live connection. No-save mode must not create persistent records. Export must preserve handwritten notes and require explicit destination consent. Test data must be synthetic.
+0.0.1 CI passed on Python 3.12 and 3.13. 0.1.0 CI failed: health test bind/version and PostgreSQL deduplication; 0.2.0 fixes both and adds a guest search UI/API with opt-in synthetic demo. New CI pending. Later phases are planned. External interfaces and login require explicit authorization; no simulated integration may be counted as a live connection. No-save mode must not create persistent records. Export must preserve handwritten notes and require explicit destination consent. Test data must be synthetic.
 
 ## Required guest behavior
 

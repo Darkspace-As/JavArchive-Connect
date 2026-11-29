@@ -4,3 +4,6 @@ v0.0.1 uses a dependency-free Python core and loopback health service. Future Fa
 
 ## v0.1.0
 SQLAlchemy Core with Alembic migration 0001_catalog. SQLite and PostgreSQL dialects share tables; source identity (source, external_id) is the only automatic deduplication key, existing titles and visibility are preserved. Local guest read projection excludes private records and all personal fields. Local CLI performs migration and synthetic seed; HTTP is read-only and loopback. No remote search, authentication or frontend implemented.
+
+## v0.2.0
+SearchQuery/SearchProvider contracts; SearchService combines explicitly guest-visible local records and opt-in synthetic examples, uses source identity for deduplication, and never persists previews. The local HTML/JS/CSS interface is served by the existing loopback-only server, uses textContent, CSP and no-store; no authentication or network provider has been implemented. Existing /catalog API and migration 0001 remain unchanged. The earlier failed PostgreSQL dedup test is addressed with INSERT RETURNING; no existing orphan records are deleted automatically.

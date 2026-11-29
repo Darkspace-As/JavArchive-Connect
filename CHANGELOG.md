@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0 — Guest search and preview
+
+- Fix v0.1.0 health test bind/version mismatch and use INSERT RETURNING instead of driver rowcount for deduplication.
+- Add bounded SearchQuery/SearchProvider contracts, visible-only local search, opt-in synthetic demo, local-first merge and detail preview.
+- Add minimal responsive read-only guest browser UI with no account prompt, source selection and pagination.
+- Preserve /catalog compatibility, no new migration, no remote network, no automatic saving. New CI pending.
+
 ## 0.1.0 — Catalog storage and guest mode
 
 - SQLite/PostgreSQL SQLAlchemy Core storage and initial Alembic migration.

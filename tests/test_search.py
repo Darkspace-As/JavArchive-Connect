@@ -1,4 +1,6 @@
 import pytest
+import sqlalchemy as sa
+from javconnect.storage import records
 from javconnect.sdk import Record, SearchQuery, StoragePolicy
 from javconnect.search import SearchService
 from test_storage import store
@@ -21,6 +23,8 @@ def test_search_preview_and_private_identity(store):
     assert service.detail("fixture", "DEMO-002", "demo")["title"] == "Synthetic botanical archive example"
     assert service.search(SearchQuery("Private", "all"))["total"] == 0
     assert len(store.guest_page()) == 1
+    with store.engine.connect() as conn:
+        assert conn.scalar(sa.select(sa.func.count()).select_from(records)) == 2
     assert SearchService(store).search(SearchQuery(scope="all"))["total"] == 1
     with pytest.raises(ValueError):
         SearchService(store).search(SearchQuery(scope="demo"))
