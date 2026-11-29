@@ -35,7 +35,7 @@ public actor OnlineCatalogRepository {
     public func browse(_ request: CatalogBrowseRequest, sourceID: String? = nil) async throws -> CatalogRepositoryResult<CatalogPage> {
         let provider = try authorizedProvider(for: .publicBrowsing, sourceID: sourceID)
         let key = CacheKey.browse(sourceID: provider.descriptor.identifier, request: request)
-        return try await fetchPage(key: key, provider: provider) {
+        return try await fetchPage(key: key, expectedPage: request.page, provider: provider) {
             try await provider.browse(request)
         }
     }
@@ -43,7 +43,7 @@ public actor OnlineCatalogRepository {
     public func search(_ request: CatalogSearchRequest, sourceID: String? = nil) async throws -> CatalogRepositoryResult<CatalogPage> {
         let provider = try authorizedProvider(for: .publicSearch, sourceID: sourceID)
         let key = CacheKey.search(sourceID: provider.descriptor.identifier, request: request)
-        return try await fetchPage(key: key, provider: provider) {
+        return try await fetchPage(key: key, expectedPage: request.page, provider: provider) {
             try await provider.search(request)
         }
     }
@@ -67,7 +67,7 @@ public actor OnlineCatalogRepository {
     public func rankings(_ request: CatalogRankingRequest, sourceID: String? = nil) async throws -> CatalogRepositoryResult<CatalogPage> {
         let provider = try authorizedProvider(for: .rankings, sourceID: sourceID)
         let key = CacheKey.rankings(sourceID: provider.descriptor.identifier, request: request)
-        return try await fetchPage(key: key, provider: provider) {
+        return try await fetchPage(key: key, expectedPage: request.page, provider: provider) {
             try await provider.rankings(request)
         }
     }
@@ -140,13 +140,14 @@ public actor OnlineCatalogRepository {
         }
     }
 
-    private func fetchPage(key: CacheKey, provider: any CatalogProvider,
+    private func fetchPage(key: CacheKey, expectedPage: Int, provider: any CatalogProvider,
                            operation: () async throws -> CatalogPage) async throws -> CatalogRepositoryResult<CatalogPage> {
         let permittedAge = permittedMemoryCacheAge(provider.descriptor.permissions.cache)
         if let permittedAge, let cached = cachedPage(for: key, maximumAgeSeconds: permittedAge) {
             return CatalogRepositoryResult(value: cached, origin: .memoryCache)
         }
         let page = try await perform(operation)
+        guard page.page == expectedPage else { throw OnlineCatalogFailure.invalidResponse }
         guard page.items.allSatisfy({ $0.identity.sourceID == provider.descriptor.identifier }) else {
             throw OnlineCatalogFailure.invalidResponse
         }

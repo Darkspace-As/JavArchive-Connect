@@ -133,15 +133,18 @@ private final class HomeConnectivityMonitor: ObservableObject {
 @MainActor
 struct GuestHomeView: View {
     @Binding var selection: Int
+    @ObservedObject var workspace: WorkspaceModel
 
     @StateObject private var feed: GuestHomeFeedModel
     @StateObject private var connectivity: HomeConnectivityMonitor
-    @State private var showingSearchUnavailable = false
     @Environment(\.colorScheme) private var colorScheme
 
+    private let repository: OnlineCatalogRepository
     private let columns = Array(repeating: GridItem(.flexible(minimum: 0), spacing: 10), count: 3)
 
-    init(repository: OnlineCatalogRepository, selection: Binding<Int>) {
+    init(repository: OnlineCatalogRepository, workspace: WorkspaceModel, selection: Binding<Int>) {
+        self.repository = repository
+        self.workspace = workspace
         self._selection = selection
         self._feed = StateObject(wrappedValue: GuestHomeFeedModel(repository: repository))
         self._connectivity = StateObject(wrappedValue: HomeConnectivityMonitor(forceOffline: Self.uiTestNetworkOverride))
@@ -175,11 +178,6 @@ struct GuestHomeView: View {
             .task { await feed.load(isOffline: connectivity.isOffline) }
             .onChange(of: connectivity.isOffline) { _, isOffline in
                 Task { await feed.load(isOffline: isOffline) }
-            }
-            .alert("在线搜索暂不可用", isPresented: $showingSearchUnavailable) {
-                Button("知道了", role: .cancel) { }
-            } message: {
-                Text("目前没有经过核验且允许访客搜索的数据来源。")
             }
         }
     }
@@ -251,7 +249,9 @@ struct GuestHomeView: View {
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("home.title")
             Spacer(minLength: 8)
-            Button { showingSearchUnavailable = true } label: {
+            NavigationLink {
+                OnlineCatalogSearchView(repository: repository, workspace: workspace)
+            } label: {
                 Image(systemName: "magnifyingglass").font(.system(size: 23, weight: .medium))
             }
             .accessibilityLabel("搜索")
@@ -324,33 +324,43 @@ struct GuestHomeView: View {
     }
 
     private func itemCard(_ item: OnlineCatalogItem) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            RoundedRectangle(cornerRadius: 8)
-                .fill(Color.accentColor.opacity(colorScheme == .dark ? 0.20 : 0.10))
-                .aspectRatio(0.70, contentMode: .fit)
-                .overlay {
-                    Image(systemName: "books.vertical")
-                        .font(.system(size: 30, weight: .regular))
-                        .foregroundStyle(Color.accentColor)
-                }
-                .accessibilityHidden(true)
-            Text(item.title)
-                .font(.subheadline.weight(.medium))
-                .lineLimit(1)
-            Text(item.code ?? item.identity.value)
-                .font(.caption)
-                .foregroundStyle(Color.accentColor)
-                .lineLimit(1)
-            if let releaseDate = item.releaseDate {
-                Text(releaseDate)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
+        NavigationLink {
+            OnlineCatalogDetailView(
+                repository: repository,
+                workspace: workspace,
+                identity: item.identity,
+                initialItem: item
+            )
+        } label: {
+            VStack(alignment: .leading, spacing: 6) {
+                RoundedRectangle(cornerRadius: 8)
+                    .fill(Color.accentColor.opacity(colorScheme == .dark ? 0.20 : 0.10))
+                    .aspectRatio(0.70, contentMode: .fit)
+                    .overlay {
+                        Image(systemName: "books.vertical")
+                            .font(.system(size: 30, weight: .regular))
+                            .foregroundStyle(Color.accentColor)
+                    }
+                    .accessibilityHidden(true)
+                Text(item.title)
+                    .font(.subheadline.weight(.medium))
                     .lineLimit(1)
+                Text(item.code ?? item.identity.value)
+                    .font(.caption)
+                    .foregroundStyle(Color.accentColor)
+                    .lineLimit(1)
+                if let releaseDate = item.releaseDate {
+                    Text(releaseDate)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("home.item.\(item.identity.value)")
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("home.item.\(item.identity.value)")
+        .buttonStyle(.plain)
     }
 
     #if DEBUG

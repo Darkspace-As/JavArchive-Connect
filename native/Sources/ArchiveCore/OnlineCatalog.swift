@@ -166,7 +166,8 @@ public struct CatalogPage: Equatable, Sendable {
               nextPage.map({ $0 > page && $0 <= 10_000 }) ?? true else {
             throw OnlineCatalogFailure.invalidResponse
         }
-        self.items = items
+        var identities = Set<CatalogItemIdentity>()
+        self.items = items.filter { identities.insert($0.identity).inserted }
         self.page = page
         self.nextPage = nextPage
     }
