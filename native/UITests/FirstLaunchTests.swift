@@ -11,7 +11,7 @@ final class FirstLaunchTests: XCTestCase {
         app.launch()
 
         XCTAssertTrue(app.staticTexts["home.title"].waitForExistence(timeout: 15))
-        XCTAssertTrue(app.staticTexts["home.section.recommended"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["home.tab.recommended"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["home.state.unavailable"].waitForExistence(timeout: 10))
         let onlineItems = app.descendants(matching: .any)
             .matching(NSPredicate(format: "identifier BEGINSWITH %@", "home.item."))
@@ -51,7 +51,7 @@ final class FirstLaunchTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-home-ui-force-online"]
         app.launch()
-        XCTAssertTrue(app.staticTexts["home.section.recommended"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["home.tab.recommended"].waitForExistence(timeout: 10))
 
         app.buttons["home.tab.rankings"].tap()
         let rankingUnavailable = app.descendants(matching: .any)
