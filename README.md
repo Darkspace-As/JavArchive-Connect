@@ -15,7 +15,7 @@
 
 </div>
 
-> **预览版说明**：v0.13.0 是首个公开预览候选，不是已经完成真机验收的 1.0 正式版。iOS 构建产物为未签名 IPA，需要合法签名后才能测试安装。当前功能分支增加了用户主动配置的 JavDB 非官方只读 API 候选，但尚无真实连接或原生构建验收；这不代表上游许可已获确认。
+> **预览版说明**：v0.13.0 是首个公开预览候选，不是已经完成真机验收的 1.0 正式版。main 上已有成功生成 iOS ARM64 未签名 IPA 的设备构建记录，但尚未完成签名设备安装验收。JavDB 非官方只读 API 仍是未验收候选，没有真实连接或上游许可确认。
 
 ## 项目介绍
 
@@ -41,13 +41,11 @@ JavArchive Connect（应用名 JavConnect）最初作为 [JavArchive](https://gi
 
 | 平台 | 获取方式 | 说明 |
 | :--- | :--- | :--- |
-| iPhone / iPad | [Releases](https://github.com/Darkspace-As/JavArchive-Connect/releases) | iOS/iPadOS 17+，未签名 ARM64 IPA；需合法签名 |
+| iPhone / iPad | [最新已验证的 Actions 构建](https://github.com/Darkspace-As/JavArchive-Connect/actions/runs/46271272366) | iOS/iPadOS 17+，未签名 ARM64 IPA；需自行合法签名 |
 | Python / CLI | 源码或 Release wheel（如已上传） | Python 3.12+，可选 PDF 和 PostgreSQL 依赖 |
 | Web / 桌面 | Python 工程 | 本机运行，不需要外部账号 |
 
-发布工作流成功后会提供 IPA、wheel、SHA256SUMS.txt 和 BUILD-INFO.txt。若 Release 暂未生成，可使用 [已验证的 v0.13.0 临时构建产物](https://github.com/Darkspace-As/JavArchive-Connect/actions/runs/46248292707/artifacts/15305062414)（GitHub 登录可能需要，2026-12-06 过期）。请勿将未签名文件理解为可以直接安装的 App Store 应用。
-
-详细步骤：[iOS 构建与签名](docs/architecture/ios-installation.md)。
+该次运行生成的 artifact 名为 `JavConnect-unsigned-device-473fbbe8e9b20ba7c7f8445ba0c42b41836c8cd4`，保留 7 天；下载需要 GitHub 登录及仓库读取权限。它不是 GitHub Release，也不是可直接安装的 App Store 应用。artifact 过期后，可从 Actions 手动重新运行 **iOS Device Package**。详见 [iOS 构建、签名安装与使用](docs/architecture/ios-installation.md)。
 
 ## 快速开始
 
@@ -129,7 +127,7 @@ CHANGELOG.md         版本更新记录
 
 ## 测试与发布状态
 
-v0.13.0 候选的六项 [常规 CI](https://github.com/Darkspace-As/JavArchive-Connect/actions/runs/46248292722) 和 [iPhoneOS ARM64 设备构建](https://github.com/Darkspace-As/JavArchive-Connect/actions/runs/46248292707) 均通过。它们不替代真机安装、实际授权、完整隐私审计或真实宿主兼容性验收。
+main 提交 `473fbbe8e9b20ba7c7f8445ba0c42b41836c8cd4` 的 [iOS Device Package 构建](https://github.com/Darkspace-As/JavArchive-Connect/actions/runs/46271272366) 已成功，生成未签名 iPhoneOS ARM64 IPA。构建与 IPA 校验不替代签名、真机安装、实际授权、完整隐私审计或真实宿主兼容性验收；正式 1.0.0 尚未发布。
 
 预览版允许用户对已实现的本地功能进行测试。待完整验收后再确定 1.0.0 正式版本。
 
