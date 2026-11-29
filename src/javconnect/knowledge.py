@@ -57,14 +57,16 @@ def _state(path, data):
         return "conflict"
 
 
-def deliver(rows, target, directory, *, template="detailed", write=False):
+def deliver(rows, target, directory, *, template="detailed", write=False, conflict_copy=False):
     """Plan or deliver files in an explicit existing local directory.
 
     Identical files are skipped; conflicts are reported without being changed.
     Each successful publication is atomic, not the entire batch.
     """
-    if type(write) is not bool:
-        raise ValueError("Explicit write flag required")
+    if type(write) is not bool or type(conflict_copy) is not bool:
+        raise ValueError("Explicit write and conflict flags required")
+    if conflict_copy and target != "obsidian":
+        raise ValueError("Conflict copies apply only to Markdown notes")
     root = Path(directory)
     if root.is_symlink() or not root.is_dir():
         raise ValueError("Choose an existing local directory, not a symlink")
@@ -74,6 +76,12 @@ def deliver(rows, target, directory, *, template="detailed", write=False):
     for name, data, fmt in files:
         path = root / name
         state = _state(path, data)
+        original = None
+        if conflict_copy and state == "conflict":
+            original = name
+            name = f"{path.stem}-revision-{_digest(data)}.md"
+            path = root / name
+            state = _state(path, data)
         if write and state == "new":
             try:
                 write_new(path, data, fmt)
@@ -84,8 +92,11 @@ def deliver(rows, target, directory, *, template="detailed", write=False):
                     state = "conflict"
             except OSError:
                 state = "failed"
-        results.append({"file": name, "status": state, "bytes": len(data)})
+        item = {"file": name, "status": state, "bytes": len(data)}
+        if original is not None:
+            item["preserved_original"] = original
+        results.append(item)
     counts = {state: sum(item["status"] == state for item in results)
               for state in ("new", "created", "unchanged", "conflict", "failed")}
     return {"target": target, "write_requested": write, "counts": counts,
-            "files": results}
+            "files": results, "preserved_originals": sum("preserved_original" in item for item in results)}
