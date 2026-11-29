@@ -90,7 +90,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["serve", "migrate", "seed-demo", "account-key-init", "account-demo", "accounts", "account-disconnect", "collection-import", "collection-create", "collections", "collection-items", "collection-remove", "library", "favorite", "record-status", "follow", "follows", "sync-preview", "sync-stage", "sync-history", "sync-resolve", "title-edit", "title-unlock", "export", "note", "note-set", "catalog-import", "collection-add", "collection-rename", "doctor", "backup", "backup-verify", "backup-restore", "desktop", "sync-run", "knowledge-export"], nargs="?", default="serve")
+    parser.add_argument("action", choices=["serve", "migrate", "seed-demo", "account-key-init", "account-demo", "accounts", "account-disconnect", "collection-import", "collection-create", "collections", "collection-items", "collection-remove", "library", "favorite", "record-status", "follow", "follows", "sync-preview", "sync-stage", "sync-history", "sync-resolve", "title-edit", "title-unlock", "export", "note", "note-set", "catalog-import", "collection-add", "collection-rename", "doctor", "backup", "backup-verify", "backup-restore", "desktop", "sync-run", "knowledge-export", "knowledge-profile"], nargs="?", default="serve")
     parser.add_argument("--demo-provider", action="store_true", help="Enable synthetic demo only")
     parser.add_argument("--account-id", help="Local account ID to disconnect")
     parser.add_argument("--demo-subject", default="example", help="Synthetic account name only")
@@ -111,7 +111,7 @@ def main():
     parser.add_argument("--decision", choices=["accept", "ignore"])
     parser.add_argument("--title")
     parser.add_argument("--format", choices=FORMATS, default="md")
-    parser.add_argument("--template", choices=TEMPLATES, default="detailed")
+    parser.add_argument("--template", choices=TEMPLATES)
     parser.add_argument("--export-id", action="append")
     parser.add_argument("--all-records", action="store_true")
     parser.add_argument("--output", type=Path)
@@ -123,9 +123,32 @@ def main():
     parser.add_argument("--offset", type=int, default=0)
     parser.add_argument("--receipt-dir", type=Path)
     parser.add_argument("--target", choices=("obsidian", "notion"))
+    parser.add_argument("--profile", type=Path, help="Read an explicit local knowledge preferences file")
     parser.add_argument("--conflict-copy", action="store_true", help="Create a separate Markdown revision when an existing note differs")
     parser.add_argument("--render-preview", action="store_true", help="Render export in memory before writing")
     args = parser.parse_args()
+    if args.profile is not None:
+        if args.action != "knowledge-export" or args.target is not None or args.template is not None or args.conflict_copy:
+            parser.error("--profile is only for knowledge-export and cannot be combined with target/template/conflict flags")
+        from javconnect.profiles import load_profile
+        try:
+            profile = load_profile(args.profile)
+        except (ValueError, OSError):
+            raise SystemExit("Invalid local knowledge profile") from None
+        args.target, args.template, args.conflict_copy = profile.target, profile.template, profile.conflict_copy
+    args.template = args.template or "detailed"
+    if args.action == "knowledge-profile":
+        from javconnect.profiles import KnowledgeProfile, save_profile
+        if not args.target or args.write != (args.output is not None):
+            parser.error("Specify --target; --output and --write are required together to create a new profile")
+        try:
+            profile = KnowledgeProfile(args.target, args.template, args.conflict_copy)
+            if args.write:
+                save_profile(profile, args.output)
+            print(json.dumps({"profile": profile.as_dict(), "written": args.write}))
+        except (ValueError, OSError):
+            raise SystemExit("Cannot create knowledge profile; check options or destination") from None
+        return
     if args.conflict_copy and (args.action != "knowledge-export" or args.target != "obsidian"):
         parser.error("--conflict-copy requires knowledge-export --target obsidian")
     if args.action == "knowledge-export":
