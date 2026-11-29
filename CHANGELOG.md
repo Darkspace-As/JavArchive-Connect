@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.0 — Local knowledge file delivery
+
+- v0.6.5 CI run 46237824761 passed all four jobs and PR #3 merged. Local Obsidian-compatible Markdown notes and Notion CSV import packages, explicit destination/selection, preview, deterministic naming, duplicate detection, conflict protection, CLI and desktop entry. CI pending; no live API or client/device acceptance.
+
 ## 0.6.5 — Combined local workspace (0.6.3–0.6.5)
 
 - 0.6.2 CI run 46237331159 passed all four jobs and PR #2 merged. Optional local Tk desktop, explicit offline sync receipts and safe re-run, note compare-and-set, export render preview and PDF page numbers. New CI pending; no remote source, native iOS or graphical device acceptance.
