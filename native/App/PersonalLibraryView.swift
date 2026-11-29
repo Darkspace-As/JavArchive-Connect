@@ -198,4 +198,18 @@ private struct ListMembersView: View {
                 Button("取消",role:.cancel) { removing = nil }
             } message: { Text("不会删除原始资料。") }
     }
+    private func reload() {
+        do {
+            let catalog = try model.catalog()
+            rows = try catalog.members(of: list, limit: 25, offset: offset)
+            if rows.isEmpty && offset > 0 {
+                offset = 0
+                rows = try catalog.members(of: list, limit: 25, offset: 0)
+            }
+            message = ""
+        } catch {
+            rows = []
+            message = "无法读取清单成员"
+        }
+    }
 }
