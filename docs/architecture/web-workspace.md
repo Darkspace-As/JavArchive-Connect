@@ -29,3 +29,7 @@ javconnect serve
 ## v0.9.1 浏览体验与自动化
 
 最近搜索最多五条，仅保存在当前 JS 页面内存，可清除，刷新后不保留；不写 localStorage/sessionStorage，不将关键词加入页面导航 URL。每页 12/24/48 条，显示分页范围；查询失败可手动重试，异步响应只更新当前视图。浏览器测试使用合成博物馆与图书馆普通资料，验证搜索、分页、详情、私人资料不可见、会话历史、重试、小屏布局及导航。运行 `python -m pip install -e '.[dev,browser]'`、`python -m playwright install chromium webkit`，再设置 `JAVCONNECT_BROWSER_TEST=1` 执行 `python -m pytest -q tests/test_browser_workspace.py`。Linux 需要安装浏览器系统依赖，CI 使用 --with-deps。WebKit 测试不等于 iOS Safari 实机验证。未添加网络来源、私人 Web API、登录或写入功能。
+
+## v0.9.2–0.9.5
+
+游客服务保留原只读边界；增加独立临时令牌私人服务和游客 PWA 基础。见 [私人 Web 工作台](private-web.md)。首次 OAuth 授权仍由既有 CLI 处理；未实际验证 iOS 安装。
