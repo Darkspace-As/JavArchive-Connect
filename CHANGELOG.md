@@ -2,7 +2,7 @@
 
 ## 0.13.0 — Consolidated release preparation candidate
 
-- v0.10.5: six CI jobs and device package workflow passed; PR #16 merged. Add native PDF, explicit collection rename/delete, local delivery receipt visibility, appearance preferences, app-switcher cover, private compact JSON import into Python and regression tests. Combined candidate CI pending. No production OAuth, complete private-state migration, host integration, signed IPA/device run or stable release.
+- v0.10.5: six CI jobs and device package workflow passed; PR #16 merged. Add native PDF, explicit collection rename/delete, local delivery receipt visibility, appearance preferences, app-switcher cover, private compact JSON import into Python and regression tests. CI #467 and device workflow #2 passed; PR #17 merged. README rewritten and first public preview release workflow added, gated on successful main CI and fresh package verification. No production OAuth, complete private-state migration, host integration, signed IPA/device run or stable release.
 
 ## 0.10.5 — iOS unsigned device package candidate
 
