@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.5 — Durable Notion delivery receipts
+
+- v0.7.4 CI #227 passed all four jobs; PR #6 merged. Add additive migration, owner-scoped batch receipts, local record associations, atomic duplicate claim and explicit remote read-only reconciliation. New CI pending. No live account or device acceptance, remote record editing or cross-device idempotency.
+
 ## 0.7.4 — Notion authorization lifecycle and reconciliation
 
 - v0.7.3 CI #211 passed all four jobs; PR #5 merged. Add explicit refresh-token rotation under account lock, authorized page title search/pagination, desktop page selection, read-only reconciliation and mocked regression tests. New CI pending; no live account or device validation.
