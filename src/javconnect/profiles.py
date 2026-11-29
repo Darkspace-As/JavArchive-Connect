@@ -20,7 +20,7 @@ class KnowledgeProfile:
     conflict_copy: bool = False
 
     def __post_init__(self):
-        if self.target not in TARGETS or self.template not in TEMPLATES:
+        if not isinstance(self.target, str) or not isinstance(self.template, str) or self.target not in TARGETS or self.template not in TEMPLATES:
             raise ValueError("Invalid knowledge profile options")
         if type(self.conflict_copy) is not bool or (self.conflict_copy and self.target != "obsidian"):
             raise ValueError("Invalid conflict option")
