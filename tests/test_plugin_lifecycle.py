@@ -86,3 +86,20 @@ def test_cli_config_and_status(tmp_path):
     assert json.loads(result.stdout)["reason"] == "catalog_unavailable"
     assert run("config", "--disable", "--output", str(path), "--write").returncode != 0
     assert load_config(path).enabled
+
+
+
+def test_incompatible_handshake_prevents_queries(tmp_path):
+    class FakeClient:
+        def __init__(self, transport):
+            pass
+        def manifest(self):
+            raise HostUnavailable("incompatible_plugin")
+        def search(self, *args, **kwargs):
+            pytest.fail("Incompatible plugin must not be queried")
+    plugin = ManagedPlugin(PluginConfig(enabled=True), catalog=tmp_path / "fixture.sqlite",
+                           client_factory=FakeClient)
+    assert plugin.status() == {"status": "unavailable", "enabled": True,
+                               "reason": "incompatible_plugin"}
+    with pytest.raises(HostUnavailable, match="incompatible_plugin"):
+        plugin.search()
