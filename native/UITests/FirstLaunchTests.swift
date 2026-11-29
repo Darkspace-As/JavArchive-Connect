@@ -5,13 +5,19 @@ final class FirstLaunchTests: XCTestCase {
         continueAfterFailure = false
     }
 
+    private func homeTab(_ section: String, in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any)
+            .matching(identifier: "home.tab.\(section)")
+            .firstMatch
+    }
+
     func testGuestHomeUsesRepositoryAndPreservesLibraryNavigation() throws {
         let app = XCUIApplication()
         app.launchArguments = ["-home-ui-force-online"]
         app.launch()
 
         XCTAssertTrue(app.staticTexts["home.title"].waitForExistence(timeout: 15))
-        XCTAssertTrue(app.buttons["home.tab.recommended"].waitForExistence(timeout: 10))
+        XCTAssertTrue(homeTab("recommended", in: app).waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["home.state.unavailable"].waitForExistence(timeout: 10))
         let onlineItems = app.descendants(matching: .any)
             .matching(NSPredicate(format: "identifier BEGINSWITH %@", "home.item."))
@@ -51,19 +57,19 @@ final class FirstLaunchTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-home-ui-force-online"]
         app.launch()
-        XCTAssertTrue(app.buttons["home.tab.recommended"].waitForExistence(timeout: 10))
+        XCTAssertTrue(homeTab("recommended", in: app).waitForExistence(timeout: 10))
 
-        app.buttons["home.tab.rankings"].tap()
+        homeTab("rankings", in: app).tap()
         let rankingUnavailable = app.descendants(matching: .any)
             .matching(identifier: "home.rankings.unavailable").firstMatch
         XCTAssertTrue(rankingUnavailable.waitForExistence(timeout: 10))
 
-        app.buttons["home.tab.hotReviews"].tap()
+        homeTab("hotReviews", in: app).tap()
         let reviewsUnavailable = app.descendants(matching: .any)
             .matching(identifier: "home.hotReviews.unavailable").firstMatch
         XCTAssertTrue(reviewsUnavailable.waitForExistence(timeout: 10))
 
-        app.buttons["home.tab.footprints"].tap()
+        homeTab("footprints", in: app).tap()
         XCTAssertTrue(app.switches["home.footprints.toggle"].waitForExistence(timeout: 5))
         let emptyFootprints = app.descendants(matching: .any)
             .matching(identifier: "home.footprints.empty").firstMatch
