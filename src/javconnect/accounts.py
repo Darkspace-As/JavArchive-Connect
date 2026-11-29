@@ -123,6 +123,37 @@ class AccountService:
             raise GrantUnavailable("Grant unavailable") from None
         return AccountGrant(row["provider"], row["subject"], row["expires_at"], token)
 
+    def renew(self, owner, account_id, renewal):
+        """Serialize a token rotation for an existing, active owner-scoped grant."""
+        _owner(owner)
+        with self.engine.begin() as conn:
+            # Acquire a write lock before decrypting: SQLite and PostgreSQL
+            # both serialize rotations/disconnects through the account row.
+            locked = conn.execute(accounts.update().where(
+                accounts.c.owner == owner, accounts.c.id == account_id
+            ).values(subject=accounts.c.subject).returning(accounts.c.id)).scalar_one_or_none()
+            if locked is None:
+                raise GrantUnavailable("Grant unavailable")
+            row = conn.execute(sa.select(accounts, credentials.c.nonce, credentials.c.ciphertext,
+                credentials.c.expires_at).select_from(accounts.join(credentials)).where(
+                accounts.c.owner == owner, accounts.c.id == account_id)).mappings().first()
+            if row is None or row["expires_at"] <= int(self.clock()):
+                raise GrantUnavailable("Grant unavailable; reauthorize")
+            try:
+                token = self.aead.decrypt(row["nonce"], row["ciphertext"], _aad(row, row["expires_at"]))
+            except (InvalidTag, ValueError, TypeError):
+                raise GrantUnavailable("Grant unavailable") from None
+            current = AccountGrant(row["provider"], row["subject"], row["expires_at"], token)
+            updated = renewal(current)
+            if (not isinstance(updated, AccountGrant) or updated.provider != current.provider
+                    or updated.subject != current.subject or updated.expires_at <= int(self.clock())):
+                raise ValueError("Invalid renewed grant")
+            nonce = os.urandom(12)
+            conn.execute(credentials.update().where(credentials.c.account_id == account_id).values(
+                nonce=nonce, ciphertext=self.aead.encrypt(nonce, updated.access_token,
+                _aad(row, updated.expires_at)), expires_at=updated.expires_at))
+            return account_id
+
     def disconnect(self, owner, account_id):
         """Delete current local grant only; never claim remote revocation."""
         _owner(owner)
