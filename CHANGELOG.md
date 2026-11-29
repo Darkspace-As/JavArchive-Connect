@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.14.0 — Native experience repair candidate
+
+- Original opaque RGB AppIcon asset generator; icon preparation in native CI and device packaging, package icon declaration check. Replace developer-style home with labeled read-only synthetic ordinary reference cards and quick navigation. No provider integration; CI and device verification pending.
+
 ## 0.13.0 — Consolidated release preparation candidate
 
 - v0.10.5: six CI jobs and device package workflow passed; PR #16 merged. Add native PDF, explicit collection rename/delete, local delivery receipt visibility, appearance preferences, app-switcher cover, private compact JSON import into Python and regression tests. CI #467 and device workflow #2 passed; PR #17 merged. README rewritten and first public preview release workflow added, gated on successful main CI and fresh package verification. No production OAuth, complete private-state migration, host integration, signed IPA/device run or stable release.
