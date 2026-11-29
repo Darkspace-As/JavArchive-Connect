@@ -72,7 +72,7 @@ def test_public_workspace_browser(store, engine):
             expect(page.locator("#recent button")).to_have_count(0)
             assert not errors
             # Inspect the real guest service worker cache, not intercepted requests.
-            page.evaluate("navigator.serviceWorker.ready")
+            page.wait_for_function("async () => Boolean((await navigator.serviceWorker.getRegistration())?.active)", timeout=15000)
             keys = page.evaluate("async () => { const names = await caches.keys(); return (await Promise.all(names.filter(n => n.startsWith('javconnect-guest-shell-')).map(async n => (await (await caches.open(n)).keys()).map(r => new URL(r.url).pathname)))).flat(); }")
             assert keys == ["/offline.html"]
         finally:
