@@ -130,4 +130,21 @@ final class LocalCatalogTests: XCTestCase {
         XCTAssertThrowsError(try reopened.createList(name:" "))
         XCTAssertThrowsError(try reopened.setNote(record,note:String(repeating:"x",count:4001),expected:"私人笔记"))
     }
+
+    func testRenameAndDeleteListPreservesRecords() throws {
+        let catalog = try LocalCatalog(file: temporary())
+        let record = try LocalRecord(source: "fixture", externalID: "M-1", title: "Museum")
+        try catalog.add(record)
+        let list = try catalog.createList(name: "Before")
+        try catalog.addToList(record, list: list)
+        try catalog.renameList(list, name: "After")
+        XCTAssertThrowsError(try catalog.deleteList(list))
+        let current = try XCTUnwrap(catalog.lists().first)
+        XCTAssertEqual(current.name, "After")
+        XCTAssertEqual(try catalog.members(of: current), [record])
+        try catalog.deleteList(current)
+        XCTAssertEqual(try catalog.lists(), [])
+        XCTAssertEqual(try catalog.records(), [record])
+        XCTAssertEqual(try catalog.members(of: current), [])
+    }
 }
