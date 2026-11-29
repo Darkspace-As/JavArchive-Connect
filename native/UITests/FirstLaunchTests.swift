@@ -8,7 +8,7 @@ final class FirstLaunchTests: XCTestCase {
     func testOfflineHomeAndLibraryNavigation() throws {
         let app = XCUIApplication()
         app.launch()
-        XCTAssertTrue(app.navigationBars["JavConnect"].waitForExistence(timeout:15))
+        XCTAssertTrue(app.staticTexts["home.title"].waitForExistence(timeout:15))
         XCTAssertTrue(app.buttons["home.section.推荐"].waitForExistence(timeout:10))
         XCTAssertTrue(app.buttons["home.search"].waitForExistence(timeout:10))
         app.buttons["home.search"].tap()
@@ -64,20 +64,21 @@ final class FirstLaunchTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["林间工作室"].exists)
     }
 
-    func testHomeProviderConnectionNavigation() throws {
+    func testGuestHomeDoesNotRequireConnection() throws {
         let app = XCUIApplication()
         app.launch()
-        let source = app.buttons["home.javdb"]
-        XCTAssertTrue(source.waitForExistence(timeout:10))
-        let manage = app.buttons["home.javdb.manage"]
-        XCTAssertTrue(manage.waitForExistence(timeout:5))
-        manage.tap()
-        XCTAssertTrue(app.navigationBars["JavDB 连接"].waitForExistence(timeout:5))
-        // Do not submit credentials, verify a token, or call any remote API.
-        app.navigationBars["JavDB 连接"].buttons.element(boundBy:0).tap()
-        XCTAssertTrue(source.waitForExistence(timeout:5))
-        XCTAssertTrue(app.buttons["home.section.推荐"].exists)
-        XCTAssertEqual(app.tabBars.buttons.count, 3)
+        XCTAssertTrue(app.staticTexts["home.title"].waitForExistence(timeout:15))
+        XCTAssertTrue(app.staticTexts["home.guest.notice"].waitForExistence(timeout:10))
+        XCTAssertTrue(app.buttons["preview.entry.DEMO-F06"].waitForExistence(timeout:5))
+        XCTAssertFalse(app.buttons["home.javdb"].exists)
+        XCTAssertFalse(app.secureTextFields["密码"].exists)
+        app.buttons["home.section.排行榜"].tap()
+        XCTAssertTrue(app.staticTexts["演示评分榜"].waitForExistence(timeout:5))
+        app.tabBars.buttons["设置"].tap()
+        app.buttons["settings.accounts"].tap()
+        XCTAssertTrue(app.navigationBars["授权连接"].waitForExistence(timeout:5))
+        XCTAssertTrue(app.buttons["home.javdb.manage"].waitForExistence(timeout:5))
+        // No remote requests or credentials are exercised by this test.
     }
 
     func testIconPickerAndPrivacySettings() throws {

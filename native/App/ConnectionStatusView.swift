@@ -3,6 +3,7 @@ import ArchiveCore
 
 @MainActor
 struct ConnectionStatusView: View {
+    @ObservedObject var model: WorkspaceModel
     @State private var state = "尚未读取"
     @State private var javdbState = "尚未读取"
     var body: some View {
@@ -20,7 +21,7 @@ struct ConnectionStatusView: View {
             }
             Section("JavDB · 非官方 API") {
                 LabeledContent("本机令牌", value: javdbState)
-                NavigationLink("管理 JavDB 连接") { JavDBConnectionView(onStatusChange: { reload() }) }
+                HomeJavDBSourceLink(model: model)
                 Text("账号令牌仅保存在本机 Keychain；不会与 Notion、导出文件或本机宿主共享。")
                     .font(.footnote).foregroundStyle(.secondary)
             }
