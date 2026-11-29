@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.0 — Local public metadata host bridge
+
+- v0.7.5 CI #244 passed all four jobs; PR #7 merged. Add versioned public-only metadata bridge, one-request stdio executable, read-only SQLite connection, bounded request validation and installed wheel smoke tests. No changes to original host, private access, real external catalog or remote discovery. New CI pending.
+
 ## 0.7.5 — Durable Notion delivery receipts
 
 - v0.7.4 CI #227 passed all four jobs; PR #6 merged. Add additive migration, owner-scoped batch receipts, local record associations, atomic duplicate claim and explicit remote read-only reconciliation. New CI pending. No live account or device acceptance, remote record editing or cross-device idempotency.

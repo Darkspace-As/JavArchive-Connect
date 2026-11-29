@@ -19,3 +19,6 @@ Offline sync is a local file comparison workflow, not network synchronization. C
 
 ## v0.6.0
 Local-only exporter uses the owner-scoped library projection and explicit selection. Rendering is separate from no-clobber publication; no DB schema change, HTTP endpoint, account data, note export or remote integration. See export.md.
+
+## v0.8.0
+Host-independent versioned public metadata bridge: in-process Python and one-shot local stdio with read-only SQLite. No provider networking, credentials, private records, or writes. Original host repository unchanged. See host-bridge.md.

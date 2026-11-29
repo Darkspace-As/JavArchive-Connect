@@ -4,13 +4,14 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "javarchive-connect"
-version = "0.7.5"
+version = "0.8.0"
 description = "Independent privacy-first metadata archive foundation"
 requires-python = ">=3.12"
 dependencies = ["SQLAlchemy>=2.0,<2.1", "alembic>=1.14,<2", "cryptography>=46,<50"]
 
 [project.scripts]
 javconnect = "javconnect.__main__:main"
+javconnect-host = "javconnect.host_bridge:main"
 
 [project.optional-dependencies]
 dev = ["pytest>=8,<10", "reportlab>=4,<5"]
