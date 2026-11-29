@@ -18,9 +18,9 @@ def select_records(engine, owner, *, ids=None, all_records=False):
     """Use the private library projection; never access credentials or guest API."""
     if type(all_records) is not bool or bool(ids) == all_records:
         raise ValueError("Select record IDs or explicitly request all records")
-    if ids and (len(ids) > MAX_RECORDS or any(not isinstance(i, str) or not i for i in ids)):
+    if ids and (not isinstance(ids, (list, tuple)) or len(ids) > MAX_RECORDS or any(not isinstance(i, str) or not i for i in ids)):
         raise ValueError("Invalid record selection")
-    rows = CollectionService(engine, owner).library()
+    rows = CollectionService(engine, owner).library(ids=ids if not all_records else None, limit=MAX_RECORDS + 1)
     if not all_records:
         selected = set(ids)
         rows = [row for row in rows if row["id"] in selected]
@@ -62,8 +62,12 @@ def _pdf(rows, fields, font_path):
         lines.extend((f"{key}: {_text(row[key])}", 10) for key in fields)
         lines.append(("", 10))
     if font_path:
+        from reportlab.pdfbase.ttfonts import TTFError
         font = "Export" + uuid4().hex
-        custom = TTFont(font, str(font_path))
+        try:
+            custom = TTFont(font, str(font_path))
+        except (TTFError, OSError, ValueError) as exc:
+            raise ValueError("Cannot load selected font") from exc
         if any(ord(c) not in custom.face.charToGlyph for line, _ in lines
                for c in line if c not in "\r\n\t"):
             raise ValueError("Selected font lacks required characters")
