@@ -35,3 +35,27 @@ class StorageAdapter(Protocol):
 class ExportAdapter(Protocol):
     def render(self, records: tuple[Record, ...]) -> bytes:
         """Render explicitly selected records without storing them."""
+
+
+@dataclass(frozen=True, slots=True)
+class SearchQuery:
+    query: str = ""
+    scope: str = "local"
+    limit: int = 24
+    offset: int = 0
+
+    def __post_init__(self):
+        if not isinstance(self.query, str) or len(self.query) > 200:
+            raise ValueError("Invalid query")
+        if self.scope not in ("local", "demo", "all"):
+            raise ValueError("Invalid scope")
+        if type(self.limit) is not int or not 1 <= self.limit <= 100:
+            raise ValueError("Invalid limit")
+        if type(self.offset) is not int or not 0 <= self.offset <= 100000:
+            raise ValueError("Invalid offset")
+
+
+class SearchProvider(Protocol):
+    """Read-only bounded contract for trusted non-explicit metadata."""
+    def search(self, query: SearchQuery) -> tuple[Record, ...]:
+        """Return a bounded batch; no persistence or authentication implied."""

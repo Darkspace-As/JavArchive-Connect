@@ -68,8 +68,9 @@ class Store:
                     id=uid, title=item.title, guest_visible=guest_visible))
                 result = conn.execute(insert(sources).values(
                     source=item.source, external_id=item.external_id, record_id=uid
-                ).on_conflict_do_nothing(index_elements=["source", "external_id"]))
-                if result.rowcount == 0:
+                ).on_conflict_do_nothing(index_elements=["source", "external_id"])
+                    .returning(sources.c.record_id))
+                if result.scalar_one_or_none() is None:
                     conn.execute(records.delete().where(records.c.id == uid))
         return batch
 
@@ -89,3 +90,32 @@ class Store:
         stmt = stmt.order_by(records.c.title, records.c.id).limit(limit).offset(offset)
         with self.engine.connect() as conn:
             return [dict(row) for row in conn.execute(stmt).mappings()]
+
+
+    def guest_find(self, source, external_id):
+        stmt = sa.select(records.c.id, records.c.title, sources.c.source,
+                         sources.c.external_id).select_from(records.join(sources)).where(
+                             records.c.guest_visible.is_(True),
+                             sources.c.source == source, sources.c.external_id == external_id)
+        with self.engine.connect() as conn:
+            row = conn.execute(stmt).mappings().first()
+            return dict(row) if row else None
+
+    def guest_search(self, *, query="", limit=24, offset=0):
+        """Return visible-only count and page."""
+        if not isinstance(query, str) or len(query) > 200:
+            raise ValueError("Invalid query")
+        if type(limit) is not int or type(offset) is not int or not 1 <= limit <= 100 or not 0 <= offset <= 100000:
+            raise ValueError("Invalid pagination")
+        stmt = sa.select(records.c.id, records.c.title, sources.c.source,
+                         sources.c.external_id).select_from(records.join(sources)).where(
+                             records.c.guest_visible.is_(True))
+        if query.strip():
+            stmt = stmt.where(sa.or_(
+                records.c.title.icontains(query.strip(), autoescape=True),
+                sources.c.external_id.icontains(query.strip(), autoescape=True)))
+        with self.engine.connect() as conn:
+            total = conn.scalar(sa.select(sa.func.count()).select_from(stmt.subquery()))
+            rows = conn.execute(stmt.order_by(records.c.title, records.c.id)
+                                .limit(limit).offset(offset)).mappings()
+            return total, [dict(row) for row in rows]

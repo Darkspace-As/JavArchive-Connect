@@ -10,13 +10,13 @@ from javconnect.__main__ import Handler
 
 
 def test_health():
-    with HTTPServer(("127.0.1.0", 0), Handler) as server:
+    with HTTPServer(("127.0.0.1", 0), Handler) as server:
         thread = Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
             base = f"http://127.0.0.1:{server.server_port}"
             with urlopen(base + "/health", timeout=5) as response:
-                assert json.load(response) == {"status": "ok", "version": "0.0.1"}
+                assert json.load(response) == {"status": "ok", "version": "0.2.0"}
                 assert response.headers["Cache-Control"] == "no-store"
             with pytest.raises(HTTPError) as error:
                 urlopen(base + "/missing", timeout=5)
