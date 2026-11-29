@@ -21,7 +21,7 @@ JavArchive Connect（应用名称 **JavConnect**）是独立运行的资料归�
 
 项目采用本地优先设计：私人数据默认保存在本机；浏览合成示例不会自动写入数据库；导入、保存及对外写入须由用户明确选择。
 
-> **截至 2026-11-29：** PR [#24](https://github.com/Darkspace-As/JavArchive-Connect/pull/24) 已合并，三栏导航、多级设置及首页来源入口已进入 main，自动化测试通过。当前代码的应用和 Python 版本号仍为 0.20.0；最新 GitHub 预发行也是 v0.20.0，但其 Release 附件并不等同于 PR #24 的更新构建。尚未发布 v0.21.0 或正式 v1.0.0。
+> **阶段三开发中（2026-11-30）：** 本次工作从阶段二合并提交 `e860746` 开始，访客首页改为调用 `OnlineCatalogRepository`；目前没有注册已核验的数据来源，因此页面显示真实的来源不可用状态，不以合成样例或本地资料回退。PR 和 macOS 原生验证尚待完成。应用与 Python 版本号仍为 0.20.0；本次不发布新版本。
 
 ## 下载与版本
 
@@ -36,7 +36,7 @@ Actions 附件不是 Release 文件。GitHub 移动客户端可能不显示 Arti
 
 ## 原生界面
 
-> 访客首屏布局修订候选：代码调整后仍需新的 CI、模拟器和设备验证；下方示意图为上一轮布局。
+> 首页已采用访客在线资料流与真实状态界面；没有已核验来源时不展示演示内容。下方示意图只表达三栏导航结构，不是现行首页截图。
 
 <div align="center">
 <img src="docs/images/native-navigation.svg" width="100%" alt="首页、本地、设置的三栏界面布局示意">
@@ -46,16 +46,15 @@ Actions 附件不是 Release 文件。GitHub 移动客户端可能不显示 Arti
 
 ### 首页
 
-首页默认进入访客浏览，采用淡玫瑰色强调色、左对齐标题、顶部四个标签、快捷入口及三列普通资料示例卡片。账号连接不占据首屏，入口移至设置。
+首页默认进入访客浏览，并通过 `OnlineCatalogRepository` 请求推荐资料。当前默认 Repository 没有已核验的 Provider，因此显示明确的来源不可用状态，不会把本地资料、测试夹具或合成示例伪装成在线结果。账号连接不占首屏，入口仍在设置中。
 
 | 页面 | 当前内容 |
 | --- | --- |
-| 足迹 | 本次浏览的合成示例；不持久化 |
-| 推荐 | 普通合成资料按日期展示，支持分类和示例搜索 |
-| 排行榜 | 左侧分类、右侧宽幅卡片，按合成评分排序 |
-| 热评 | 时间筛选布局；没有已验证的评论源，显示空态 |
-| 资料详情 | 色彩背景、资料信息、分类、关联资料、可展开信息面板 |
-| 访客浏览 | 默认展示内置普通示例，无需登录；可选连接管理在设置中，不代表服务已验证 |
+| 加载 | 正在检查可用的数据来源 |
+| 无可用来源 | 明确说明尚无已核验且允许访客浏览的来源，不回退到本地资料 |
+| 无数据 / 请求错误 | 分别展示空结果和错误，可手动重试 |
+| 离线 | 检查设备网络状态并提示恢复连接后重试；私人资料仍由本地栏目访问 |
+| 搜索 | 当前无可核验搜索来源时明确提示暂不可用；不运行示例搜索 |
 
 ### 本地
 
@@ -98,10 +97,10 @@ Actions 附件不是 Release 文件。GitHub 移动客户端可能不显示 Arti
 | 本机 Web | 游客只读、临时令牌保护的私人工作台、PWA 基础 | 仅本机使用 |
 | 桌面及 CLI | Python 本机工具、桌面工作台 | 核心测试通过 |
 | 扩展协议 | 版本化本地只读宿主协议、插件生命周期 | 尚未完成真实宿主集成 |
-| 在线目录（阶段二） | 通用 Provider、能力/许可门控、Repository、有界内存缓存 | 本地合成 fixture 测试；未注册已核验在线来源 |
+| 在线目录（阶段三） | 访客首页连接 ArchiveCore Repository；展示加载、来源不可用、空、错误、离线状态及重试 | 当前默认无 Provider；不会真实请求 JavDB，不回退到本地或合成数据 |
 | 外部连接 | JavDB 非官方候选接口及现有可选导航 | 未获上游许可确认，未进行真实接口验收，不作为已支持的数据来源 |
 
-首页仍为独立合成示例，不是在线推荐流。未实现完整跨端同步、真实宿主集成、原生浏览器 OAuth、已签名应用发布或公网服务。
+首页已不依赖独立合成示例；目前因没有已核验 Provider 而显示来源不可用。未实现完整跨端同步、真实宿主集成、原生浏览器 OAuth、已签名应用发布或公网服务。
 
 ## 技术架构
 
@@ -112,7 +111,7 @@ Actions 附件不是 Release 文件。GitHub 移动客户端可能不显示 Arti
 - **原生端：** SwiftUI、Swift Package、独立 SQLite、Keychain、系统文件交付。
 - **Python 端：** Python 3.12+、SQLAlchemy、Alembic、SQLite / PostgreSQL、CLI、本机 Web 与 Tkinter 桌面。
 - **数据交换：** 紧凑 JSON 在用户明确选择后导入；不是共享数据库或自动同步。
-- **在线目录（阶段二）：** 原生 ArchiveCore 已具备来源无关模型、权限门控 Repository 和可选进程内缓存契约；当前未注册远端来源，首页尚未接线。
+- **在线目录（阶段三）：** 访客首页通过原生 ArchiveCore Repository 请求推荐目录；默认 provider 集合为空，页面呈现真实的加载/不可用/空/错误/离线状态，不访问本地 SQLite 作为推荐回退。
 - **开发与交付：** GitHub Actions、XcodeGen、iPhoneOS ARM64 构建、Swift / Python / 浏览器测试。
 
 ## 快速开始
@@ -224,7 +223,7 @@ JavArchive-Connect/
 | 知识库 | [文件交付](docs/architecture/knowledge.md) · [Notion](docs/architecture/notion-sync.md) · [原生知识库](docs/architecture/native-knowledge.md) |
 | 扩展 | [宿主协议](docs/architecture/host-bridge.md) · [插件生命周期](docs/architecture/plugin-lifecycle.md) |
 | 开发 | [路线图](docs/development/ROADMAP.md) · [发布验收](docs/development/RELEASE_CHECKLIST.md) |
-| 更新 | [CHANGELOG](CHANGELOG.md) · [完整开发日记](docs/devlog/) · [三栏重构记录](docs/devlog/native-three-tab-redesign.md) · [在线数据重构阶段二](docs/devlog/online-data-rework-stage-02.md) |
+| 更新 | [CHANGELOG](CHANGELOG.md) · [完整开发日记](docs/devlog/) · [三栏重构记录](docs/devlog/native-three-tab-redesign.md) · [在线数据重构阶段二](docs/devlog/online-data-rework-stage-02.md) · [访客首页阶段三](docs/devlog/online-data-rework-stage-03.md) |
 
 ## 许可与声明
 
