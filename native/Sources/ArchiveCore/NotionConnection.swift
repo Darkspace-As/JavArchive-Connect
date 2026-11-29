@@ -64,7 +64,9 @@ public final class NotionConnection {
         guard let rows = result["results"] as? [[String:Any]], rows.count <= 25,
               let hasMore = result["has_more"] as? Bool else { throw ConnectionError.invalidResponse }
         let next = hasMore ? result["next_cursor"] as? String : nil
-        if hasMore && (next == nil || next == cursor || next!.isEmpty || next!.utf8.count > 200) { throw ConnectionError.invalidResponse }
+        if hasMore {
+            guard let next, next != cursor, !next.isEmpty, next.utf8.count <= 200 else { throw ConnectionError.invalidResponse }
+        }
         var pages: [AuthorizedPage] = []
         for row in rows {
             guard row["object"] as? String == "page", row["in_trash"] as? Bool != true,
@@ -86,8 +88,10 @@ public final class NotionConnection {
         public init(parent: AuthorizedPage, records: [LocalRecord]) throws {
             guard (1...25).contains(records.count) else { throw CatalogError.invalidImport }
             self.parent = parent
-            self.records = records
-            let data = try LocalExport.render(records,format:.json)
+            self.records = records.sorted { lhs, rhs in
+                lhs.source == rhs.source ? lhs.externalID < rhs.externalID : lhs.source < rhs.source
+            }
+            let data = try LocalExport.render(self.records,format:.json)
             digest = SHA256.hash(data:Data(parent.id.uuidString.utf8)+data).map { String(format:"%02x",$0) }.joined()
         }
     }
