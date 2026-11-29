@@ -18,6 +18,7 @@ from javconnect.search import SearchService
 from javconnect.cache import DemoCache
 from javconnect.sync import SyncService
 from javconnect.web import ASSETS
+from javconnect.exporting import FORMATS, TEMPLATES, select_records, render, write_new
 from javconnect.storage import Store, migrate
 
 
@@ -87,7 +88,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["serve", "migrate", "seed-demo", "account-key-init", "account-demo", "accounts", "account-disconnect", "collection-import", "collection-create", "collections", "collection-items", "collection-remove", "library", "favorite", "record-status", "follow", "follows", "sync-preview", "sync-stage", "sync-history", "sync-resolve", "title-edit", "title-unlock"], nargs="?", default="serve")
+    parser.add_argument("action", choices=["serve", "migrate", "seed-demo", "account-key-init", "account-demo", "accounts", "account-disconnect", "collection-import", "collection-create", "collections", "collection-items", "collection-remove", "library", "favorite", "record-status", "follow", "follows", "sync-preview", "sync-stage", "sync-history", "sync-resolve", "title-edit", "title-unlock", "export"], nargs="?", default="serve")
     parser.add_argument("--demo-provider", action="store_true", help="Enable synthetic demo only")
     parser.add_argument("--account-id", help="Local account ID to disconnect")
     parser.add_argument("--demo-subject", default="example", help="Synthetic account name only")
@@ -106,7 +107,19 @@ def main():
     parser.add_argument("--change-id")
     parser.add_argument("--decision", choices=["accept", "ignore"])
     parser.add_argument("--title")
+    parser.add_argument("--format", choices=FORMATS, default="md")
+    parser.add_argument("--template", choices=TEMPLATES, default="detailed")
+    parser.add_argument("--export-id", action="append")
+    parser.add_argument("--all-records", action="store_true")
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--write", action="store_true")
+    parser.add_argument("--font", type=Path)
     args = parser.parse_args()
+    if args.action == "export":
+        if bool(args.export_id) == args.all_records:
+            parser.error("Select --export-id or --all-records")
+        if args.write != (args.output is not None):
+            parser.error("--write and --output must be used together")
     sync_actions = {"sync-preview", "sync-stage", "sync-history", "sync-resolve", "title-edit", "title-unlock"}
     if args.demo_cache and not args.demo_provider:
         parser.error("--demo-cache requires --demo-provider")
@@ -153,7 +166,7 @@ def main():
     url = os.getenv("JAVCONNECT_DATABASE_URL")
     if not url:
         root = Path.home() / ".javconnect"
-        if args.action in {"sync-preview", "sync-history"} and not (root / "catalog.sqlite").is_file():
+        if args.action in {"sync-preview", "sync-history", "export"} and not (root / "catalog.sqlite").is_file():
             raise SystemExit("Existing catalog required")
         root.mkdir(mode=0o700, exist_ok=True)
         if root.is_symlink() or not root.is_dir() or root.stat().st_mode & 0o077:
@@ -167,7 +180,7 @@ def main():
         if not path.is_file() or path.stat().st_mode & 0o077:
             raise SystemExit("Use a private database file")
         url = sa.URL.create("sqlite", database=str(path))
-    if args.action in {"sync-preview", "sync-history"}:
+    if args.action in {"sync-preview", "sync-history", "export"}:
         parsed = sa.make_url(url)
         if parsed.get_backend_name() == "sqlite" and (not parsed.database or not Path(parsed.database).is_file()):
             raise SystemExit("Existing catalog required")
@@ -179,6 +192,16 @@ def main():
         elif args.action == "seed-demo":
             store.save((Record("fixture", "DEMO-001", "Synthetic museum catalog example"),),
                        policy=StoragePolicy.SAVE, guest_visible=True)
+        elif args.action == "export":
+            try:
+                rows = select_records(engine, "local-operator", ids=args.export_id, all_records=args.all_records)
+                if args.write:
+                    data = render(rows, args.format, template=args.template, font_path=args.font)
+                    write_new(args.output, data, args.format)
+                print(json.dumps({"count": len(rows), "format": args.format,
+                                  "template": args.template, "written": args.write}))
+            except (ValueError, OSError, ImportError, sa.exc.SQLAlchemyError):
+                raise SystemExit("Export failed: check selection, existing catalog, destination or PDF support") from None
         elif args.action in sync_actions:
             service = SyncService(engine, "local-operator")
             try:
