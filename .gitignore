@@ -13,3 +13,12 @@ build/
 *.db
 exports/
 backups/
+
+# Local iOS build outputs and signing material
+*.ipa
+*.xcarchive/
+*.p12
+*.pfx
+*.mobileprovision
+*.provisionprofile
+device-output/
