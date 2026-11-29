@@ -24,7 +24,9 @@ async function call(action,params={}){
   if(current!==generation)throw Error('会话已结束');
   if(r.status===401){locked();throw Error('会话过期或令牌错误');}
   if(!r.ok)throw Error('操作失败，请检查数据、授权或同步记录。');
-  return (await r.json()).result;
+  const data=await r.json();
+  if(current!==generation)throw Error('会话已结束');
+  return data.result;
 }
 function task(fn){return async e=>{if(e)e.preventDefault();try{await fn();}catch(err){say(err.message||'操作失败');}};}
 function button(label,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',task(fn));return b;}
@@ -44,7 +46,7 @@ async function library(){
     label.append(checkbox,document.createTextNode(' 选择资料'));card.append(label,text('h2',row.title),text('p',row.source+' / '+row.external_id),text('p',row.status||'未设置状态'));
     card.append(button(row.favorite?'取消收藏':'收藏',async()=>{await call('favorite',{id:row.id,enabled:!row.favorite});await library();}),
     button('状态',async()=>{const status=prompt('planned / in_progress / completed / archived',row.status||'planned');if(status!==null){await call('status',{id:row.id,status});await library();}}),
-    button('笔记',async()=>{const old=(await call('note',{id:row.id})).note;const note=prompt('编辑私人笔记',old);if(note!==null){await call('note-save',{id:row.id,note,expected:old});say('笔记已保存');}}),
+    button('笔记',async()=>{const old=(await call('note',{id:row.id})).note;const note=prompt('编辑私人笔记',old);if(note!==null&&confirm('保存私人笔记？')){await call('note-save',{id:row.id,note,expected:old});say('笔记已保存');}}),
     button('加入清单',async()=>{const lists=await call('collections');const id=prompt('输入清单 ID：\\n'+lists.map(x=>x.name+' '+x.id).join('\\n'));if(id){await call('collection-add',{collection_id:id,id:row.id});say('已加入清单');}}));
     $('rows').append(card);
   }
@@ -57,7 +59,7 @@ async function collections(){
   }
 }
 async function showItems(id){activeCollection=id;$('items').replaceChildren();for(const row of await call('items',{collection_id:id})){const p=text('p',row.title);p.append(button('移出',async()=>{if(confirm('移出清单？')){await call('collection-remove',{collection_id:id,id:row.id});await showItems(id);}}));$('items').append(p);}}
-async function accounts(){const rows=await call('accounts');$('accounts').replaceChildren();for(const row of rows){const p=text('p',row.provider+' · '+row.status+' · '+row.id);p.append(button('使用此账号',async()=>{$('account').value=row.id;await tab('knowledge');}),button('解除本地授权',async()=>{if(confirm('仅移除本机授权，继续？')){await call('disconnect',{account_id:row.id});await accounts();}}));$('accounts').append(p);}}
+async function accounts(){const rows=await call('accounts');$('accounts').replaceChildren();for(const row of rows){const p=text('p',row.provider+' · '+row.status+' · '+row.id);p.append(button('使用此账号',async()=>{$('account').value=row.id;$('parent').replaceChildren();cursor=null;$('pages-next').disabled=true;await tab('knowledge');}),button('解除本地授权',async()=>{if(confirm('仅移除本机授权，继续？')){await call('disconnect',{account_id:row.id});await accounts();}}));$('accounts').append(p);}}
 async function pages(reset){if(reset){cursor=null;$('parent').replaceChildren();}const result=await call('notion-pages',{account_id:$('account').value,query:$('page-query').value,cursor});for(const row of result.pages){const option=text('option',row.title);option.value=row.id;$('parent').append(option);}cursor=result.next_cursor;$('pages-next').disabled=!cursor;}
 $('login').addEventListener('submit',task(async()=>{token=$('token').value;$('token').value='';await settings();$('unlock').hidden=true;$('workspace').hidden=false;await tab('library');}));
 $('lock').addEventListener('click',locked);
