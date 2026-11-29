@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.1 — Native local library and explicit compact import
+
+- v0.10.0 CI #387 passed all six jobs; PR #14 merged. Add SwiftUI local library, literal bounded search, paging, details and compact JSON preview with atomic explicit save and duplicate preservation. Add Swift core tests. New CI pending; no device run, signed IPA, external source, credentials or full database migration.
+
 ## 0.10.0 — Native iOS foundation
 
 - v0.9.6 CI #363 passed all five jobs; PR #13 merged. Add independent Swift package, versioned SQLite schema, explicit synthetic sample storage, SwiftUI home/settings, XcodeGen project specification and macOS Swift/iOS simulator build job. New CI pending. No signed IPA, device run, cross-client migration, or external service authorization.
