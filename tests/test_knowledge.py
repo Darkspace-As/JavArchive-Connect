@@ -14,11 +14,14 @@ from test_storage import store
 
 def rows_for(store):
     ctl = CollectionService(store.engine, "local")
-    ctl.import_snapshot(CollectionSnapshot("Museum", (
+    ctl.import_snapshot(CollectionSnapshot("PRIVATE MEMBERSHIP CANARY", (
         Record("fixture", "A", "Synthetic museum"),
         Record("fixture", "B", "Synthetic library"),
     )), policy=StoragePolicy.SAVE)
-    ctl.set_note(ctl.library()[0]["id"], "PRIVATE HANDWRITTEN")
+    record_id = ctl.library()[0]["id"]
+    ctl.set_note(record_id, "PRIVATE HANDWRITTEN")
+    ctl.favorite(record_id)
+    ctl.set_status(record_id, "completed")
     return select_records(store.engine, "local", all_records=True)
 
 
@@ -34,6 +37,8 @@ def test_obsidian_preview_repeat_and_conflicts(store, tmp_path):
     files = sorted(tmp_path.glob("*.md"))
     assert len(files) == 2
     assert all("PRIVATE HANDWRITTEN" not in p.read_text() for p in files)
+    assert any("favorite: True" in p.read_text() and "status: completed" in p.read_text() for p in files)
+    assert all("PRIVATE MEMBERSHIP CANARY" not in p.read_text() for p in files)
     if hasattr(os, "O_NOFOLLOW"):
         assert deliver(rows, "obsidian", tmp_path, write=True)["counts"]["unchanged"] == 2
     files[0].write_text("User note", encoding="utf-8")
@@ -54,7 +59,9 @@ def test_notion_csv_and_idempotence(store, tmp_path):
     records = list(csv.DictReader(io.StringIO(path.read_text(encoding="utf-8-sig"))))
     assert len(records) == 2
     assert {r["external_id"] for r in records} == {"A", "B"}
+    assert {"favorite", "status"}.issubset(records[0])
     assert "note" not in records[0]
+    assert "PRIVATE MEMBERSHIP CANARY" not in path.read_text(encoding="utf-8-sig")
     if hasattr(os, "O_NOFOLLOW"):
         assert deliver(rows, "notion", tmp_path, write=True)["counts"]["unchanged"] == 1
     assert len(list(tmp_path.iterdir())) == 1

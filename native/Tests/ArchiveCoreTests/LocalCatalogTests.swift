@@ -182,4 +182,45 @@ final class LocalCatalogTests: XCTestCase {
         XCTAssertThrowsError(try PrivateLibraryBackup.parse(Data(#"{"version":2,"records":[],"lists":[]}"#.utf8)))
         XCTAssertThrowsError(try PrivateLibraryBackup.parse(Data(#"{"version":1,"records":[],"lists":[{"name":"Foreign","members":[{"source":"fixture","externalID":"X"}]}]}"#.utf8)))
     }
+
+    func testPrivateBackupPreservesPersonalDataAndKeepsCredentialsSeparateFromKnowledgeExport() throws {
+        let store = try LocalCatalog(file: temporary())
+        let record = try LocalRecord(source: "fixture", externalID: "M-1", title: "Museum")
+        let privateNote = "private-note-canary"
+        let privateListName = "private-list-canary"
+        try store.add(record)
+        try store.setFavorite(record, enabled: true)
+        try store.setNote(record, note: privateNote, expected: "")
+        let list = try store.createList(name: privateListName)
+        try store.addToList(record, list: list)
+
+        let ordinaryData = try LocalExport.render([record], format: .json)
+        let ordinaryObject = try XCTUnwrap(JSONSerialization.jsonObject(with: ordinaryData) as? [String: Any])
+        let ordinaryRows = try XCTUnwrap(ordinaryObject["records"] as? [[String: Any]])
+        let ordinaryRow = try XCTUnwrap(ordinaryRows.first)
+        XCTAssertEqual(Set(ordinaryRow.keys), Set(["source", "external_id", "title"]))
+        let ordinaryText = String(decoding: ordinaryData, as: UTF8.self)
+        XCTAssertFalse(ordinaryText.contains(privateNote))
+        XCTAssertFalse(ordinaryText.contains(privateListName))
+
+        let backupData = try store.privateBackup().encoded()
+        let backupObject = try XCTUnwrap(JSONSerialization.jsonObject(with: backupData) as? [String: Any])
+        let backupRows = try XCTUnwrap(backupObject["records"] as? [[String: Any]])
+        let backupLists = try XCTUnwrap(backupObject["lists"] as? [[String: Any]])
+        XCTAssertEqual(backupRows.first?["note"] as? String, privateNote)
+        XCTAssertEqual(backupRows.first?["favorite"] as? Bool, true)
+        XCTAssertEqual(backupLists.first?["name"] as? String, privateListName)
+        let serializedKeys = Set(backupObject.keys)
+            .union(backupRows.flatMap { $0.keys })
+            .union(backupLists.flatMap { $0.keys })
+        XCTAssertTrue(serializedKeys.isDisjoint(with: ["token", "password", "credential", "authorization"]))
+
+        let restored = try LocalCatalog(file: temporary())
+        try restored.restorePrivateBackup(try PrivateLibraryBackup.parse(backupData))
+        XCTAssertEqual(try restored.state(for: record).note, privateNote)
+        XCTAssertTrue(try restored.state(for: record).favorite)
+        let restoredList = try XCTUnwrap(restored.lists().first)
+        XCTAssertEqual(restoredList.name, privateListName)
+        XCTAssertEqual(try restored.members(of: restoredList), [record])
+    }
 }

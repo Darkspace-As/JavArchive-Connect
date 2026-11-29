@@ -35,7 +35,7 @@ def doctor(engine):
 
 
 def backup_sqlite(engine, destination):
-    """Use SQLite's consistent online backup API, not a raw copy of a live DB."""
+    """Create a consistent backup without retaining encrypted provider grants."""
     if engine.dialect.name != "sqlite" or not engine.url.database:
         raise ValueError("SQLite file database required")
     source = Path(engine.url.database)
@@ -50,6 +50,14 @@ def backup_sqlite(engine, destination):
         with closing(sqlite3.connect(source.resolve().as_uri() + "?mode=ro", uri=True, timeout=5)) as src:
             with closing(sqlite3.connect(name, timeout=5)) as target:
                 src.backup(target, pages=128)
+                tables = {row[0] for row in target.execute(
+                    "SELECT name FROM sqlite_master WHERE type='table'")}
+                if "account_credentials" in tables:
+                    # Keep account identities for accurate disconnected status, but never
+                    # publish provider ciphertext, nonce, or expiry with a database backup.
+                    target.execute("DELETE FROM account_credentials")
+                    target.commit()
+                    target.execute("VACUUM")
                 if target.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
                     raise ValueError("Backup integrity check failed")
         with open(name, "rb") as stream:

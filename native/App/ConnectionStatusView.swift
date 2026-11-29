@@ -9,9 +9,24 @@ struct ConnectionStatusView: View {
     var body: some View {
         List {
             Section("本机身份") {
-                LabeledContent("模式",value:"本机单用户 · 外部账号可选")
-                Text("浏览与编辑本机资料不需要外部账号；在线搜索独立于本机资料库。")
+                LabeledContent("JavConnect 账号", value: "无需注册")
+                LabeledContent("默认身份", value: "访客")
+                Text("首次打开即进入访客模式；首页、本地管理和设置不依赖第三方账号。")
                     .font(.footnote).foregroundStyle(.secondary)
+            }
+            Section("访客与授权边界") {
+                LabeledContent("本地管理", value: "无需外部授权")
+                LabeledContent("访客在线", value: "仅限来源允许的能力")
+                LabeledContent("外部授权", value: "仅限对应来源范围")
+                Text("访客在线功能只能使用来源实际允许匿名访问的能力；当前没有已登记的核验来源。")
+                    .font(.footnote).foregroundStyle(.secondary)
+                    .accessibilityIdentifier("settings.accounts.boundary.visitor")
+                Text("JavDB 与 Notion 凭据分开保存在本机 Keychain；授权不会创建 JavConnect 账号，也不会自动接入当前在线目录。")
+                    .font(.footnote).foregroundStyle(.secondary)
+                    .accessibilityIdentifier("settings.accounts.boundary.authorization")
+                Text("收藏、笔记、清单及本机 SQLite 独立于外部账号；移除外部令牌不会删除这些私人资料。")
+                    .font(.footnote).foregroundStyle(.secondary)
+                    .accessibilityIdentifier("settings.accounts.boundary.private")
             }
             Section("Notion") {
                 LabeledContent("连接凭证",value:state)
