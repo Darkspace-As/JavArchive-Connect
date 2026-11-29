@@ -76,7 +76,7 @@ struct NativeLibraryView: View {
                         }
                     }
                     HStack {
-                        Button("新增",systemImage:"plus") { adding = true }
+                        Button("新增",systemImage:"plus") { adding = true }.accessibilityIdentifier("reference.add")
                         Spacer()
                         Button("导入 JSON",systemImage:"square.and.arrow.down") { choosingFile = true }
                     }.buttonStyle(.bordered).disabled(!model.ready)
