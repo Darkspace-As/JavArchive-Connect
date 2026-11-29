@@ -80,16 +80,27 @@ def exchange(client_id, client_secret, code, *, transport=request):
 
 
 def login(client_id, client_secret, *, browser=webbrowser.open):
+    if not client_secret or len(client_secret) > 4096:
+        raise ValueError("OAuth client secret required")
     state = secrets.token_urlsafe(32)
     url = authorization_url(client_id, state)
     result = []
+    cancelled = []
     class Callback(BaseHTTPRequestHandler):
         def log_message(self, *args):
             pass
+        def setup(self):
+            self.request.settimeout(5)
+            super().setup()
         def do_GET(self):
             try:
                 if self.headers.get("Host") != "localhost:8766":
                     raise ValueError("Invalid host")
+                parsed = urlsplit(self.path)
+                query = parse_qs(parsed.query, max_num_fields=8)
+                if parsed.path == "/notion/callback" and "error" in query and len(query.get("state", [])) == 1 and secrets.compare_digest(query["state"][0].encode(), state.encode()):
+                    cancelled.append(True)
+                    raise ValueError("Authorization cancelled")
                 code = callback_code(self.path, state)
                 result.append(code)
                 status, message = 200, b"Authorization received. Return to JavConnect."
@@ -106,7 +117,7 @@ def login(client_id, client_secret, *, browser=webbrowser.open):
         if not browser(url):
             raise ValueError("Could not open system browser")
         deadline = time.monotonic() + 180
-        while not result and time.monotonic() < deadline:
+        while not result and not cancelled and time.monotonic() < deadline:
             server.handle_request()
     if not result:
         raise ValueError("Authorization not completed")
@@ -119,6 +130,7 @@ def plan(rows, parent_id, template="reference"):
         raise ValueError("Select 1–50 records for a Notion batch")
     fields = TEMPLATES[template]
     projected = [{key: row[key] for key in fields} for row in rows]
+    projected.sort(key=lambda row: (row["source"], row["external_id"]))
     canonical = json.dumps(projected, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     title = "JavConnect " + hashlib.sha256(canonical.encode()).hexdigest()
     def rich(text):
@@ -138,6 +150,8 @@ def sync_pages(grant, payload, *, transport=request):
     if grant.provider != "notion" or grant.expires_at <= int(time.time()):
         raise ValueError("Active Notion authorization required")
     token = json.loads(grant.access_token)["access_token"]
+    if not isinstance(token, str) or not token or "\r" in token or "\n" in token:
+        raise ValueError("Invalid stored authorization")
     auth = "Bearer " + token
     parent = payload["parent"]["page_id"]
     title = payload["properties"]["title"]["title"][0]["text"]["content"]
