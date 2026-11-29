@@ -98,6 +98,7 @@ Actions 附件不是 Release 文件。GitHub 移动客户端可能不显示 Arti
 | 本机 Web | 游客只读、临时令牌保护的私人工作台、PWA 基础 | 仅本机使用 |
 | 桌面及 CLI | Python 本机工具、桌面工作台 | 核心测试通过 |
 | 扩展协议 | 版本化本地只读宿主协议、插件生命周期 | 尚未完成真实宿主集成 |
+| 在线目录（阶段二） | 通用 Provider、能力/许可门控、Repository、有界内存缓存 | 本地合成 fixture 测试；未注册已核验在线来源 |
 | 外部连接 | JavDB 非官方候选接口及现有可选导航 | 未获上游许可确认，未进行真实接口验收，不作为已支持的数据来源 |
 
 首页仍为独立合成示例，不是在线推荐流。未实现完整跨端同步、真实宿主集成、原生浏览器 OAuth、已签名应用发布或公网服务。
@@ -111,6 +112,7 @@ Actions 附件不是 Release 文件。GitHub 移动客户端可能不显示 Arti
 - **原生端：** SwiftUI、Swift Package、独立 SQLite、Keychain、系统文件交付。
 - **Python 端：** Python 3.12+、SQLAlchemy、Alembic、SQLite / PostgreSQL、CLI、本机 Web 与 Tkinter 桌面。
 - **数据交换：** 紧凑 JSON 在用户明确选择后导入；不是共享数据库或自动同步。
+- **在线目录（阶段二）：** 原生 ArchiveCore 已具备来源无关模型、权限门控 Repository 和可选进程内缓存契约；当前未注册远端来源，首页尚未接线。
 - **开发与交付：** GitHub Actions、XcodeGen、iPhoneOS ARM64 构建、Swift / Python / 浏览器测试。
 
 ## 快速开始
@@ -215,14 +217,14 @@ JavArchive-Connect/
 
 | 分类 | 文档 |
 | --- | --- |
-| 总览 | [架构概览](docs/architecture/overview.md) · [原生工程](docs/architecture/native-ios.md) |
+| 总览 | [架构概览](docs/architecture/overview.md) · [原生工程](docs/architecture/native-ios.md) · [在线目录架构](docs/architecture/online-catalog.md) |
 | 安装 | [iOS 构建与签名](docs/architecture/ios-installation.md) |
 | 本机工作台 | [Web](docs/architecture/web-workspace.md) · [私人工作台](docs/architecture/private-web.md) |
 | 数据 | [存储](docs/architecture/storage.md) · [维护](docs/architecture/maintenance.md) · [清单](docs/architecture/collections.md) |
 | 知识库 | [文件交付](docs/architecture/knowledge.md) · [Notion](docs/architecture/notion-sync.md) · [原生知识库](docs/architecture/native-knowledge.md) |
 | 扩展 | [宿主协议](docs/architecture/host-bridge.md) · [插件生命周期](docs/architecture/plugin-lifecycle.md) |
 | 开发 | [路线图](docs/development/ROADMAP.md) · [发布验收](docs/development/RELEASE_CHECKLIST.md) |
-| 更新 | [CHANGELOG](CHANGELOG.md) · [完整开发日记](docs/devlog/) · [三栏重构记录](docs/devlog/native-three-tab-redesign.md) |
+| 更新 | [CHANGELOG](CHANGELOG.md) · [完整开发日记](docs/devlog/) · [三栏重构记录](docs/devlog/native-three-tab-redesign.md) · [在线数据重构阶段二](docs/devlog/online-data-rework-stage-02.md) |
 
 ## 许可与声明
 
