@@ -56,3 +56,5 @@ v0.7.5 CI 46240201453 passed four jobs and PR #7 merged. v0.8.0 candidate provid
 v0.8.0 CI 46240604767 passed four jobs; PR #8 merged. v0.8.1 reference host client adds local protocol negotiation, result validation, pagination and detail; actual original host integration and device acceptance remain pending.
 
 v0.8.1 CI 46240920094 passed all four jobs; PR #9 merged. v0.8.2 candidate adds opt-in configuration, local managed client and status. Actual host integration, remote provider and device validation remain pending. Next: independent local Web/PWA foundation.
+
+v0.8.2 CI 46241246363 passed all four jobs, PR #10 merged. v0.9.0 begins independent local Web workspace with home/navigation and public ordinary metadata search, including part of v0.9.1 scope. Private Web UI, authentication, PWA and real browser/device acceptance remain pending.
