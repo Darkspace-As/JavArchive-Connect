@@ -1,4 +1,5 @@
 import Foundation
+import CoreGraphics
 import XCTest
 @testable import ArchiveCore
 
@@ -74,5 +75,25 @@ final class KnowledgeTests: XCTestCase {
             _ = try await client.search(query:"Museum")
             XCTFail("Expected rejection")
         } catch ConnectionError.invalidResponse {}
+    }
+
+    func testPDFContainsReadablePages() throws {
+        let records = try [
+            LocalRecord(source: "fixture", externalID: "A", title: "Museum"),
+            LocalRecord(source: "fixture", externalID: "B", title: "图书馆")
+        ]
+        let bytes = try LocalExport.render(records, format: .pdf)
+        XCTAssertTrue(bytes.starts(with: Data("%PDF-".utf8)))
+        let provider = try XCTUnwrap(CGDataProvider(data: bytes as CFData))
+        let pdf = try XCTUnwrap(CGPDFDocument(provider))
+        XCTAssertEqual(pdf.numberOfPages, 2)
+        XCTAssertNotNil(pdf.page(at: 1))
+    }
+
+    func testPortablePythonCompactFixture() throws {
+        let input = Data(#"{"schema_version":1,"records":[{"title":"博物馆","source":"fixture","external_id":"M-1"}]}"#.utf8)
+        let records = try CompactImport.parse(input)
+        XCTAssertEqual(records.first?.title, "博物馆")
+        XCTAssertEqual(try CompactImport.parse(LocalExport.render(records, format: .json)), records)
     }
 }
