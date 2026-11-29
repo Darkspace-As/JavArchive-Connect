@@ -158,7 +158,7 @@ def launch(engine):
             return
         if fmt not in FORMATS:
             raise ValueError("Unknown format")
-        template = simpledialog.askstring("模板", "compact / detailed", initialvalue="detailed", parent=root)
+        template = simpledialog.askstring("模板", "compact / reference / detailed", initialvalue="detailed", parent=root)
         if template is None:
             return
         if template not in TEMPLATES:
@@ -188,7 +188,7 @@ def launch(engine):
         dest = filedialog.askdirectory(title="选择已存在的本地输出目录", parent=root)
         if not dest:
             return
-        template = simpledialog.askstring("模板", "compact / detailed", initialvalue="detailed", parent=root)
+        template = simpledialog.askstring("模板", "compact / reference / detailed", initialvalue="detailed", parent=root)
         if template is None:
             return
         rows = select_records(ctl.engine, ctl.owner, ids=ids)
