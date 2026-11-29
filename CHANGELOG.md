@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.1 — Local host reference client
+
+- v0.8.0 CI #260 passed four jobs; PR #8 merged. Add trusted local subprocess client, strict protocol and public-field validation, pagination and detail identity checks, safe error categories and regression tests. No original host changes or actual external provider integration; new CI pending.
+
 ## 0.8.0 — Local public metadata host bridge
 
 - v0.7.5 CI #244 passed all four jobs; PR #7 merged. Add versioned public-only metadata bridge, one-request stdio executable, read-only SQLite connection, bounded request validation and installed wheel smoke tests. No changes to original host, private access, real external catalog or remote discovery. New CI pending.
