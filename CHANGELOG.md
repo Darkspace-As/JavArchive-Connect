@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.1 — Knowledge conflict recovery
+
+- v0.7.0 CI run 46238171554 failed SQLite tests because fixture DB and output directory were shared; PostgreSQL and wheel passed. Isolate test output directories; add explicit deterministic Markdown conflict copies, desktop template choice and CLI regression coverage. New CI pending; no live cloud integration.
+
 ## 0.7.0 — Local knowledge file delivery
 
 - v0.6.5 CI run 46237824761 passed all four jobs and PR #3 merged. Local Obsidian-compatible Markdown notes and Notion CSV import packages, explicit destination/selection, preview, deterministic naming, duplicate detection, conflict protection, CLI and desktop entry. CI pending; no live API or client/device acceptance.
