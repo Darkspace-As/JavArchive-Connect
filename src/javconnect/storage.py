@@ -46,6 +46,39 @@ credentials = sa.Table(
 )
 
 
+collections = sa.Table(
+    "collections", metadata,
+    sa.Column("id", sa.String(36), primary_key=True),
+    sa.Column("owner", sa.String(100), nullable=False),
+    sa.Column("name", sa.String(200), nullable=False),
+    sa.UniqueConstraint("owner", "name", name="uq_collection_owner_name"),
+)
+collection_items = sa.Table(
+    "collection_items", metadata,
+    sa.Column("collection_id", sa.String(36), sa.ForeignKey("collections.id"), primary_key=True),
+    sa.Column("record_id", sa.String(36), sa.ForeignKey("records.id"), primary_key=True),
+)
+favorites = sa.Table(
+    "favorites", metadata,
+    sa.Column("owner", sa.String(100), primary_key=True),
+    sa.Column("record_id", sa.String(36), sa.ForeignKey("records.id"), primary_key=True),
+)
+record_states = sa.Table(
+    "record_states", metadata,
+    sa.Column("owner", sa.String(100), primary_key=True),
+    sa.Column("record_id", sa.String(36), sa.ForeignKey("records.id"), primary_key=True),
+    sa.Column("status", sa.String(20), nullable=False),
+    sa.CheckConstraint("status IN ('planned', 'in_progress', 'completed', 'archived')", name="ck_record_status"),
+)
+followings = sa.Table(
+    "followings", metadata,
+    sa.Column("owner", sa.String(100), primary_key=True),
+    sa.Column("source", sa.String(80), primary_key=True),
+    sa.Column("external_id", sa.String(200), primary_key=True),
+    sa.Column("label", sa.String(200), nullable=False),
+)
+
+
 def migrate(engine):
     """Upgrade an operator-selected database; never downgrade or delete data."""
     cfg = Config()

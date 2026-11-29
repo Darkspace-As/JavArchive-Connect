@@ -83,3 +83,23 @@ class AccountProvider(Protocol):
     """Contract only: implementations require separate source authorization review."""
     def complete_authorization(self, response: bytes) -> AccountGrant:
         """Validate the provider-authorized response and return a bounded grant."""
+
+
+@dataclass(frozen=True, slots=True)
+class CollectionSnapshot:
+    """Explicitly supplied authorized metadata, not a live connection."""
+    name: str
+    records: tuple[Record, ...]
+
+    def __post_init__(self):
+        if not isinstance(self.name, str) or not self.name.strip() or len(self.name) > 200:
+            raise ValueError("Invalid collection name")
+        if not isinstance(self.records, tuple) or len(self.records) > 500:
+            raise ValueError("Invalid collection size")
+        if any(not isinstance(r, Record) for r in self.records):
+            raise ValueError("Invalid collection record")
+
+
+class CollectionProvider(Protocol):
+    def read_collection(self, grant: AccountGrant, collection_id: str) -> CollectionSnapshot:
+        """Reserved for separately reviewed, permitted sources only."""
