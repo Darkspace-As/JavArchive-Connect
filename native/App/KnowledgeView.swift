@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 import ArchiveCore
 
 private struct ExportDocument: FileDocument {
-    static var readableContentTypes: [UTType] { [.data,.json,.commaSeparatedText,.plainText] }
+    static var readableContentTypes: [UTType] { [.data,.json,.commaSeparatedText,.plainText,.pdf] }
     let data: Data
     init(data: Data) { self.data = data }
     init(configuration: ReadConfiguration) throws {
@@ -34,6 +34,7 @@ struct KnowledgeView: View {
     @State private var parent: AuthorizedPage?
     @State private var draft: NotionConnection.Draft?
     @State private var confirm = false
+    @State private var receipts: [ProtectedWorkspace.Receipt] = []
     @State private var busy = false
     @State private var message = ""
 
@@ -70,7 +71,12 @@ struct KnowledgeView: View {
                         do {
                             document = ExportDocument(data:try LocalExport.render(chosen,format:format))
                             exportName = "catalog."+format.rawValue
-                            exportType = format == .json ? .json : format == .csv ? .commaSeparatedText : .plainText
+                            switch format {
+                            case .json: exportType = .json
+                            case .csv: exportType = .commaSeparatedText
+                            case .pdf: exportType = .pdf
+                            case .md: exportType = .plainText
+                            }
                             exporting = true
                         } catch { message = "无法生成文件" }
                     }.disabled(chosen.isEmpty)
@@ -117,13 +123,22 @@ struct KnowledgeView: View {
                     }.disabled(parent == nil || chosen.isEmpty || busy || !connected)
                     Text("仅新增页面。相同批次在本机留下回执，不自动重试。私人笔记、收藏和凭证不会导出。").font(.caption)
                 }
+                Section("本机同步回执（最近 100 条）") {
+                    Button("刷新回执", action: loadReceipts).disabled(busy)
+                    ForEach(receipts) { receipt in
+                        VStack(alignment: .leading) {
+                            Text(receipt.status == "created" ? "已确认创建" : "待核对 · 不自动重发")
+                            Text(receipt.pageID ?? String(receipt.id.prefix(16))).font(.caption).textSelection(.enabled)
+                        }
+                    }
+                }
                 if busy { ProgressView() }
                 if !message.isEmpty { Text(message).foregroundStyle(.secondary) }
             }
             .navigationTitle("知识库")
             .onDisappear { inputToken = "" }
             .onAppear {
-                model.open(); reload()
+                model.open(); reload(); loadReceipts()
                 do { connected = try ConnectionVault.read() != nil }
                 catch { message = "暂时无法读取凭证库" }
             }
@@ -143,6 +158,10 @@ struct KnowledgeView: View {
         }
     }
 
+    private func loadReceipts() {
+        do { receipts = try ProtectedWorkspace.receipts() }
+        catch { receipts = []; message = "无法读取本机回执" }
+    }
     private func reload() {
         do { rows = try model.browse("",offset:offset) }
         catch { rows = []; message = "无法读取本地资料" }
@@ -177,8 +196,10 @@ struct KnowledgeView: View {
                 let receipt = try ProtectedWorkspace.claim(preview.digest)
                 let page = try await connection.send(preview)
                 try ProtectedWorkspace.finish(receipt,page:page)
+                loadReceipts()
                 message = "同步成功 · "+page.uuidString
             } catch {
+                loadReceipts()
                 message = "未确认同步结果或批次已有回执；请先人工核对 Notion，系统不会自动重发。"
             }
         }

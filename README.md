@@ -6,7 +6,7 @@
 
 连接授权资料来源、私人资料库与个人知识管理工具。
 
-![Version](https://img.shields.io/badge/version-0.10.5-blue)
+![Version](https://img.shields.io/badge/version-0.13.0-blue)
 ![Python](https://img.shields.io/badge/Python-3.12+-3776AB)
 ![Status](https://img.shields.io/badge/status-development-lightgrey)
 
@@ -170,3 +170,7 @@ docs/                # 架构、路线图、开发日志
 ## iOS 设备候选安装包（v0.10.5）
 
 新增 `iOS Device Package` 工作流与 `native/scripts/build-device-ipa.sh`，面向 iPhoneOS arm64 生成未签名 IPA 和 SHA256 校验文件。候选包需自行合法签名，不能直接安装；不上传证书或私钥。详见 [iOS 构建与签名指南](docs/architecture/ios-installation.md)。
+
+## 联合发布候选（v0.11.0–v0.13.0）
+
+v0.10.5 已通过六项 CI 和设备 IPA 构建并合并。新候选补充原生 PDF、清单改名/删除、同步回执、主题及后台遮挡、Python 私有 compact JSON 导入。`javconnect compact-import --file catalog.json` 预览；明确 `--save` 才保存。仅迁移获准普通资料的标题、来源、编号，不迁移私人笔记或凭证。详见 [发布验收清单](docs/development/RELEASE_CHECKLIST.md)。未完成原生 Notion OAuth、真实外部来源、原宿主适配、真机签名安装及完整迁移，尚不属于 1.0.0 正式发布。

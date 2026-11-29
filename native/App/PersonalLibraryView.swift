@@ -104,6 +104,9 @@ struct PersonalLibraryView: View {
     @State private var favoriteOffset = 0
     @State private var listOffset = 0
     @State private var name = ""
+    @State private var editing: LocalList?
+    @State private var deleting: LocalList?
+    @State private var updatedName = ""
     @State private var message = ""
 
     var body: some View {
@@ -132,6 +135,10 @@ struct PersonalLibraryView: View {
                     }.disabled(!model.ready || name.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty)
                     ForEach(lists.prefix(24)) { item in
                         NavigationLink(item.name) { ListMembersView(model:model,list:item) }
+                            .contextMenu {
+                                Button("重命名") { updatedName = item.name; editing = item }
+                                Button("删除清单", role: .destructive) { deleting = item }
+                            }
                     }
                     HStack {
                         Button("上一页") { listOffset = max(0,listOffset-24); reload() }
@@ -145,6 +152,23 @@ struct PersonalLibraryView: View {
             }.navigationTitle("个人资料")
                 .onAppear { model.open(); reload() }
                 .refreshable { reload() }
+                .alert("重命名清单", isPresented: Binding(get: { editing != nil }, set: { if !$0 { editing = nil } }), presenting: editing) { item in
+                    TextField("清单名称", text: $updatedName)
+                    Button("保存") {
+                        do { try model.catalog().renameList(item, name: updatedName); listOffset = 0; reload() }
+                        catch { message = "改名失败，请重新读取清单。" }
+                        editing = nil
+                    }
+                    Button("取消", role: .cancel) { editing = nil }
+                }
+                .alert("删除此清单？", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), presenting: deleting) { item in
+                    Button("删除清单", role: .destructive) {
+                        do { try model.catalog().deleteList(item); listOffset = 0; reload() }
+                        catch { message = "删除失败，请重新读取清单。" }
+                        deleting = nil
+                    }
+                    Button("取消", role: .cancel) { deleting = nil }
+                } message: { _ in Text("仅删除清单及其成员关联，不删除原始资料。") }
         }
     }
     private func reload() {

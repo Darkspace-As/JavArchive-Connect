@@ -1,7 +1,7 @@
 import Foundation
 
 public enum ExportFormat: String, CaseIterable, Identifiable {
-    case md, json, csv
+    case md, json, csv, pdf
     public var id: String { rawValue }
 }
 
@@ -11,6 +11,8 @@ public enum LocalExport {
             throw CatalogError.invalidImport
         }
         switch format {
+        case .pdf:
+            return try CatalogPDF.render(records)
         case .json:
             let rows = records.map { ["source":$0.source, "external_id":$0.externalID, "title":$0.title] }
             return try JSONSerialization.data(withJSONObject:["schema_version":1,"records":rows], options:[.prettyPrinted,.sortedKeys])
