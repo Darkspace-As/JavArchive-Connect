@@ -68,3 +68,5 @@ v0.9.5 CI 46242647711: four jobs passed; browser job failed WebKit retry asserti
 v0.9.6 CI 46243099406 passed all five jobs, PR #13 merged. v0.10.0 candidate begins native SwiftUI iOS/iPadOS 17+ foundation, independent SQLite storage and macOS build CI. Native search/import, private library, Keychain, export and authorized knowledge integration remain future stages. No signed IPA or physical device acceptance.
 
 v0.10.0 CI 46243876145 passed all six jobs; PR #14 merged. v0.10.1 candidate adds local SwiftUI search/detail, paging and compact JSON import of explicitly authorized ordinary metadata. New CI pending. Native private library, credential storage, knowledge delivery, signed IPA and real device acceptance remain future stages.
+
+v0.10.1 CI 46244301718: native, two SQLite jobs and wheel passed; PostgreSQL and browser failed twice, log retrieval 404. v0.10.2 continues on the same unmerged candidate branch with native local personal library and schema v2 migration. New CI pending. Native external accounts/Keychain, export and actual device verification remain future stages.
