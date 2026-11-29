@@ -37,9 +37,17 @@ final class WorkspaceModel: ObservableObject {
         return store
     }
 
-    func browse(_ query: String, offset: Int) throws -> [LocalRecord] {
+    func browse(_ query: String, offset: Int, category: ReferenceCategory? = nil,
+                favoriteOnly: Bool = false, status: RecordStatus? = nil,
+                order: ReferenceOrder = .title) throws -> [LocalRecord] {
         guard let store else { throw CatalogError.storageUnavailable }
-        return try store.records(query: query, limit: 25, offset: offset)
+        return try store.records(query:query,limit:25,offset:offset,category:category,favoriteOnly:favoriteOnly,status:status,order:order)
+    }
+
+    func addReference(_ record: LocalRecord, info: ReferenceInfo) throws -> Bool {
+        let inserted = try catalog().addReference(record,info:info)
+        count = try catalog().count()
+        return inserted
     }
 
     func importRecords(_ records: [LocalRecord]) throws -> Int {
@@ -83,7 +91,7 @@ struct RootView: View {
             NavigationStack {
                 List {
                     Section("应用") {
-                        LabeledContent("版本", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.15.0")
+                        LabeledContent("版本", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.20.0")
                         LabeledContent("存储", value: "独立本地 SQLite")
                     }
                     Section("外观") {
