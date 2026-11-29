@@ -52,7 +52,7 @@ python -m javconnect serve
 
 ## 阶段复查
 
-详见 [阶段复查与验收清单](docs/development/STAGE_REVIEW.md)。初版 v0.6.0 CI 三项已通过；本轮修补后需重新验收。尚未接入真实外部服务。
+详见 [阶段复查与验收清单](docs/development/STAGE_REVIEW.md)。初版及第一轮修补 CI 三项均已通过；第二轮完善本机清单管理、私人资料筛选分页和导出边界，需重新验收。尚未接入真实外部服务。
 
 ## 游客模式
 
