@@ -88,11 +88,12 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["serve", "migrate", "seed-demo", "account-key-init", "account-demo", "accounts", "account-disconnect", "collection-import", "collection-create", "collections", "collection-items", "collection-remove", "library", "favorite", "record-status", "follow", "follows", "sync-preview", "sync-stage", "sync-history", "sync-resolve", "title-edit", "title-unlock", "export", "note", "note-set"], nargs="?", default="serve")
+    parser.add_argument("action", choices=["serve", "migrate", "seed-demo", "account-key-init", "account-demo", "accounts", "account-disconnect", "collection-import", "collection-create", "collections", "collection-items", "collection-remove", "library", "favorite", "record-status", "follow", "follows", "sync-preview", "sync-stage", "sync-history", "sync-resolve", "title-edit", "title-unlock", "export", "note", "note-set", "catalog-import"], nargs="?", default="serve")
     parser.add_argument("--demo-provider", action="store_true", help="Enable synthetic demo only")
     parser.add_argument("--account-id", help="Local account ID to disconnect")
     parser.add_argument("--demo-subject", default="example", help="Synthetic account name only")
     parser.add_argument("--file", type=Path, help="Authorized local JSON collection file")
+    parser.add_argument("--guest-visible", action="store_true", help="Explicit approval for local guest catalog publication")
     parser.add_argument("--save", action="store_true", help="Explicitly save selected collection records")
     parser.add_argument("--select", type=int, action="append", help="Zero-based record index after deduplication; repeat to select multiple")
     parser.add_argument("--name", help="Local collection name")
@@ -151,7 +152,9 @@ def main():
     collection_actions = {"collection-import", "collection-create", "collections", "collection-items",
                           "collection-remove", "library", "favorite", "record-status", "follow", "follows", "note", "note-set"}
     # A preview must not initialize even an empty database file.
-    if args.action == "collection-import":
+    if args.action == "catalog-import" and args.save != args.guest_visible:
+        parser.error("Catalog publication requires both --save and --guest-visible")
+    if args.action in {"collection-import", "catalog-import"}:
         if args.file is None:
             parser.error("--file is required")
         try:
@@ -203,6 +206,16 @@ def main():
     try:
         if args.action == "migrate":
             migrate(engine)
+        elif args.action == "catalog-import":
+            try:
+                batch = tuple(CollectionService._selected(snapshot, args.select))
+                if not batch:
+                    raise ValueError("Select at least one record")
+                store.save(batch, policy=StoragePolicy.SAVE, guest_visible=True)
+                print(json.dumps({"submitted": len(batch), "guest_visible_requested": True,
+                                  "existing_records_unchanged": True}))
+            except ValueError:
+                raise SystemExit("Invalid catalog import") from None
         elif args.action == "seed-demo":
             store.save((Record("fixture", "DEMO-001", "Synthetic museum catalog example"),),
                        policy=StoragePolicy.SAVE, guest_visible=True)
