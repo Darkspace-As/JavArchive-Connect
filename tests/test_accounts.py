@@ -2,7 +2,8 @@ import pytest
 import sqlalchemy as sa
 
 from javconnect.accounts import AccountService, GrantUnavailable, key_file
-from javconnect.sdk import AccountGrant, Record, StoragePolicy, SearchQuery
+from javconnect.collections import CollectionService
+from javconnect.sdk import AccountGrant, Record, StoragePolicy, SearchQuery, CollectionSnapshot
 from javconnect.storage import credentials, migrate
 from javconnect.search import SearchService
 from test_storage import store
@@ -11,6 +12,14 @@ from test_storage import store
 def test_accounts_isolation_expiration_and_disconnect(store):
     now = [100]
     svc = AccountService(store.engine, b"k"*32, clock=lambda: now[0])
+    private = CollectionService(store.engine, "owner-a")
+    cid = private.import_snapshot(CollectionSnapshot(
+        "Private examples", (Record("fixture", "P-1", "Private record"),)),
+        policy=StoragePolicy.SAVE)["collection_id"]
+    uid = private.items(cid)[0]["id"]
+    private.favorite(uid)
+    private.set_status(uid, "completed")
+    private.set_note(uid, "Private note")
     a = svc.connect("owner-a", AccountGrant("fixture", "same", 200, b"synthetic-token-a"))
     b = svc.connect("owner-b", AccountGrant("fixture", "same", 200, b"synthetic-token-b"))
     assert a != b
@@ -28,6 +37,11 @@ def test_accounts_isolation_expiration_and_disconnect(store):
         svc.grant("owner-a", a)
     assert svc.disconnect("owner-a", a)
     assert svc.list("owner-a")[0]["status"] == "disconnected"
+    assert private.library()[0]["favorite"] is True
+    assert private.library()[0]["status"] == "completed"
+    assert private.note(uid) == "Private note"
+    assert private.lists()[0]["name"] == "Private examples"
+    assert private.items(cid)[0]["id"] == uid
 
 
 def test_ciphertext_and_guest_independence(store):

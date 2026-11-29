@@ -116,7 +116,34 @@ final class FirstLaunchTests: XCTestCase {
         app.buttons["settings.accounts"].tap()
         XCTAssertTrue(app.navigationBars["授权连接"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["home.javdb.manage"].waitForExistence(timeout: 5))
+        app.swipeUp()
+        XCTAssertTrue(app.staticTexts["settings.accounts.boundary.visitor"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["settings.accounts.boundary.authorization"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["settings.accounts.boundary.private"].waitForExistence(timeout: 5))
         // No remote requests or credentials are exercised by this test.
+    }
+
+    func testGuestCanOpenPrivateManagementAndLocalExportWithoutCredentials() throws {
+        let app = XCUIApplication()
+        app.launch()
+
+        app.tabBars.buttons["本地"].tap()
+        let personal = app.buttons["local.personal"]
+        XCTAssertTrue(personal.waitForExistence(timeout: 10))
+        personal.tap()
+        XCTAssertTrue(app.navigationBars["个人资料"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["我的收藏"].exists)
+        XCTAssertTrue(app.staticTexts["个人清单"].exists)
+
+        app.navigationBars.buttons.firstMatch.tap()
+        let knowledge = app.buttons["local.knowledge"]
+        XCTAssertTrue(knowledge.waitForExistence(timeout: 10))
+        knowledge.tap()
+        XCTAssertTrue(app.navigationBars["知识库"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["导出到文件"].exists)
+        XCTAssertFalse(app.buttons["导出到文件"].isEnabled)
+        XCTAssertTrue(app.secureTextFields["官方连接 API 令牌"].exists)
+        // The local export screen is reachable without signing in; no token is entered and no request is sent.
     }
 
     func testIconPickerAndPrivacySettings() throws {

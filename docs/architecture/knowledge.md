@@ -21,7 +21,7 @@ javconnect knowledge-export --target notion --export-id RECORD_ID --output ./imp
 - Notion：生成 UTF-8 BOM CSV 导入文件，文件名依据内容摘要，同一内容重复导出不会创建重复本地文件。CSV 由操作者自行在 Notion 中导入；不保证 Notion 重复导入时自动合并记录。
 - 已有符号链接、特殊文件和不同内容视为冲突。在缺少 O_NOFOLLOW 的环境，已有文件保守地视为冲突。
 - 写入仅创建新文件，不覆盖。批量逐文件原子发布，不是全批次事务；冲突和失败时可有其他文件已成功创建。CLI 非零退出状态表示有冲突/失败，读取输出报告后决定是否重试。
-- 不输出凭证和私人笔记。用户选择的目录必须可信，不应由不可信进程同时修改。如果目标目录已被其他软件同步，文件可能被该软件上传，需自行确认权限和隐私设置。
+- 文件交付不输出凭证、私人笔记或清单成员关系；`detailed` 模板可包含收藏标记与状态，`compact`/`reference` 按各自字段表输出。它只交付所选资料的目录元数据，不是私人备份。完整私人备份会另行保留收藏、笔记、状态和清单，但不会包含 Provider 凭据；见[维护与备份说明](maintenance.md)。用户选择的目录必须可信，不应由不可信进程同时修改。如果目标目录已被其他软件同步，文件可能被该软件上传，需自行确认权限和隐私设置。
 
 ## 验收边界
 
@@ -40,7 +40,7 @@ javconnect knowledge-export --profile profile.json --all-records --output ./impo
 javconnect knowledge-export --profile profile.json --all-records --output ./imports --write
 ```
 
-配置为严格 JSON（schema_version=1、target、template、conflict_copy），最多 4096 字节；拒绝未知/重复字段、无效版本、符号链接和无效类型；创建新文件不覆盖。配置不保存路径、资料 ID、凭证或写入权限。使用配置时不得混用 --target/--template/--conflict-copy，每次仍必须指定资料与目标目录并明确 --write。新增 reference 模板（title/source/external_id/status）不含内部 ID 和收藏标志；compact 最少字段，detailed 保留原有字段。桌面新增 reference 模板选择，配置文件本身由 CLI 管理。v0.7.1 CI 四项通过，v0.7.2 CI 待确认。
+配置为严格 JSON（schema_version=1、target、template、conflict_copy），最多 4096 字节；拒绝未知/重复字段、无效版本、符号链接和无效类型；创建新文件不覆盖。配置不保存路径、资料 ID、凭证或写入权限。使用配置时不得混用 --target/--template/--conflict-copy，每次仍必须指定资料与目标目录并明确 --write。新增 reference 模板（title/source/external_id/status）不含内部 ID 和收藏标志；`detailed` 可带内部 ID、收藏和状态，但任何普通模板都不含私人笔记或清单成员关系。桌面新增 reference 模板选择，配置文件本身由 CLI 管理。v0.7.1 CI 四项通过，v0.7.2 CI 待确认。
 
 ## v0.7.3 集成策略调整
 

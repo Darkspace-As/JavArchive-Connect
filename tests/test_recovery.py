@@ -1,15 +1,18 @@
 import json
+import os
 import sqlite3
 import subprocess
 import sys
+from uuid import uuid4
 from contextlib import closing
 
 import pytest
 import sqlalchemy as sa
 
 from javconnect.maintenance import backup_sqlite, verify_backup, restore_backup
-from javconnect.storage import Store, migrate
-from javconnect.sdk import Record, StoragePolicy
+from javconnect.collections import CollectionService
+from javconnect.storage import Store, migrate, accounts, credentials
+from javconnect.sdk import CollectionSnapshot, Record, StoragePolicy
 
 
 def test_backup_round_trip(tmp_path):
@@ -37,6 +40,68 @@ def test_backup_round_trip(tmp_path):
             restore_backup(backup, original)
         with pytest.raises(FileExistsError):
             restore_backup(backup, restored)
+    finally:
+        engine.dispose()
+
+
+def test_backup_excludes_provider_credential_rows_and_restore_requires_reauthorization(tmp_path):
+    original = tmp_path / "original.sqlite"
+    backup = tmp_path / "backup.sqlite"
+    restored = tmp_path / "restored.sqlite"
+    engine = sa.create_engine(f"sqlite:///{original}")
+    store = Store(engine)
+    account_id = str(uuid4())
+    # Opaque random fixture bytes only; this test does not use a provider token.
+    nonce = os.urandom(12)
+    ciphertext = os.urandom(64)
+    try:
+        migrate(engine)
+        private = CollectionService(engine, "local")
+        collection_id = private.import_snapshot(
+            CollectionSnapshot("Private list", (Record("fixture", "A", "Private catalog example"),)),
+            policy=StoragePolicy.SAVE)["collection_id"]
+        uid = private.items(collection_id)[0]["id"]
+        private.favorite(uid)
+        private.set_status(uid, "completed")
+        private.set_note(uid, "Private note")
+        with engine.begin() as conn:
+            conn.execute(accounts.insert().values(
+                id=account_id, owner="local", provider="fixture", subject="synthetic-subject"))
+            conn.execute(credentials.insert().values(
+                account_id=account_id, nonce=nonce, ciphertext=ciphertext, expires_at=2_000_000_000))
+
+        backup_sqlite(engine, backup)
+        assert verify_backup(backup)["valid"]
+        backup_bytes = backup.read_bytes()
+        assert ciphertext not in backup_bytes
+        assert nonce not in backup_bytes
+        with closing(sqlite3.connect(backup)) as db:
+            assert db.execute("SELECT count(*) FROM account_credentials").fetchone() == (0,)
+            assert db.execute("SELECT count(*) FROM external_accounts").fetchone() == (1,)
+            assert db.execute("SELECT title FROM records").fetchone() == ("Private catalog example",)
+        with engine.connect() as conn:
+            assert conn.scalar(sa.select(sa.func.count()).select_from(credentials)) == 1
+
+        restore_backup(backup, restored)
+        assert verify_backup(restored)["valid"]
+        with closing(sqlite3.connect(restored)) as db:
+            assert db.execute("SELECT count(*) FROM account_credentials").fetchone() == (0,)
+        assert ciphertext not in restored.read_bytes()
+        restored_engine = sa.create_engine(f"sqlite:///{restored}")
+        try:
+            from javconnect.accounts import AccountService, GrantUnavailable
+            restored_private = CollectionService(restored_engine, "local")
+            assert restored_private.library()[0]["favorite"] is True
+            assert restored_private.library()[0]["status"] == "completed"
+            assert restored_private.note(uid) == "Private note"
+            assert restored_private.lists()[0]["name"] == "Private list"
+            assert restored_private.items(collection_id)[0]["id"] == uid
+            service = AccountService(restored_engine, os.urandom(32), clock=lambda: 100)
+            assert service.list("local")[0]["status"] == "disconnected"
+            with pytest.raises(GrantUnavailable):
+                service.grant("local", account_id)
+        finally:
+            restored_engine.dispose()
     finally:
         engine.dispose()
 
