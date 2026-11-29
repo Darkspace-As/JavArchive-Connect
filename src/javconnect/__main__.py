@@ -3,6 +3,7 @@ import argparse
 import json
 import os
 import secrets
+import sqlite3
 import time
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -20,6 +21,7 @@ from javconnect.sync import SyncService
 from javconnect.web import ASSETS
 from javconnect.exporting import FORMATS, TEMPLATES, select_records, render, write_new
 from javconnect.storage import Store, migrate
+from javconnect.maintenance import doctor, backup_sqlite
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -88,7 +90,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["serve", "migrate", "seed-demo", "account-key-init", "account-demo", "accounts", "account-disconnect", "collection-import", "collection-create", "collections", "collection-items", "collection-remove", "library", "favorite", "record-status", "follow", "follows", "sync-preview", "sync-stage", "sync-history", "sync-resolve", "title-edit", "title-unlock", "export", "note", "note-set", "catalog-import", "collection-add", "collection-rename"], nargs="?", default="serve")
+    parser.add_argument("action", choices=["serve", "migrate", "seed-demo", "account-key-init", "account-demo", "accounts", "account-disconnect", "collection-import", "collection-create", "collections", "collection-items", "collection-remove", "library", "favorite", "record-status", "follow", "follows", "sync-preview", "sync-stage", "sync-history", "sync-resolve", "title-edit", "title-unlock", "export", "note", "note-set", "catalog-import", "collection-add", "collection-rename", "doctor", "backup"], nargs="?", default="serve")
     parser.add_argument("--demo-provider", action="store_true", help="Enable synthetic demo only")
     parser.add_argument("--account-id", help="Local account ID to disconnect")
     parser.add_argument("--demo-subject", default="example", help="Synthetic account name only")
@@ -120,6 +122,8 @@ def main():
     parser.add_argument("--limit", type=int, default=100)
     parser.add_argument("--offset", type=int, default=0)
     args = parser.parse_args()
+    if args.action == "backup" and (not args.write or args.output is None):
+        parser.error("backup requires --output and --write")
     if args.action in {"collection-add", "collection-rename"}:
         if not args.save or not args.collection_id or (args.action == "collection-add" and not args.record_id) or (args.action == "collection-rename" and not args.name):
             parser.error("Explicit --save, --collection-id and record ID or name required")
@@ -186,11 +190,12 @@ def main():
         if args.action == "account-key-init":
             print("Private vault key initialized")
             return
-    existing_actions = {"serve", "accounts", "collections", "collection-items", "library", "follows", "sync-preview", "sync-history", "export", "note", "note-set", "collection-add", "collection-rename"}
+    # Only explicit migration may initialize a missing database.
+    existing_actions = args.action != "migrate"
     url = os.getenv("JAVCONNECT_DATABASE_URL")
     if not url:
         root = Path.home() / ".javconnect"
-        if args.action in existing_actions and not (root / "catalog.sqlite").is_file():
+        if existing_actions and not (root / "catalog.sqlite").is_file():
             raise SystemExit("Existing catalog required")
         root.mkdir(mode=0o700, exist_ok=True)
         if root.is_symlink() or not root.is_dir() or root.stat().st_mode & 0o077:
@@ -204,13 +209,28 @@ def main():
         if not path.is_file() or path.stat().st_mode & 0o077:
             raise SystemExit("Use a private database file")
         url = sa.URL.create("sqlite", database=str(path))
-    if args.action in existing_actions:
+    if existing_actions:
         parsed = sa.make_url(url)
         if parsed.get_backend_name() == "sqlite" and (not parsed.database or not Path(parsed.database).is_file()):
             raise SystemExit("Existing catalog required")
-    engine = sa.create_engine(url)
-    store = Store(engine)
     try:
+        engine = sa.create_engine(url, hide_parameters=True)
+        store = Store(engine)
+    except (ValueError, ImportError, sa.exc.SQLAlchemyError):
+        raise SystemExit("Invalid database configuration") from None
+    try:
+        if args.action == "doctor":
+            report = doctor(engine)
+            print(json.dumps(report, ensure_ascii=False))
+            if not report["ready"]:
+                raise SystemExit(1)
+            return
+        if args.action != "migrate" and not doctor(engine)["ready"]:
+            raise SystemExit("Catalog schema not ready; back up and run migrate")
+        if args.action == "backup":
+            backup_sqlite(engine, args.output)
+            print(json.dumps({"written": True, "backend": "sqlite"}))
+            return
         if args.action == "migrate":
             migrate(engine)
         elif args.action == "catalog-import":
@@ -319,6 +339,8 @@ def main():
                 server.demo_cache = DemoCache() if args.demo_cache else None
                 print("Development catalog: http://127.0.0.1:8765/", flush=True)
                 server.serve_forever()
+    except (sa.exc.SQLAlchemyError, OSError, sqlite3.Error, ValueError):
+        raise SystemExit("Database operation failed; check configuration, schema or destination") from None
     finally:
         engine.dispose()
 
