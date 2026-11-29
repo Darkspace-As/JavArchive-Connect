@@ -42,4 +42,48 @@ final class LocalCatalogTests: XCTestCase {
             XCTAssertEqual($0 as? CatalogError, .unsupportedSchema)
         }
     }
+
+    func testLiteralSearchAndPagination() throws {
+        let store = try LocalCatalog(file: temporary())
+        let rows = try [
+            LocalRecord(source: "fixture", externalID: "A", title: "Museum 01"),
+            LocalRecord(source: "fixture", externalID: "B", title: "Museum 02"),
+            LocalRecord(source: "fixture", externalID: "C", title: "图书馆 100%"),
+            LocalRecord(source: "fixture", externalID: "D_1", title: "Library")
+        ]
+        XCTAssertEqual(try store.addBatch(rows), 4)
+        XCTAssertEqual(try store.records(query: "museum", limit: 1), [rows[0]])
+        XCTAssertEqual(try store.records(query: "Museum", limit: 1, offset: 1), [rows[1]])
+        XCTAssertEqual(try store.records(query: "%"), [rows[2]])
+        XCTAssertEqual(try store.records(query: "_"), [rows[3]])
+        XCTAssertEqual(try store.records(query: "图书馆"), [rows[2]])
+        XCTAssertEqual(try store.records(query: "' OR 1=1 --"), [])
+        XCTAssertThrowsError(try store.records(offset: -1))
+        XCTAssertThrowsError(try store.records(query: String(repeating: "x", count: 201)))
+        XCTAssertThrowsError(try store.addBatch([rows[0], rows[0]]))
+        XCTAssertEqual(try store.count(), 4)
+        XCTAssertEqual(try store.addBatch([rows[0]]), 0)
+    }
+
+    func testCompactImportPreviewAndExplicitSave() throws {
+        let store = try LocalCatalog(file: temporary())
+        let bytes = Data(#"{"schema_version":1,"records":[{"source":"fixture","external_id":"A","title":"博物馆"}]}"#.utf8)
+        let preview = try CompactImport.parse(bytes)
+        XCTAssertEqual(try store.count(), 0)
+        XCTAssertEqual(preview.first?.title, "博物馆")
+        XCTAssertEqual(try store.addBatch(preview), 1)
+        XCTAssertEqual(try store.addBatch(preview), 0)
+        XCTAssertEqual(try store.records(), preview)
+        for raw in [
+            #"{"schema_version":true,"records":[]}"#,
+            #"{"schema_version":2,"records":[{"source":"fixture","external_id":"A","title":"Museum"}]}"#,
+            #"{"schema_version":1,"records":[]}"#,
+            #"{"schema_version":1,"records":[{"source":"fixture","external_id":"A","title":"Museum","note":"private"}]}"#,
+            #"{"schema_version":1,"records":[{"source":"fixture","external_id":"A","title":"Museum"},{"source":"fixture","external_id":"A","title":"Other"}]}"#
+        ] {
+            XCTAssertThrowsError(try CompactImport.parse(Data(raw.utf8)))
+        }
+        XCTAssertThrowsError(try CompactImport.parse(Data(repeating: 0, count: CompactImport.maxBytes + 1)))
+        XCTAssertEqual(try store.count(), 1)
+    }
 }
