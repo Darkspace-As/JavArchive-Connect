@@ -90,9 +90,10 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["serve", "migrate", "seed-demo", "account-key-init", "account-demo", "accounts", "account-disconnect", "collection-import", "collection-create", "collections", "collection-items", "collection-remove", "library", "favorite", "record-status", "follow", "follows", "sync-preview", "sync-stage", "sync-history", "sync-resolve", "title-edit", "title-unlock", "export", "note", "note-set", "catalog-import", "collection-add", "collection-rename", "doctor", "backup", "backup-verify", "backup-restore", "desktop", "sync-run", "knowledge-export", "knowledge-profile", "notion-login", "notion-sync", "notion-refresh", "notion-pages", "notion-check"], nargs="?", default="serve")
+    parser.add_argument("action", choices=["serve", "migrate", "seed-demo", "account-key-init", "account-demo", "accounts", "account-disconnect", "collection-import", "collection-create", "collections", "collection-items", "collection-remove", "library", "favorite", "record-status", "follow", "follows", "sync-preview", "sync-stage", "sync-history", "sync-resolve", "title-edit", "title-unlock", "export", "note", "note-set", "catalog-import", "collection-add", "collection-rename", "doctor", "backup", "backup-verify", "backup-restore", "desktop", "sync-run", "knowledge-export", "knowledge-profile", "notion-login", "notion-sync", "notion-refresh", "notion-pages", "notion-check", "notion-history", "notion-delivery", "notion-reconcile"], nargs="?", default="serve")
     parser.add_argument("--demo-provider", action="store_true", help="Enable synthetic demo only")
     parser.add_argument("--account-id", help="Local account ID for authorized account operations")
+    parser.add_argument("--delivery-id", help="Local Notion delivery receipt ID")
     parser.add_argument("--cursor", help="Explicit Notion search pagination cursor")
     parser.add_argument("--parent-page", help="Explicit authorized Notion parent page UUID")
     parser.add_argument("--demo-subject", default="example", help="Synthetic account name only")
@@ -129,6 +130,12 @@ def main():
     parser.add_argument("--conflict-copy", action="store_true", help="Create a separate Markdown revision when an existing note differs")
     parser.add_argument("--render-preview", action="store_true", help="Render export in memory before writing")
     args = parser.parse_args()
+    if args.action in {"notion-delivery", "notion-reconcile"} and not args.delivery_id:
+        parser.error("--delivery-id required")
+    if args.action == "notion-reconcile" and not args.save:
+        parser.error("Explicit --save required to store lookup result")
+    if args.action in {"notion-history", "notion-delivery", "notion-reconcile"} and args.write:
+        parser.error("No remote writes are allowed for receipt operations")
     if args.action in {"notion-refresh", "notion-pages", "notion-check"} and not args.account_id:
         parser.error("Notion account ID required")
     if args.action == "notion-refresh" and not args.save:
@@ -247,7 +254,7 @@ def main():
             raise SystemExit("Invalid collection file or selection") from None
     account_actions = {"account-key-init", "account-demo", "accounts", "account-disconnect"}
     key = None
-    if args.action in account_actions or args.action in {"notion-login", "notion-refresh", "notion-pages", "notion-check"} or (args.action == "notion-sync" and args.write):
+    if args.action in account_actions or args.action in {"notion-login", "notion-refresh", "notion-pages", "notion-check", "notion-reconcile"} or (args.action == "notion-sync" and args.write):
         location = os.getenv("JAVCONNECT_VAULT_KEY_FILE")
         if not location:
             parser.error("Set JAVCONNECT_VAULT_KEY_FILE to an absolute private key path")
@@ -347,15 +354,31 @@ def main():
                 print(json.dumps(result, ensure_ascii=False))
             except (ValueError, OSError, KeyError, TypeError, GrantUnavailable):
                 raise SystemExit("Notion operation failed; check authorization or reauthorize") from None
+        elif args.action in {"notion-history", "notion-delivery", "notion-reconcile"}:
+            from javconnect.notion_ledger import DeliveryLedger
+            from javconnect.accounts import GrantUnavailable
+            ledger = DeliveryLedger(engine, "local-operator")
+            try:
+                if args.action == "notion-history":
+                    result = ledger.history(account_id=args.account_id, limit=args.limit, offset=args.offset)
+                elif args.action == "notion-delivery":
+                    result = ledger.detail(args.delivery_id)
+                else:
+                    result = ledger.reconcile(AccountService(engine, key), args.delivery_id)
+                print(json.dumps(result, ensure_ascii=False))
+            except (ValueError, OSError, KeyError, TypeError, GrantUnavailable):
+                raise SystemExit("Delivery lookup failed; inspect local history") from None
         elif args.action in {"notion-sync", "notion-check"}:
-            from javconnect.notion_sync import plan, sync_pages, find_delivery
+            from javconnect.notion_sync import plan, find_delivery
+            from javconnect.notion_ledger import DeliveryLedger
             from javconnect.accounts import GrantUnavailable
             try:
                 rows = select_records(engine, "local-operator", ids=args.export_id, all_records=args.all_records)
                 payload = plan(rows, args.parent_page, args.template)
                 if args.action == "notion-check" or args.write:
                     grant = AccountService(engine, key).grant("local-operator", args.account_id)
-                    result = find_delivery(grant, payload) if args.action == "notion-check" else sync_pages(grant, payload)
+                    result = find_delivery(grant, payload) if args.action == "notion-check" else DeliveryLedger(engine, "local-operator").send(
+                        AccountService(engine, key), args.account_id, [row["id"] for row in rows], args.parent_page, args.template)
                 else:
                     result = {"status": "preview", "network_used": False}
                 print(json.dumps({**result, "count": len(rows), "parent_page": payload["parent"]["page_id"]}))
