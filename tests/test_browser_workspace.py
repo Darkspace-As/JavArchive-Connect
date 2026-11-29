@@ -6,6 +6,7 @@ import pytest
 from javconnect.sdk import Record, StoragePolicy
 from test_storage import store
 from test_web_workspace import server_for
+from javconnect.__main__ import Handler
 
 
 @pytest.mark.skipif(os.getenv("JAVCONNECT_BROWSER_TEST") != "1", reason="Browser test job only")
@@ -16,7 +17,14 @@ def test_public_workspace_browser(store, engine):
     store.save(tuple(Record("fixture", f"M-{i:02}", f"Museum {i:02}") for i in range(26)),
                policy=StoragePolicy.SAVE, guest_visible=True)
     store.save((Record("fixture", "PRIVATE", "Museum Private"),), policy=StoragePolicy.SAVE)
-    with server_for(store) as base, sync_playwright() as playwright:
+    class FaultHandler(Handler):
+        fail_search = False
+        def do_GET(self):
+            if self.fail_search and self.path.startswith('/search?'):
+                return self.respond(503, {'error': 'fixture unavailable'})
+            super().do_GET()
+
+    with server_for(store, FaultHandler) as base, sync_playwright() as playwright:
         browser = getattr(playwright, engine).launch()
         try:
             page = browser.new_page(viewport={"width": 390, "height": 844}, color_scheme="dark")
@@ -49,10 +57,10 @@ def test_public_workspace_browser(store, engine):
             expect(page.locator("#recent button")).to_have_count(0)
             page.locator("#clear-query").click()
             expect(page.locator("#results .result")).to_have_count(12)
-            page.route("**/search?*", lambda route: route.fulfill(status=503, body="unavailable"))
+            FaultHandler.fail_search = True
             page.locator("#search button.primary").click()
             expect(page.locator("#retry")).to_be_visible()
-            page.unroute("**/search?*")
+            FaultHandler.fail_search = False
             page.locator("#retry").click()
             expect(page.locator("#results .result")).to_have_count(12)
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
@@ -63,5 +71,9 @@ def test_public_workspace_browser(store, engine):
             page.reload()
             expect(page.locator("#recent button")).to_have_count(0)
             assert not errors
+            # Inspect the real guest service worker cache, not intercepted requests.
+            page.evaluate("navigator.serviceWorker.ready")
+            keys = page.evaluate("async () => { const names = await caches.keys(); return (await Promise.all(names.filter(n => n.startsWith('javconnect-guest-shell-')).map(async n => (await (await caches.open(n)).keys()).map(r => new URL(r.url).pathname)))).flat(); }")
+            assert keys == ["/offline.html"]
         finally:
             browser.close()
