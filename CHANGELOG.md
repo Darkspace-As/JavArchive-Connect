@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.20.0 — Consolidated local product experience candidate
+
+- v0.15.0 CI #483 and device workflow #15 passed; PR #19 merged. Add schema v3 categories/summary, explicit ordinary reference insertion and editing, local grid/list and filters, home local references and offline example search, private backup/empty-library restore, connection status and export search. Add XCTest coverage and real simulator UI smoke workflow. Existing read-only host protocol stays separate. Actual device, full OAuth and host-specific integration remain unverified; no stable v1.0.0 release.
+
 ## 0.15.0 — Selectable icons and native appearance candidate
 
 - Nine user-supplied icon crops; primary icon and eight alternate icons; native settings picker, adaptive rose accent and build checks. v0.14.0 CI passed after browser retry and device build passed; combined revision needs fresh verification. Real device switching not yet tested.
