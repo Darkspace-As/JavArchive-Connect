@@ -74,3 +74,5 @@ v0.10.1 CI 46244301718: native, two SQLite jobs and wheel passed; PostgreSQL and
 Combined v0.10.3–v0.10.4 candidate adds native compact file export, system sharing, authorized Notion manual connection token, page creation, Keychain and local file protection. Full OAuth login requires a separate secure exchange service; actual API, iOS protection, signed IPA and physical device verification pending. Previous CI #428 failures remain unresolved; main not advanced. Next: build packaging and verification.
 
 v0.10.5 CI 46247575973 and device workflow 46247576038 succeeded; PR #16 merged. Combined v0.11–0.13 candidate adds native PDF, list management, receipt visibility, appearance and compact JSON exchange, plus release checklist. Real device, OAuth, actual host and full private-state migration remain gates; do not tag v1.0.0 before acceptance.
+
+v0.13.0 CI 46248292722 (six jobs) and device run 46248292707 passed, PR #17 merged. First v0.13.0 Preview publication is gated on successful main CI and fresh package verification; the release itself must be checked. Stable v1.0.0 still gated on real devices, authorization and integration.
