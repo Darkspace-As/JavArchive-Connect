@@ -6,7 +6,7 @@
 
 连接授权资料来源、私人资料库与个人知识管理工具。
 
-![Version](https://img.shields.io/badge/version-0.10.2-blue)
+![Version](https://img.shields.io/badge/version-0.10.4-blue)
 ![Python](https://img.shields.io/badge/Python-3.12+-3776AB)
 ![Status](https://img.shields.io/badge/status-development-lightgrey)
 
@@ -162,3 +162,7 @@ docs/                # 架构、路线图、开发日志
 ## 原生个人资料（v0.10.2）
 
 新增本机单用户的收藏、状态、私人笔记、个人清单和成员管理。原生 SQLite schema v1 事务升级至 v2，保留已有资料，升级前建议备份。原生外部账号及 Keychain 尚未实现。v0.10.1 CI 四项通过，PostgreSQL 和浏览器失败且重试仍失败，日志不可取；本候选版本继续使用 PR #15，待全部验收后合并。
+
+## 原生知识库与系统能力（v0.10.3–0.10.4）
+
+新增原生 Markdown/JSON/CSV 文件导出、系统 FileExporter 和 ShareLink；Notion 支持用户自行创建并授权官方连接后，通过 Keychain 保存其 API 令牌，搜索授权页面并显式新增资料页面。不是完整账号 OAuth 登录；未内置客户端密钥。新增应用目录及数据库完全文件保护、受保护的本地批次占位回执；相同批次不自动重发。真实远端、Keychain 和 iOS 实机待验收。详见 [原生知识库](docs/architecture/native-knowledge.md)。
