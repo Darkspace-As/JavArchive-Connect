@@ -57,6 +57,8 @@ struct OnlineHomeView: View {
     @StateObject private var catalog = OnlineCatalogModel()
     @State private var query = ""
     @State private var offline = false
+    @State private var history: [OnlineFilm] = []
+    @State private var showHistory = false
     private let columns = [GridItem(.adaptive(minimum:100),spacing:12)]
 
     var body: some View {
@@ -66,18 +68,29 @@ struct OnlineHomeView: View {
                     HStack {
                         TextField("搜索公开电影档案",text:$query)
                             .accessibilityIdentifier("online.search")
-                            .submitLabel(.search).onSubmit { catalog.load(query:query) }
+                            .submitLabel(.search).onSubmit { showHistory = false; catalog.load(query:query) }
                             .padding(10).background(.thinMaterial,in:RoundedRectangle(cornerRadius:10))
-                        Button("搜索") { catalog.load(query:query) }.buttonStyle(.borderedProminent).disabled(catalog.busy)
+                        Button("搜索") { showHistory = false; catalog.load(query:query) }.buttonStyle(.borderedProminent).disabled(catalog.busy)
+                    }
+                    Picker("浏览方式",selection:$showHistory) {
+                        Text("在线浏览").tag(false)
+                        Text("足迹").tag(true)
+                    }.pickerStyle(.segmented)
+                    if showHistory {
+                        HStack {
+                            Text("本次会话的浏览足迹").font(.caption).foregroundStyle(.secondary)
+                            Spacer()
+                            Button("清除") { history = [] }
+                        }
                     }
                     HStack(spacing:10) {
-                        shortcut("全部","square.grid.2x2") { query = ""; catalog.load(query:"") }
+                        shortcut("全部","square.grid.2x2") { showHistory = false; query = ""; catalog.load(query:"") }
                         shortcut("个人","heart") { selection = 2 }
                         shortcut("本地","folder") { selection = 1 }
                         shortcut("设置","gearshape") { selection = 4 }
                     }
                     VStack(alignment:.leading,spacing:4) {
-                        Text(catalog.applied.isEmpty ? "精选电影档案" : "搜索结果").font(.title2.bold())
+                        Text(showHistory ? "最近查看" : catalog.applied.isEmpty ? "精选电影档案" : "搜索结果").font(.title2.bold())
                         Text("美国国会图书馆 · 国家电影登记册精选 · 免账号")
                             .font(.caption).foregroundStyle(.secondary)
                         Text("历史电影资料，不是商业影片最新发布或热度排行。")
@@ -94,13 +107,18 @@ struct OnlineHomeView: View {
                         }.padding().frame(maxWidth:.infinity,alignment:.leading)
                             .background(.thinMaterial,in:RoundedRectangle(cornerRadius:12))
                     }
-                    if !catalog.busy && catalog.error == nil && catalog.films.isEmpty && catalog.attempted {
+                    if !showHistory && !catalog.busy && catalog.error == nil && catalog.films.isEmpty && catalog.attempted {
                         ContentUnavailableView("没有匹配档案",systemImage:"film",description:Text("换一个电影名称或英文关键词。"))
                     }
                     LazyVGrid(columns:columns,spacing:16) {
-                        ForEach(catalog.films) { film in
+                        ForEach(showHistory ? history : catalog.films) { film in
                             NavigationLink {
                                 OnlineFilmDetail(film:film,workspace:workspace)
+                                    .onAppear {
+                                        history.removeAll { $0.id == film.id }
+                                        history.insert(film,at:0)
+                                        history = Array(history.prefix(30))
+                                    }
                             } label: {
                                 VStack(alignment:.leading,spacing:6) {
                                     RegistryCover(film:film)
@@ -111,7 +129,8 @@ struct OnlineHomeView: View {
                             }.buttonStyle(.plain)
                         }
                     }
-                    if !catalog.films.isEmpty {
+                    if showHistory && history.isEmpty { Text("本次会话暂无浏览足迹").foregroundStyle(.secondary) }
+                    if !showHistory && !catalog.films.isEmpty {
                         HStack {
                             Button("上一页") { catalog.load(query:catalog.applied,page:catalog.page-1) }.disabled(catalog.busy || catalog.page == 1)
                             Spacer()
@@ -193,6 +212,7 @@ struct OnlineFilmDetail: View {
     @ObservedObject var workspace: WorkspaceModel
     @State private var savedMessage = ""
     @State private var confirm = false
+    @State private var favoriteOnSave = false
     var body: some View {
         ScrollView {
             VStack(alignment:.leading,spacing:18) {
@@ -212,7 +232,8 @@ struct OnlineFilmDetail: View {
                     Text(summary).textSelection(.enabled)
                 }
                 Link("原始档案与权利说明",destination:film.sourceURL)
-                Button("保存至私人资料库",systemImage:"heart") { confirm = true }
+                Toggle("保存时加入收藏",isOn:$favoriteOnSave)
+                Button("保存至私人资料库",systemImage:"square.and.arrow.down") { confirm = true }
                     .buttonStyle(.borderedProminent).disabled(!workspace.ready)
                 if !savedMessage.isEmpty { Text(savedMessage).font(.caption).foregroundStyle(.secondary) }
                 Text("详情使用在线检索结果中的公开元数据。未提供评分、评论或影片播放。").font(.footnote).foregroundStyle(.secondary)
@@ -223,7 +244,11 @@ struct OnlineFilmDetail: View {
                     do {
                         let record = try LocalRecord(source:"loc-film-registry",externalID:film.id,title:film.title)
                         let info = try ReferenceInfo(category:.history,summary:film.summary ?? "")
-                        savedMessage = try workspace.addReference(record,info:info) ? "已保存" : "已存在，未覆盖"
+                        let inserted = try workspace.addReference(record,info:info)
+                        if favoriteOnSave {
+                            try workspace.catalog().setFavorite(record,enabled:true)
+                        }
+                        savedMessage = favoriteOnSave ? "已保存至收藏" : (inserted ? "已保存" : "已存在，未覆盖")
                     } catch { savedMessage = "无法保存，请检查本地资料库。" }
                 }
                 Button("取消",role:.cancel) {}
