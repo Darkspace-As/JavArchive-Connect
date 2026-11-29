@@ -54,3 +54,5 @@ v0.7.4 CI 46239750081 passed all four jobs and PR #6 merged. v0.7.5 adds durable
 v0.7.5 CI 46240201453 passed four jobs and PR #7 merged. v0.8.0 candidate provides host-independent public metadata contract and read-only local subprocess. Actual host interoperability, real source authorization, UI/device acceptance remain unverified. New CI pending.
 
 v0.8.0 CI 46240604767 passed four jobs; PR #8 merged. v0.8.1 reference host client adds local protocol negotiation, result validation, pagination and detail; actual original host integration and device acceptance remain pending.
+
+v0.8.1 CI 46240920094 passed all four jobs; PR #9 merged. v0.8.2 candidate adds opt-in configuration, local managed client and status. Actual host integration, remote provider and device validation remain pending. Next: independent local Web/PWA foundation.

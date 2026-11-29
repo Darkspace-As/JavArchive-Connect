@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.8.2 — Local plugin lifecycle
+
+- v0.8.1 CI #273 passed four jobs; PR #9 merged. Add disabled-by-default local plugin preferences, explicit no-overwrite configuration creation, status and compatibility checks, managed public-only reference client and installed wheel smoke tests. No dynamic loading, actual host integration or device acceptance. New CI pending.
+
 ## 0.8.1 — Local host reference client
 
 - v0.8.0 CI #260 passed four jobs; PR #8 merged. Add trusted local subprocess client, strict protocol and public-field validation, pagination and detail identity checks, safe error categories and regression tests. No original host changes or actual external provider integration; new CI pending.

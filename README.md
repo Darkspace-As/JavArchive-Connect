@@ -6,7 +6,7 @@
 
 连接授权资料来源、私人资料库与个人知识管理工具。
 
-![Version](https://img.shields.io/badge/version-0.8.1-blue)
+![Version](https://img.shields.io/badge/version-0.8.2-blue)
 ![Python](https://img.shields.io/badge/Python-3.12+-3776AB)
 ![Status](https://img.shields.io/badge/status-development-lightgrey)
 
@@ -111,6 +111,10 @@ python -m javconnect serve
 ## 宿主查询客户端（v0.8.1）
 
 `javconnect.host_client` 提供 HostClient/LocalTransport：版本检查、公开普通资料查询、分页、详情与安全错误分类。独立子进程只读已有可信本地 SQLite；不接入真实外部资料源。原主程序尚未适配。详见 [主程序接口](docs/architecture/host-bridge.md)。
+
+## 本地插件生命周期（v0.8.2）
+
+新增 `javconnect-plugin` 配置预览、显式创建及状态检查。默认停用；启用需加载明确配置和本地可信 SQLite 路径。`ManagedPlugin` 每次查询前校验协议，不常驻、不自动重试、不访问私人资料或凭证。详见 [生命周期指南](docs/architecture/plugin-lifecycle.md)。
 
 ## 工程结构
 
