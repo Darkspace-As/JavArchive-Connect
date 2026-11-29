@@ -60,18 +60,51 @@ struct PreviewHomeView: View {
     @State private var sampleQuery = ""
     @State private var recentIDs: [String] = []
     @State private var localError = false
+    @State private var javdbStatus = "正在读取"
     @FocusState private var searchFocused: Bool
 
     private let categories = ["全部","建筑","艺术","历史","科学"]
     private let columns = [GridItem(.adaptive(minimum: 104), spacing: 12)]
 
+    private var javdbHasToken: Bool { javdbStatus == "令牌已保存" }
+    private var javdbActionTitle: String {
+        if javdbHasToken { return "JavDB 只读目录" }
+        if javdbStatus == "Keychain 暂不可用" { return "检查 JavDB 连接状态" }
+        return "连接 JavDB 账号"
+    }
+    private var javdbActionHint: String {
+        if javdbHasToken { return "令牌已保存" }
+        if javdbStatus == "Keychain 暂不可用" { return "本机凭据不可读" }
+        return "可选"
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    Text("离线资料 · 仅本机")
+                    Text("本机合成示例 · 与在线结果分离")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
+
+                    NavigationLink {
+                        if javdbHasToken {
+                            JavDBCatalogView(model: model)
+                        } else {
+                            JavDBConnectionView(onStatusChange: { loadJavDBStatus() })
+                        }
+                    } label: {
+                        HStack {
+                            Label(javdbActionTitle, systemImage: "network")
+                            Spacer()
+                            Text(javdbActionHint)
+                                .font(.caption).foregroundStyle(.secondary)
+                            Image(systemName: "chevron.right").foregroundStyle(.secondary)
+                        }
+                        .padding()
+                        .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 14))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("home.javdb")
 
                     HStack(spacing: 0) {
                         ForEach(PreviewSection.allCases) { item in
@@ -253,7 +286,7 @@ struct PreviewHomeView: View {
             }
             .navigationTitle("JavConnect")
             .navigationBarTitleDisplayMode(.inline)
-            .onAppear { model.open(); loadSaved() }
+            .onAppear { model.open(); loadSaved(); loadJavDBStatus() }
             .onChange(of: model.count) { _, _ in loadSaved() }
             .refreshable { loadSaved() }
             .toolbar {
@@ -382,6 +415,11 @@ struct PreviewHomeView: View {
             savedInfo = [:]
             localError = model.ready
         }
+    }
+
+    private func loadJavDBStatus() {
+        do { javdbStatus = try JavDBTokenVault.read() == nil ? "未配置" : "令牌已保存" }
+        catch { javdbStatus = "Keychain 暂不可用" }
     }
 }
 
