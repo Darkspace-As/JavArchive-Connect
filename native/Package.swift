@@ -6,7 +6,7 @@ let package = Package(
     platforms: [.iOS(.v17), .macOS(.v14)],
     products: [.library(name: "ArchiveCore", targets: ["ArchiveCore"])],
     targets: [
-        .systemLibrary(name: "CSQLite", pkgConfig: "sqlite3", providers: [.apt(["libsqlite3-dev"])]),
+        .systemLibrary(name: "CSQLite", providers: [.apt(["libsqlite3-dev"])]),
         .target(name: "ArchiveCore", dependencies: ["CSQLite"]),
         .testTarget(name: "ArchiveCoreTests", dependencies: ["ArchiveCore", "CSQLite"])
     ]
