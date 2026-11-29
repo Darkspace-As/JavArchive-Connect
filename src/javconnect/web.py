@@ -5,7 +5,7 @@ HTML = """<!doctype html>
 <aside class="sidebar"><div class="brand"><span class="mark" aria-hidden="true">J</span><div><strong>JavConnect</strong><small>本地资料工作台</small></div></div>
 <nav class="navigation" aria-label="主导航"><a href="#home" data-view="home">首页</a><a href="#search" data-view="search">资料搜索</a><a href="#about" data-view="about">关于与使用说明</a></nav>
 <div class="sidebar-note"><span class="dot"></span> 本机游客模式<br><small>无需账号 · 只读</small></div></aside>
-<main id="main"><header class="top"><span>独立 Web 工作台</span><span class="tag">本机开发版</span></header>
+<main id="main" tabindex="-1"><header class="top"><span>独立 Web 工作台</span><span class="tag">本机开发版</span></header>
 <section id="home" class="view"><div class="hero"><p class="eyebrow">LOCAL WORKSPACE</p><h1>让资料井然有序。</h1><p>浏览和查询已明确允许公开的普通本地资料。无需登录，不自动保存。</p><a class="primary" href="#search">开始搜索</a></div>
 <div class="tiles"><article><h2>本地资料</h2><p id="home-count" role="status">尚未查询</p><a href="#search">浏览资料</a></article><article><h2>私人管理</h2><p>收藏、清单、笔记及同步暂由独立桌面工具管理。</p><a href="#about">查看使用方式</a></article></div></section>
 <section id="search-view" class="view" hidden><h1>资料搜索</h1><p class="muted">仅查询已允许公开的本地普通资料。</p><form id="search"><label for="q">搜索资料名称或编号</label><div class="bar"><input id="q" maxlength="200" type="search" autocomplete="off" placeholder="输入关键词"><button class="primary">搜索</button></div><div class="filters"><label for="scope">来源</label><select id="scope"><option value="local">本地资料</option><option value="all">全部已启用来源</option></select></div></form>
@@ -37,6 +37,8 @@ async function openRecord(row){
 }
 async function load(){
   const serial=++sequence;
+  ++detailSeq;
+  if($('detail').open)$('detail').close();
   if(active)active.abort();
   active=new AbortController();
   $('results').replaceChildren();
@@ -80,6 +82,7 @@ $('prev').addEventListener('click',()=>{offset=Math.max(0,offset-limit);load();}
 $('next').addEventListener('click',()=>{offset+=limit;load();});
 $('close').addEventListener('click',()=>$('detail').close());
 $('detail').addEventListener('close',()=>{++detailSeq;});
+document.querySelector('.skip').addEventListener('click',e=>{e.preventDefault();$('main').focus();});
 window.addEventListener('hashchange',navigate);
 navigate();
 """
