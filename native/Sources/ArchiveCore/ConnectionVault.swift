@@ -7,7 +7,7 @@ public enum ConnectionVault {
         [kSecClass as String:kSecClassGenericPassword,
          kSecAttrService as String:"org.javconnect.local.notion",
          kSecAttrAccount as String:"authorized-connection",
-         kSecAttrSynchronizable as String:kCFBooleanFalse as Any]
+         kSecAttrSynchronizable as String:false]
     }
     public static func read() throws -> String? {
         var query = identity
