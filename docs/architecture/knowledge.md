@@ -26,3 +26,7 @@ javconnect knowledge-export --target notion --export-id RECORD_ID --output ./imp
 ## 验收边界
 
 新回归测试覆盖预览不落盘、同内容重复交付、手写文件保留、符号链接冲突、CSV 字段及缺失目录。新 CI 尚待确认；真实 Obsidian/Notion 客户端导入、Windows/iOS、Notion API、WebDAV 及远程同步未验收，不算已接入。此候选可作为后续经过授权的非露骨资料集成基础。
+
+## v0.7.1 冲突副本
+
+默认保留旧文件并报告冲突。仅 Obsidian 可显式追加 `--conflict-copy`（不加 `--write` 仍只预览），生成包含内容摘要的独立 Markdown 版本副本，不修改原笔记；相同副本跳过，副本被修改也报告冲突，不继续生成任意新副本。结果 `preserved_originals` 计数及 `preserved_original` 字段标示原文件；桌面可选择模板与冲突副本。v0.7.0 的 CI 失败源于 SQLite fixture 与输出目录共享，本轮修复并新增 CLI 测试，CI 待确认。未连接真实客户端或云端 API。
