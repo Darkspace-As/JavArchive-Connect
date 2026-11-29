@@ -6,7 +6,7 @@
 
 连接授权资料来源、私人资料库与个人知识管理工具。
 
-![Version](https://img.shields.io/badge/version-0.7.5-blue)
+![Version](https://img.shields.io/badge/version-0.8.0-blue)
 ![Python](https://img.shields.io/badge/Python-3.12+-3776AB)
 ![Status](https://img.shields.io/badge/status-development-lightgrey)
 
@@ -103,6 +103,10 @@ python -m javconnect serve
 ## Notion 同步记录
 
 升级前备份数据库，再运行 `javconnect migrate`。新建同步批次会记录本地资料 ID、账号、目标页、摘要、状态及返回页 ID；重复的同一批次不自动发送。`javconnect notion-history` 查看历史；`javconnect notion-delivery --delivery-id ID` 查看关联；`javconnect notion-reconcile --delivery-id ID --save` 只读核对远端后保存本地结果。Obsidian 继续本地文件交付。
+
+## 主程序兼容接口（v0.8.0）
+
+新增 `javconnect-host` 独立进程入口与版本化 JSON 请求协议，只读本机明确公开的普通资料。支持 manifest、catalog.search、catalog.detail，独立进程采用 SQLite 只读连接，不创建数据库。实际主程序尚未适配；详见 [主程序接口](docs/architecture/host-bridge.md)。
 
 ## 工程结构
 
