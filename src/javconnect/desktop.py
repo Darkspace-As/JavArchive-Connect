@@ -158,7 +158,7 @@ def launch(engine):
             return
         if fmt not in FORMATS:
             raise ValueError("Unknown format")
-        template = simpledialog.askstring("模板", "compact / detailed", initialvalue="detailed", parent=root)
+        template = simpledialog.askstring("模板", "compact / reference / detailed", initialvalue="detailed", parent=root)
         if template is None:
             return
         if template not in TEMPLATES:
@@ -175,20 +175,44 @@ def launch(engine):
         if dest:
             write_new(dest, data, fmt)
             messagebox.showinfo("导出完成", "已创建新文件。", parent=root)
+    def notion():
+        import os
+        from javconnect.accounts import AccountService, key_file
+        from javconnect.notion_sync import login, plan, sync_pages
+        location = os.getenv("JAVCONNECT_VAULT_KEY_FILE", "")
+        service = AccountService(ctl.engine, key_file(Path(location)))
+        accounts = [a for a in service.list(ctl.owner) if a["provider"] == "notion" and a["status"] == "stored"]
+        if not accounts or messagebox.askyesno("Notion", "重新授权 Notion 账号？选择否使用已有账号。", parent=root):
+            if not messagebox.askyesno("授权", "打开官方 Notion 登录页面并加密保存授权？", parent=root):
+                return
+            grant = login(os.environ.get("JAVCONNECT_NOTION_CLIENT_ID", ""), os.environ.get("JAVCONNECT_NOTION_CLIENT_SECRET", ""))
+            account_id = service.connect(ctl.owner, grant)
+        else:
+            account_id = simpledialog.askstring("授权账号", "请选择本机授权 ID：\n" + "\n".join(a["id"] for a in accounts), initialvalue=accounts[0]["id"], parent=root)
+            if account_id is None:
+                return
+        ids = list(tree.selection())
+        if not ids:
+            messagebox.showinfo("Notion", "授权已保存。请选择资料后再次打开 Notion。", parent=root)
+            return
+        parent = simpledialog.askstring("Notion", "输入授权目标父页面 UUID", parent=root)
+        if not parent:
+            return
+        rows = select_records(ctl.engine, ctl.owner, ids=ids)
+        payload = plan(rows, parent)
+        if messagebox.askyesno("同步确认", f"将 {len(rows)} 条资料直接写入所选 Notion 页面？不修改已有页面。", parent=root):
+            result = sync_pages(service.grant(ctl.owner, account_id), payload)
+            messagebox.showinfo("Notion", f"状态：{result['status']}\n页面 ID：{result['page_id']}", parent=root)
     def knowledge():
         from javconnect.knowledge import deliver, TARGETS
         ids = list(tree.selection())
         if not ids:
             raise ValueError("Select records")
-        target = simpledialog.askstring("知识库文件", "obsidian / notion（本地文件，不连接账号）", initialvalue="obsidian", parent=root)
-        if target is None:
-            return
-        if target not in TARGETS:
-            raise ValueError("Unknown target")
+        target = "obsidian"
         dest = filedialog.askdirectory(title="选择已存在的本地输出目录", parent=root)
         if not dest:
             return
-        template = simpledialog.askstring("模板", "compact / detailed", initialvalue="detailed", parent=root)
+        template = simpledialog.askstring("模板", "compact / reference / detailed", initialvalue="detailed", parent=root)
         if template is None:
             return
         rows = select_records(ctl.engine, ctl.owner, ids=ids)
@@ -213,7 +237,7 @@ def launch(engine):
     actions = ttk.Frame(root, padding=8)
     actions.grid(row=4, column=0, sticky="ew")
     for label, fn in (("导入", import_file), ("收藏", toggle), ("状态", set_status),
-                      ("笔记", note), ("加入清单", collection), ("同步", sync), ("导出", export), ("知识库", knowledge)):
+                      ("笔记", note), ("加入清单", collection), ("同步", sync), ("导出", export), ("Obsidian", knowledge), ("Notion", notion)):
         ttk.Button(actions, text=label, command=guard(fn)).pack(side="left", padx=2)
     guard(refresh)()
     root.mainloop()

@@ -10,6 +10,7 @@ from javconnect.collections import CollectionService
 
 FORMATS = ("md", "json", "csv", "pdf")
 TEMPLATES = {"compact": ("title", "source", "external_id"),
+             "reference": ("title", "source", "external_id", "status"),
              "detailed": ("title", "source", "external_id", "id", "favorite", "status")}
 MAX_RECORDS = 500
 
