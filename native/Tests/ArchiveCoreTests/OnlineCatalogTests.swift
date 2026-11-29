@@ -121,6 +121,27 @@ final class OnlineCatalogTests: XCTestCase {
         XCTAssertEqual(requestCount, 0)
     }
 
+    func testCategoriesRequireExplicitProviderWhenMultipleSourcesExist() async throws {
+        let counter = RequestCounter()
+        let capabilities: [CatalogCapability: CatalogCapabilityAvailability] = [
+            .categories: .availableToGuests
+        ]
+        let first = try fixtureProvider(identifier: "fixture-a", capabilities: capabilities, counter: counter)
+        let second = try fixtureProvider(identifier: "fixture-b", capabilities: capabilities, counter: counter)
+        let repository = OnlineCatalogRepository(providers: [first, second])
+
+        await assertFailure(.sourceSelectionRequired) {
+            try await repository.categories()
+        }
+        let beforeSelection = await counter.value()
+        XCTAssertEqual(beforeSelection, 0)
+
+        let result = try await repository.categories(sourceID: "fixture-b")
+        XCTAssertEqual(result.value.first?.id, "fixture-category")
+        let afterSelection = await counter.value()
+        XCTAssertEqual(afterSelection, 1)
+    }
+
     func testAuthorizedFixtureSearchUsesOnlyExplicitMemoryCache() async throws {
         let counter = RequestCounter()
         let permissions = permissionsWithCache(.permittedInMemory(maxAgeSeconds: 60))
@@ -208,6 +229,24 @@ final class OnlineCatalogTests: XCTestCase {
         XCTAssertEqual(cachedCount, 1)
     }
 
+    func testMismatchedSearchPageIsRejectedBeforeMemoryCaching() async throws {
+        let counter = RequestCounter()
+        let provider = try fixtureProvider(
+            permissions: permissionsWithCache(.permittedInMemory(maxAgeSeconds: 60)),
+            counter: counter
+        )
+        let repository = OnlineCatalogRepository(providers: [provider])
+        let request = try CatalogSearchRequest(query: "SYNTH-1", page: 2)
+
+        await assertFailure(.invalidResponse) { try await repository.search(request) }
+        await assertFailure(.invalidResponse) { try await repository.search(request) }
+
+        let requestCount = await counter.value()
+        let cachedCount = await repository.memoryCacheEntryCount()
+        XCTAssertEqual(requestCount, 2, "A mismatched page must not be returned from cache")
+        XCTAssertEqual(cachedCount, 0)
+    }
+
     func testCrossSourcePageIsRejectedAndNeverCached() async throws {
         let counter = RequestCounter()
         let provider = try fixtureProvider(
@@ -223,6 +262,31 @@ final class OnlineCatalogTests: XCTestCase {
         let cachedCount = await repository.memoryCacheEntryCount()
         XCTAssertEqual(requestCount, 1)
         XCTAssertEqual(cachedCount, 0)
+    }
+
+    func testPrivateSavePermissionDoesNotBypassUnverifiedDetailCapability() async throws {
+        let counter = RequestCounter()
+        let permissions = CatalogSourcePermissions(
+            networkRequests: .permitted,
+            metadataDisplay: .permitted,
+            privateSave: .permitted,
+            cache: .prohibited
+        )
+        let provider = try fixtureProvider(
+            capabilities: [.detail: .unverified],
+            permissions: permissions,
+            counter: counter
+        )
+        let repository = OnlineCatalogRepository(providers: [provider])
+        let identity = try CatalogItemIdentity(sourceID: "fixture", value: "SYNTH-1")
+
+        await assertFailure(.capabilityNotVerified(.detail)) {
+            try await repository.detail(for: identity)
+        }
+
+        let requestCount = await counter.value()
+        XCTAssertEqual(provider.descriptor.permissions.privateSave, .permitted)
+        XCTAssertEqual(requestCount, 0)
     }
 
     func testDetailAndReviewsRejectMismatchedResponseIdentity() async throws {
@@ -278,6 +342,62 @@ final class OnlineCatalogTests: XCTestCase {
         XCTAssertEqual(requestCount, 6)
     }
 
+    func testOnlineSearchDoesNotMutatePrivateSQLite() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("JavConnect-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        do {
+            let catalog = try LocalCatalog(file: directory.appendingPathComponent("private.sqlite"))
+            let privateRecord = try LocalRecord(source: "manual", externalID: "PRIVATE-1", title: "Private record")
+            _ = try catalog.add(privateRecord)
+            let countBeforeSearch = try catalog.count()
+            let repository = OnlineCatalogRepository()
+
+            await assertFailure(.noProvider) {
+                try await repository.search(CatalogSearchRequest(query: "NO-LIVE-SOURCE"))
+            }
+
+            XCTAssertEqual(try catalog.count(), countBeforeSearch)
+            XCTAssertEqual(try catalog.records(query: "PRIVATE-1").map(\.title), ["Private record"])
+        }
+    }
+
+    func testOnlineItemMappingDoesNotPersistUntilExplicitSaveAndDuplicatesDoNotOverwrite() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("JavConnect-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        do {
+            let catalog = try LocalCatalog(file: directory.appendingPathComponent("private.sqlite"))
+            let identity = try CatalogItemIdentity(sourceID: "fixture", value: "ITEM-1")
+            let item = try OnlineCatalogItem(
+                identity: identity,
+                title: "Fixture title",
+                code: "ITEM-1",
+                releaseDate: "2024-01-02",
+                durationSeconds: 120,
+                score: "8.7"
+            )
+            let mapped = try OnlineCatalogLocalReference(item: item)
+
+            XCTAssertEqual(try catalog.count(), 0, "Mapping is a value conversion, not a database write")
+            XCTAssertTrue(try catalog.addReference(mapped.record, info: mapped.info))
+            XCTAssertEqual(try catalog.count(), 1)
+
+            let changedDuplicate = try LocalRecord(source: "fixture", externalID: "ITEM-1", title: "Changed title")
+            let changedInfo = try ReferenceInfo(summary: "Changed summary")
+            XCTAssertFalse(try catalog.addReference(changedDuplicate, info: changedInfo))
+
+            let saved = try catalog.records(query: "ITEM-1", limit: 10)
+            XCTAssertEqual(saved.map(\.title), ["Fixture title"])
+            XCTAssertEqual(try catalog.referenceInfo(for: saved[0]).summary,
+                           "ITEM-1 · 2024-01-02 · 2 分钟 · 评分 8.7")
+        }
+    }
+
     func testRequestsAndRemoteModelsRejectUnsafeOrOversizedFields() throws {
         XCTAssertThrowsError(try CatalogSearchRequest(query: "  "))
         XCTAssertThrowsError(try CatalogSearchRequest(query: String(repeating: "x", count: 201)))
@@ -291,6 +411,29 @@ final class OnlineCatalogTests: XCTestCase {
         XCTAssertThrowsError(try OnlineCatalogItem(identity: identity, title: "Synthetic", summary: String(repeating: "x", count: 4_001)))
         XCTAssertThrowsError(try CatalogPage(items: [], page: 1, nextPage: 1))
         XCTAssertThrowsError(try CatalogReviewsPage(identity: identity, reviews: [], page: 1, nextPage: 1))
+    }
+
+    func testCatalogPageStableDeduplicatesDuplicateItemIdentities() throws {
+        let firstIdentity = try CatalogItemIdentity(sourceID: "fixture", value: "ITEM-1")
+        let otherIdentity = try CatalogItemIdentity(sourceID: "fixture", value: "ITEM-2")
+        let first = try OnlineCatalogItem(identity: firstIdentity, title: "First title")
+        let duplicate = try OnlineCatalogItem(identity: firstIdentity, title: "Changed duplicate")
+        let other = try OnlineCatalogItem(identity: otherIdentity, title: "Other title")
+
+        let page = try CatalogPage(items: [first, duplicate, other], page: 1)
+
+        XCTAssertEqual(page.items.map(\.identity), [firstIdentity, otherIdentity])
+        XCTAssertEqual(page.items.first?.title, "First title")
+    }
+
+    func testSearchRequestPreservesNormalizedQueryPageAndCategoryFilter() throws {
+        let request = try CatalogSearchRequest(query: "  ITEM-42  ", page: 3, pageSize: 12,
+                                               categoryID: "category-1")
+
+        XCTAssertEqual(request.query, "ITEM-42")
+        XCTAssertEqual(request.page, 3)
+        XCTAssertEqual(request.pageSize, 12)
+        XCTAssertEqual(request.categoryID, "category-1")
     }
 
     func testCancellationPropagatesAndDoesNotBecomeNetworkFailure() async throws {

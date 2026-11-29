@@ -54,7 +54,7 @@ Actions 附件不是 Release 文件。GitHub 移动客户端可能不显示 Arti
 | 无可用来源 | 明确说明尚无已核验且允许访客浏览的来源，不回退到本地资料 |
 | 无数据 / 请求错误 | 分别展示空结果和错误，可手动重试 |
 | 离线 | 检查设备网络状态并提示恢复连接后重试；私人资料仍由本地栏目访问 |
-| 搜索 | 当前无可核验搜索来源时明确提示暂不可用；不运行示例搜索 |
+| 搜索 | 通用搜索页通过 Repository 查询关键词/编号，支持来源选择、分类筛选、分页和详情导航；没有可核验来源时显示不可用，不运行示例搜索 |
 
 ### 本地
 
@@ -97,10 +97,10 @@ Actions 附件不是 Release 文件。GitHub 移动客户端可能不显示 Arti
 | 本机 Web | 游客只读、临时令牌保护的私人工作台、PWA 基础 | 仅本机使用 |
 | 桌面及 CLI | Python 本机工具、桌面工作台 | 核心测试通过 |
 | 扩展协议 | 版本化本地只读宿主协议、插件生命周期 | 尚未完成真实宿主集成 |
-| 在线目录（阶段三） | 访客首页连接 ArchiveCore Repository；展示加载、来源不可用、空、错误、离线状态及重试 | 当前默认无 Provider；不会真实请求 JavDB，不回退到本地或合成数据 |
+| 在线目录（阶段三—四） | 访客首页、通用搜索、分页/分类筛选与详情页绑定 ArchiveCore Repository；提供诚实状态和重试 | 当前默认无 Provider；不会请求 JavDB，不回退到本地或合成数据；私人保存需单独获准并由用户主动操作 |
 | 外部连接 | JavDB 非官方候选接口及现有可选导航 | 未获上游许可确认，未进行真实接口验收，不作为已支持的数据来源 |
 
-首页已不依赖独立合成示例；目前因没有已核验 Provider 而显示来源不可用。未实现完整跨端同步、真实宿主集成、原生浏览器 OAuth、已签名应用发布或公网服务。
+首页、搜索与详情页面均不依赖合成示例；目前因没有已核验 Provider 而显示来源不可用。搜索历史仅保存在本机；在线浏览不会读取或自动修改私人 SQLite。未实现完整跨端同步、真实宿主集成、原生浏览器 OAuth、已签名应用发布或公网服务。
 
 ## 技术架构
 
@@ -111,7 +111,7 @@ Actions 附件不是 Release 文件。GitHub 移动客户端可能不显示 Arti
 - **原生端：** SwiftUI、Swift Package、独立 SQLite、Keychain、系统文件交付。
 - **Python 端：** Python 3.12+、SQLAlchemy、Alembic、SQLite / PostgreSQL、CLI、本机 Web 与 Tkinter 桌面。
 - **数据交换：** 紧凑 JSON 在用户明确选择后导入；不是共享数据库或自动同步。
-- **在线目录（阶段三）：** 访客首页通过原生 ArchiveCore Repository 请求推荐目录；默认 provider 集合为空，页面呈现真实的加载/不可用/空/错误/离线状态，不访问本地 SQLite 作为推荐回退。
+- **在线目录（阶段三—四）：** 访客首页、通用搜索与详情页通过原生 ArchiveCore Repository 获取在线数据；默认 provider 集合为空，搜索可绑定来源、分类、页码和详情 identity，不访问本地 SQLite 作为在线回退。私人保存必须独立通过许可检查并由用户主动触发。
 - **开发与交付：** GitHub Actions、XcodeGen、iPhoneOS ARM64 构建、Swift / Python / 浏览器测试。
 
 ## 快速开始
@@ -166,7 +166,7 @@ open JavConnect.xcodeproj
 | 项目 | 处理方式 |
 | --- | --- |
 | 私人资料 | 本地存储；不进入游客接口 |
-| 浏览示例 | 不自动保存 |
+| 在线浏览与搜索 | 不读取私人 SQLite、不自动保存；搜索历史仅本机存储，可关闭或清除 |
 | 凭据 | 本机 Keychain；不纳入原生备份或普通导出 |
 | 私人备份 | 未加密 JSON；最多 500 条记录、100 个清单、10000 条成员关系、8 MiB |
 | 恢复 | 验证后由用户确认，仅恢复至空库，不覆盖现有资料 |
@@ -223,7 +223,7 @@ JavArchive-Connect/
 | 知识库 | [文件交付](docs/architecture/knowledge.md) · [Notion](docs/architecture/notion-sync.md) · [原生知识库](docs/architecture/native-knowledge.md) |
 | 扩展 | [宿主协议](docs/architecture/host-bridge.md) · [插件生命周期](docs/architecture/plugin-lifecycle.md) |
 | 开发 | [路线图](docs/development/ROADMAP.md) · [发布验收](docs/development/RELEASE_CHECKLIST.md) |
-| 更新 | [CHANGELOG](CHANGELOG.md) · [完整开发日记](docs/devlog/) · [三栏重构记录](docs/devlog/native-three-tab-redesign.md) · [在线数据重构阶段二](docs/devlog/online-data-rework-stage-02.md) · [访客首页阶段三](docs/devlog/online-data-rework-stage-03.md) |
+| 更新 | [CHANGELOG](CHANGELOG.md) · [完整开发日记](docs/devlog/) · [三栏重构记录](docs/devlog/native-three-tab-redesign.md) · [在线数据重构阶段二](docs/devlog/online-data-rework-stage-02.md) · [访客首页阶段三](docs/devlog/online-data-rework-stage-03.md) · [搜索与详情阶段四](docs/devlog/online-data-rework-stage-04.md) |
 
 ## 许可与声明
 

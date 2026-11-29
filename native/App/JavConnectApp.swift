@@ -51,6 +51,11 @@ final class WorkspaceModel: ObservableObject {
         return inserted
     }
 
+    func addOnlineReference(_ item: OnlineCatalogItem) throws -> Bool {
+        let mapped = try OnlineCatalogLocalReference(item: item)
+        return try addReference(mapped.record, info: mapped.info)
+    }
+
     func restoreBackup(_ backup: PrivateLibraryBackup) throws {
         try catalog().restorePrivateBackup(backup)
         count = try catalog().count()
@@ -74,7 +79,7 @@ struct RootView: View {
 
     var body: some View {
         TabView(selection: $selection) {
-            GuestHomeView(repository: model.onlineCatalog, selection: $selection)
+            GuestHomeView(repository: model.onlineCatalog, workspace: model, selection: $selection)
                 .tabItem { Label("首页", systemImage: "house") }.tag(0)
             LocalWorkspaceHome(model: model)
                 .tabItem { Label("本地", systemImage: "folder") }.tag(1)

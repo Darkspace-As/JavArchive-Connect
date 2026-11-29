@@ -1,8 +1,7 @@
 import SwiftUI
 import ArchiveCore
 
-/// Restores the original opt-in provider route within the redesigned home.
-/// Reading connection status is local only: no request or database mutation is made here.
+/// Reads the optional local connection state without making a request or changing the database.
 @MainActor
 struct HomeJavDBSourceLink: View {
     @ObservedObject var model: WorkspaceModel
@@ -26,7 +25,7 @@ struct HomeJavDBSourceLink: View {
         HStack(spacing: 12) {
             NavigationLink {
                 if state == .stored {
-                    JavDBCatalogView(model: model)
+                    OnlineCatalogSearchView(repository: model.onlineCatalog, workspace: model)
                 } else {
                     JavDBConnectionView(onStatusChange: reload)
                 }

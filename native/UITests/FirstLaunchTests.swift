@@ -19,10 +19,21 @@ final class FirstLaunchTests: XCTestCase {
         XCTAssertEqual(app.tabBars.buttons.count, 3)
 
         app.buttons["home.search"].tap()
-        let searchNotice = app.alerts["在线搜索暂不可用"]
-        XCTAssertTrue(searchNotice.waitForExistence(timeout: 5))
-        searchNotice.buttons["知道了"].tap()
-
+        XCTAssertTrue(app.navigationBars["在线搜索"].waitForExistence(timeout: 5))
+        let query = app.textFields["online.search.query"]
+        XCTAssertTrue(query.waitForExistence(timeout: 5))
+        let unavailableSource = app.descendants(matching: .any)
+            .matching(identifier: "online.search.source.unavailable").firstMatch
+        XCTAssertTrue(unavailableSource.waitForExistence(timeout: 10))
+        query.tap()
+        query.typeText("NO-LIVE-SOURCE")
+        app.buttons["online.search.submit"].tap()
+        let unavailableSearch = app.descendants(matching: .any)
+            .matching(identifier: "online.search.state.unavailable").firstMatch
+        XCTAssertTrue(unavailableSearch.waitForExistence(timeout: 10))
+        let searchItems = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH %@", "online.search.item."))
+        XCTAssertEqual(searchItems.count, 0)
         app.tabBars.buttons["本地"].tap()
         XCTAssertTrue(app.buttons["local.library"].waitForExistence(timeout: 10))
         app.buttons["local.library"].tap()
