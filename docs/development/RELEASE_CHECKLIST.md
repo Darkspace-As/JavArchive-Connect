@@ -6,7 +6,8 @@
 - [x] v0.10.5 设备构建 #1 通过：https://github.com/Darkspace-As/JavArchive-Connect/actions/runs/46247576038
 - [x] PR #16 合并。
 - [x] 未签名构建产物 15304772316，外层 ZIP 239983 字节，2026-12-06 过期。
-- [ ] 新联合候选完整 CI 和设备包验收（不得使用上一版结果替代）。
+- [x] v0.13.0 六项 CI #467 和设备构建 #2 均通过，PR #17 合并；[常规 CI](https://github.com/Darkspace-As/JavArchive-Connect/actions/runs/46248292722) · [设备构建](https://github.com/Darkspace-As/JavArchive-Connect/actions/runs/46248292707)。
+- [ ] 首个公开 Preview 的主分支 CI、重新构建、SHA256 验证与 Release 上传；自动化必须成功后才能标记已发布。
 - [ ] 真机签名、安装及冷启动；iPhone/iPad 17+，浅色/深色、动态字体、文件选择、分享与 PDF 中文显示。
 - [ ] 导入/导出双向检查：compact JSON 仅标题、来源、编号；不迁移原数据库、私人笔记、收藏、清单或凭证。
 - [ ] 锁屏文件保护、Keychain、后台遮挡、重启持久化、低存储与数据库升级的真机测试。
