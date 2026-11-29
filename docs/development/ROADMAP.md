@@ -33,3 +33,5 @@ Second review CI run 46236146258 succeeded. v0.6.1 adds maintenance and installa
 v0.6.1 CI run 46236639460 passed all four jobs and PR #1 was merged. v0.6.2 recovery validation pending CI; external interfaces remain unverified.
 
 v0.6.2 CI run 46237331159 passed all four jobs; PR #2 merged. 0.6.3–0.6.5 are one candidate at version 0.6.5; CI pending. Tk desktop requires graphical OS; no native iOS or real external provider acceptance.
+
+v0.6.5 CI run 46237824761 passed all four jobs and PR #3 merged. v0.7.0 candidate adds local knowledge file delivery for Obsidian and Notion; real client import, cloud API, WebDAV and device validation remain incomplete. CI pending.
