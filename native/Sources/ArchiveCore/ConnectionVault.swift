@@ -14,7 +14,7 @@ public enum ConnectionVault {
         query[kSecReturnData as String] = true
         query[kSecMatchLimit as String] = kSecMatchLimitOne
         var item: CFTypeRef?
-        let status = SecItemCopyMatching(query,&item)
+        let status = SecItemCopyMatching(query as CFDictionary, &item)
         if status == errSecItemNotFound { return nil }
         guard status == errSecSuccess, let data = item as? Data,
               let token = String(data:data,encoding:.utf8), NotionConnection.validToken(token) else {
