@@ -19,7 +19,7 @@ enum CatalogPDF {
         let path = CGPath(rect: bounds, transform: nil)
         for record in records {
             let text = NSAttributedString(string: "\(record.title)\n\nSource: \(record.source)\nID: \(record.externalID)", attributes: attrs)
-            let setter = CTFramesetterCreateWithAttributedString(text)
+            let setter = CTFramesetterCreateWithAttributedString(text as CFAttributedString)
             var location = 0
             var pages = 0
             while location < text.length {
