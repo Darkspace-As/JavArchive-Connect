@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — Private offline catalog prototype
+
+- Rework the native home into an AVPlay-inspired but original local catalog experience: synthetic ordinary metadata, category/search, in-memory browsing history, synthetic-score ranking, detail and creator pages, plus explicit save into the existing private library. Existing favorites, collections and settings remain local. No App Store submission, public app deployment, live JavDB access, adult-content discovery, playback, downloads or magnets. Native Xcode/Simulator CI remains required; no release is implied.
+
 ## 0.20.0 — Consolidated local product experience candidate
 
 - v0.15.0 CI #483 and device workflow #15 passed; PR #19 merged. Add schema v3 categories/summary, explicit ordinary reference insertion and editing, local grid/list and filters, home local references and offline example search, private backup/empty-library restore, connection status and export search. Add XCTest coverage and real simulator UI smoke workflow. Existing read-only host protocol stays separate. Actual device, full OAuth and host-specific integration remain unverified; no stable v1.0.0 release.
