@@ -75,3 +75,35 @@ def test_existing_link_and_missing_directory(store, tmp_path):
     with pytest.raises(ValueError):
         deliver(rows, "obsidian", tmp_path / "missing", write=True)
     assert not (tmp_path / "missing").exists()
+
+
+
+def test_conflict_copy_preserves_original_and_is_repeatable(store, tmp_path):
+    rows = rows_for(store)
+    dest = tmp_path / "notes"
+    dest.mkdir()
+    first = deliver(rows, "obsidian", dest, write=True)
+    original = dest / first["files"][0]["file"]
+    original.write_text("User maintained note", encoding="utf-8")
+    normal = deliver(rows, "obsidian", dest)
+    assert normal["counts"]["conflict"] == 1
+    preview = deliver(rows, "obsidian", dest, conflict_copy=True)
+    assert preview["preserved_originals"] == 1
+    copy = next(item for item in preview["files"] if "preserved_original" in item)
+    revision = dest / copy["file"]
+    assert not revision.exists()
+    assert copy["preserved_original"] == original.name
+    result = deliver(rows, "obsidian", dest, conflict_copy=True, write=True)
+    assert result["counts"]["created"] == 1
+    assert original.read_text() == "User maintained note"
+    assert revision.is_file()
+    again = deliver(rows, "obsidian", dest, conflict_copy=True, write=True)
+    assert again["counts"]["unchanged"] == 2
+    assert len(list(dest.iterdir())) == 3
+    revision.write_text("Another user note", encoding="utf-8")
+    result = deliver(rows, "obsidian", dest, conflict_copy=True, write=True)
+    assert result["counts"]["conflict"] == 1
+    assert revision.read_text() == "Another user note"
+    assert original.read_text() == "User maintained note"
+    with pytest.raises(ValueError):
+        deliver(rows, "notion", dest, conflict_copy=True)
