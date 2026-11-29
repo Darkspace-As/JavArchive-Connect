@@ -19,6 +19,7 @@
 | 0.7.2 | Reusable local knowledge preferences and reference template |
 | 0.7.3 | Obsidian file export; Notion OAuth direct sync candidate |
 | 0.7.4 | Notion token renewal, authorized page selection and read-only reconciliation |
+| 0.7.5 | Durable batch delivery receipts, local record associations and reconciliation |
 | 0.8.0 | JavArchive integration and compatibility |
 | 0.9.0 | Independent Web/PWA |
 | 0.10.0 | Native client and device acceptance |
@@ -47,3 +48,5 @@ v0.7.1 CI run 46238492006 passed all four jobs and PR #4 merged. v0.7.2 local pr
 v0.7.2 CI #186 failed during test collection (malformed version string); wheel passed. v0.7.3 fixes the assertion and adds Notion OAuth/direct page delivery, retaining Obsidian local files. Live authorization, token refresh, WebDAV and device acceptance remain pending.
 
 v0.7.3 CI 46239351466 passed all four jobs, PR #5 merged. v0.7.4 candidate adds explicit renewal, page search and reconciliation. Persistent remote record mapping, concurrent idempotency, true client and device acceptance remain pending.
+
+v0.7.4 CI 46239750081 passed all four jobs and PR #6 merged. v0.7.5 adds durable local receipts and record-to-batch page associations. Remote item-level editing, concurrent cross-device idempotency and live acceptance are not implemented; CI pending.
