@@ -6,7 +6,7 @@
 
 连接授权资料来源、私人资料库与个人知识管理工具。
 
-![Version](https://img.shields.io/badge/version-0.10.1-blue)
+![Version](https://img.shields.io/badge/version-0.10.2-blue)
 ![Python](https://img.shields.io/badge/Python-3.12+-3776AB)
 ![Status](https://img.shields.io/badge/status-development-lightgrey)
 
@@ -158,3 +158,7 @@ docs/                # 架构、路线图、开发日志
 ## 原生资料库（v0.10.1）
 
 新增原生资料标签页、按名称/编号查询、分页、详情，以及紧凑 JSON 文件预览后显式保存。每次 1–100 条、最多 512 KiB；已有相同来源/编号不覆盖。支持与 Python compact JSON 导出相同的字段结构，但不迁移账号、笔记、清单或数据库。仅获准普通非露骨本地结构化资料，无外部来源连接。详见 [原生工程指南](docs/architecture/native-ios.md)。
+
+## 原生个人资料（v0.10.2）
+
+新增本机单用户的收藏、状态、私人笔记、个人清单和成员管理。原生 SQLite schema v1 事务升级至 v2，保留已有资料，升级前建议备份。原生外部账号及 Keychain 尚未实现。v0.10.1 CI 四项通过，PostgreSQL 和浏览器失败且重试仍失败，日志不可取；本候选版本继续使用 PR #15，待全部验收后合并。
