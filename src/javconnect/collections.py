@@ -5,7 +5,7 @@ from uuid import uuid4
 import sqlalchemy as sa
 from sqlalchemy.dialects import sqlite, postgresql
 
-from javconnect.sdk import CollectionSnapshot, Record, StoragePolicy
+from javconnect.sdk import CollectionSnapshot, Record, StoragePolicy, valid_text
 from javconnect.storage import records, sources, personal, collections, collection_items, favorites, record_states, followings
 
 MAX_FILE = 1024 * 1024
@@ -47,7 +47,7 @@ def parse_collection(payload: bytes):
 class CollectionService:
     """Trusted local operator only. Owner scope is not an authentication system."""
     def __init__(self, engine, owner):
-        if not isinstance(owner, str) or not owner.strip() or len(owner) > 100:
+        if not valid_text(owner, 100):
             raise ValueError("Invalid owner")
         if engine.dialect.name not in ("sqlite", "postgresql"):
             raise ValueError("Unsupported database")
@@ -188,6 +188,24 @@ class CollectionService:
             record_states.c.owner == self.owner))).where(access).order_by(records.c.title, records.c.id)
         with self.engine.connect() as conn:
             return [dict(r) for r in conn.execute(stmt).mappings()]
+
+    def note(self, uid):
+        with self.engine.connect() as conn:
+            if not self._allowed(conn, uid):
+                raise ValueError("Record unavailable")
+            value = conn.scalar(sa.select(personal.c.note).where(
+                personal.c.owner == self.owner, personal.c.record_id == uid))
+            return value if value is not None else ""
+
+    def set_note(self, uid, note):
+        """Explicit local edit, isolated per owner; never change source metadata."""
+        if not valid_text(note, 10000, allow_empty=True):
+            raise ValueError("Invalid note")
+        with self.engine.begin() as conn:
+            if not self._allowed(conn, uid):
+                raise ValueError("Record unavailable")
+            conn.execute(self.insert(personal).values(owner=self.owner, record_id=uid, note=note)
+                         .on_conflict_do_update(index_elements=["owner", "record_id"], set_={"note": note}))
 
     def follow(self, source, external_id, label, *, enabled=True):
         Record(source, external_id, label)
