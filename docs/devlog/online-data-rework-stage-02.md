@@ -4,7 +4,7 @@
 
 - 核对 PR #27 已于 2026-11-29 合并，状态为 `MERGED`，合并提交 `05565baaa8e41a5c1ec3e1f9b0c587a37b9b939e`；阶段二分支从该最新 `main` 提交派生。
 - 本阶段只建立供应商无关的原生在线目录契约与 Repository，不修改首页、不添加真实来源请求、不开展第三阶段。
-- 本机未安装 `swift` / `xcodebuild`，原生编译和 XCTest 由本阶段 GitHub PR 的 macOS CI 验证；在 CI 通过前不宣称 Swift 测试通过。
+- 本机未安装 `swift` / `xcodebuild`；PR #28 的 macOS 原生 CI 实际运行并通过 Swift Package 测试与 iOS Simulator Debug build。PR 全部 8 项 GitHub Actions 检查均已通过，验收详情见 [PR #28](https://github.com/Darkspace-As/JavArchive-Connect/pull/28)。
 
 ## 已实现
 
@@ -20,7 +20,7 @@
 - 当前没有任何已核实且授权的 provider 被注册；真实在线首页、网络传输/解析器、ViewModel 绑定及首页加载/错误/空/离线界面均尚未实现。
 - JavDB 正式 API、第三方客户端许可、缓存/展示/保存许可和播放接口仍未核实；既有 `JavDBClient` 不因通用协议存在而自动获准或自动接入。
 - 搜索、详情和分页未连到任何真实数据来源；fixture 结果不能代表线上可用。
-- 本阶段 CI 需要至少通过 Swift Package XCTest 与 iOS Simulator Debug build；本机无 Swift 工具链，不能代替 macOS 验收。
+- 本机 Python 基线 `pytest -q` 为 96 passed、4 skipped；原生验收以 PR #28 的 macOS CI 为准。本阶段通过的检查包括 Python 3.12/3.13、PostgreSQL、wheel、browser、Swift native、iOS Device Package 和 iOS Product Smoke Test。
 
 ## 阶段边界
 
