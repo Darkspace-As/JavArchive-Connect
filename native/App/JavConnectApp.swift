@@ -15,6 +15,7 @@ final class WorkspaceModel: ObservableObject {
     @Published private(set) var state = "正在打开本地数据库"
     @Published private(set) var ready = false
     let onlineCatalog = OnlineCatalogRepository()
+    let browsingHistory = CatalogBrowsingHistoryStore()
     private var store: LocalCatalog?
 
     func open() {
@@ -79,7 +80,8 @@ struct RootView: View {
 
     var body: some View {
         TabView(selection: $selection) {
-            GuestHomeView(repository: model.onlineCatalog, workspace: model, selection: $selection)
+            GuestHomeView(repository: model.onlineCatalog, workspace: model,
+                          historyStore: model.browsingHistory, selection: $selection)
                 .tabItem { Label("首页", systemImage: "house") }.tag(0)
             LocalWorkspaceHome(model: model)
                 .tabItem { Label("本地", systemImage: "folder") }.tag(1)

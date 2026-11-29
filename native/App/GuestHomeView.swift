@@ -3,6 +3,31 @@ import Network
 import UIKit
 import ArchiveCore
 
+private enum GuestHomeSection: Int, CaseIterable, Hashable {
+    case footprints
+    case recommended
+    case rankings
+    case hotReviews
+
+    var title: String {
+        switch self {
+        case .footprints: return "足迹"
+        case .recommended: return "推荐"
+        case .rankings: return "排行榜"
+        case .hotReviews: return "热评"
+        }
+    }
+
+    var accessibilityKey: String {
+        switch self {
+        case .footprints: return "footprints"
+        case .recommended: return "recommended"
+        case .rankings: return "rankings"
+        case .hotReviews: return "hotReviews"
+        }
+    }
+}
+
 private enum GuestHomeFeedState: Equatable {
     case idle
     case loading
@@ -134,17 +159,21 @@ private final class HomeConnectivityMonitor: ObservableObject {
 struct GuestHomeView: View {
     @Binding var selection: Int
     @ObservedObject var workspace: WorkspaceModel
+    @State private var activeSection: GuestHomeSection = .recommended
 
     @StateObject private var feed: GuestHomeFeedModel
     @StateObject private var connectivity: HomeConnectivityMonitor
     @Environment(\.colorScheme) private var colorScheme
 
     private let repository: OnlineCatalogRepository
+    private let historyStore: CatalogBrowsingHistoryStore
     private let columns = Array(repeating: GridItem(.flexible(minimum: 0), spacing: 10), count: 3)
 
-    init(repository: OnlineCatalogRepository, workspace: WorkspaceModel, selection: Binding<Int>) {
+    init(repository: OnlineCatalogRepository, workspace: WorkspaceModel,
+         historyStore: CatalogBrowsingHistoryStore, selection: Binding<Int>) {
         self.repository = repository
         self.workspace = workspace
+        self.historyStore = historyStore
         self._selection = selection
         self._feed = StateObject(wrappedValue: GuestHomeFeedModel(repository: repository))
         self._connectivity = StateObject(wrappedValue: HomeConnectivityMonitor(forceOffline: Self.uiTestNetworkOverride))
@@ -158,20 +187,44 @@ struct GuestHomeView: View {
         NavigationStack {
             VStack(spacing: 0) {
                 homeHeader
-                HStack {
-                    VStack(spacing: 10) {
-                        Text("推荐")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(Color.accentColor)
-                            .accessibilityIdentifier("home.section.recommended")
-                        Capsule().fill(Color.accentColor).frame(width: 34, height: 4)
+                HStack(spacing: 0) {
+                    ForEach(GuestHomeSection.allCases, id: \.self) { section in
+                        Button {
+                            withAnimation(.easeInOut(duration: 0.18)) { activeSection = section }
+                        } label: {
+                            VStack(spacing: 9) {
+                                Text(section.title)
+                                    .font(.subheadline.weight(activeSection == section ? .semibold : .regular))
+                                    .foregroundStyle(activeSection == section ? Color.accentColor : Color.secondary)
+                                    .accessibilityIdentifier("home.section.\(section.accessibilityKey)")
+                                Capsule()
+                                    .fill(activeSection == section ? Color.accentColor : .clear)
+                                    .frame(width: section == activeSection ? 34 : 0, height: 4)
+                            }
+                            .frame(maxWidth: .infinity)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("home.tab.\(section.accessibilityKey)")
                     }
-                    Spacer()
                 }
-                .padding(.horizontal, 18)
+                .padding(.horizontal, 10)
                 .padding(.top, 8)
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("home.sections")
                 Divider().padding(.top, 8)
-                feedContent
+                TabView(selection: $activeSection) {
+                    FootprintsView(repository: repository, workspace: workspace, historyStore: historyStore)
+                        .tag(GuestHomeSection.footprints)
+                    feedContent.tag(GuestHomeSection.recommended)
+                    OnlineRankingsView(repository: repository, workspace: workspace, historyStore: historyStore,
+                                       isActive: activeSection == .rankings)
+                        .tag(GuestHomeSection.rankings)
+                    OnlineHotReviewsView(repository: repository, workspace: workspace, historyStore: historyStore,
+                                         isActive: activeSection == .hotReviews)
+                        .tag(GuestHomeSection.hotReviews)
+                }
+                .tabViewStyle(.page(indexDisplayMode: .never))
             }
             .background(homeBackground)
             .toolbar(.hidden, for: .navigationBar)
@@ -250,7 +303,7 @@ struct GuestHomeView: View {
                 .accessibilityIdentifier("home.title")
             Spacer(minLength: 8)
             NavigationLink {
-                OnlineCatalogSearchView(repository: repository, workspace: workspace)
+                OnlineCatalogSearchView(repository: repository, workspace: workspace, historyStore: historyStore)
             } label: {
                 Image(systemName: "magnifyingglass").font(.system(size: 23, weight: .medium))
             }
@@ -329,6 +382,7 @@ struct GuestHomeView: View {
                 repository: repository,
                 workspace: workspace,
                 identity: item.identity,
+                historyStore: historyStore,
                 initialItem: item
             )
         } label: {

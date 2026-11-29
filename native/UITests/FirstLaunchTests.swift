@@ -5,13 +5,19 @@ final class FirstLaunchTests: XCTestCase {
         continueAfterFailure = false
     }
 
+    private func homeTab(_ section: String, in app: XCUIApplication) -> XCUIElement {
+        app.descendants(matching: .any)
+            .matching(identifier: "home.tab.\(section)")
+            .firstMatch
+    }
+
     func testGuestHomeUsesRepositoryAndPreservesLibraryNavigation() throws {
         let app = XCUIApplication()
         app.launchArguments = ["-home-ui-force-online"]
         app.launch()
 
         XCTAssertTrue(app.staticTexts["home.title"].waitForExistence(timeout: 15))
-        XCTAssertTrue(app.staticTexts["home.section.recommended"].waitForExistence(timeout: 10))
+        XCTAssertTrue(homeTab("recommended", in: app).waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["home.state.unavailable"].waitForExistence(timeout: 10))
         let onlineItems = app.descendants(matching: .any)
             .matching(NSPredicate(format: "identifier BEGINSWITH %@", "home.item."))
@@ -45,6 +51,29 @@ final class FirstLaunchTests: XCTestCase {
         XCTAssertTrue(app.textFields["编号"].exists)
         app.buttons["取消"].tap()
         XCTAssertTrue(app.navigationBars["资料库"].waitForExistence(timeout: 5))
+    }
+
+    func testExtensionTabsFailClosedWithoutVerifiedSource() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-home-ui-force-online"]
+        app.launch()
+        XCTAssertTrue(homeTab("recommended", in: app).waitForExistence(timeout: 10))
+
+        homeTab("rankings", in: app).tap()
+        let rankingUnavailable = app.descendants(matching: .any)
+            .matching(identifier: "home.rankings.unavailable").firstMatch
+        XCTAssertTrue(rankingUnavailable.waitForExistence(timeout: 10))
+
+        homeTab("hotReviews", in: app).tap()
+        let reviewsUnavailable = app.descendants(matching: .any)
+            .matching(identifier: "home.hotReviews.unavailable").firstMatch
+        XCTAssertTrue(reviewsUnavailable.waitForExistence(timeout: 10))
+
+        homeTab("footprints", in: app).tap()
+        XCTAssertTrue(app.switches["home.footprints.toggle"].waitForExistence(timeout: 5))
+        let emptyFootprints = app.descendants(matching: .any)
+            .matching(identifier: "home.footprints.empty").firstMatch
+        XCTAssertTrue(emptyFootprints.waitForExistence(timeout: 5))
     }
 
     func testGuestHomeLoadingEmptyAndErrorStates() throws {

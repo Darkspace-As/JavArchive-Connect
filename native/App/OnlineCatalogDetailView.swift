@@ -9,19 +9,34 @@ private enum OnlineDetailState {
     case failed(OnlineCatalogFailure)
 }
 
+private enum CatalogPlaybackState {
+    case unavailable
+    case ready
+    case loading
+    case active(CatalogPlaybackAsset)
+    case failed(String)
+}
+
 @MainActor
 private final class OnlineCatalogDetailModel: ObservableObject {
     @Published private(set) var item: OnlineCatalogItem?
     @Published private(set) var state: OnlineDetailState = .idle
     @Published private(set) var privateSavePermission: CatalogPermissionStatus = .unverified
+    @Published private(set) var playbackState: CatalogPlaybackState = .unavailable
 
     private let repository: OnlineCatalogRepository
+    private let historyStore: CatalogBrowsingHistoryStore
     private let identity: CatalogItemIdentity
+    private var hasRecordedVisit = false
+    private var historyPermissionGranted = false
     private var requestGeneration = 0
     private var requestTask: Task<Void, Never>?
+    private var playbackTask: Task<Void, Never>?
 
-    init(repository: OnlineCatalogRepository, identity: CatalogItemIdentity, initialItem: OnlineCatalogItem?) {
+    init(repository: OnlineCatalogRepository, historyStore: CatalogBrowsingHistoryStore,
+         identity: CatalogItemIdentity, initialItem: OnlineCatalogItem?) {
         self.repository = repository
+        self.historyStore = historyStore
         self.identity = identity
         self.item = initialItem?.identity == identity ? initialItem : nil
     }
@@ -47,11 +62,18 @@ private final class OnlineCatalogDetailModel: ObservableObject {
         let sources = await repository.availableSources()
         guard generation == requestGeneration, !Task.isCancelled else { return }
         let savePermission = sources.first(where: { $0.identifier == identity.sourceID })?.permissions.privateSave ?? .unverified
+        let canPlay = await repository.canRequestPlayback(for: identity)
+        guard generation == requestGeneration, !Task.isCancelled else { return }
+        historyPermissionGranted = await repository.canRecordBrowsingHistory(for: identity)
+        guard generation == requestGeneration, !Task.isCancelled else { return }
+        playbackState = canPlay ? .ready : .unavailable
+        if let item { await recordVisit(item) }
 
         do {
             let response = try await repository.detail(for: identity)
             guard generation == requestGeneration, !Task.isCancelled else { return }
             item = response.value
+            await recordVisit(response.value)
             privateSavePermission = savePermission
             state = .loaded
         } catch is CancellationError {
@@ -70,6 +92,33 @@ private final class OnlineCatalogDetailModel: ObservableObject {
         requestGeneration += 1
         requestTask?.cancel()
         requestTask = nil
+        playbackTask?.cancel()
+        playbackTask = nil
+        if case .active = playbackState { playbackState = .ready }
+    }
+
+    func requestPlayback() {
+        guard case .ready = playbackState else { return }
+        playbackState = .loading
+        playbackTask?.cancel()
+        playbackTask = Task { @MainActor in
+            do {
+                let asset = try await repository.playbackAsset(for: identity)
+                guard !Task.isCancelled else { return }
+                playbackState = .active(asset)
+            } catch let failure as OnlineCatalogFailure {
+                playbackState = .failed(failure.errorDescription ?? "当前来源不允许播放。")
+            } catch {
+                playbackState = .failed("无法取得经授权的播放资源。")
+            }
+            playbackTask = nil
+        }
+    }
+
+    private func recordVisit(_ item: OnlineCatalogItem) async {
+        guard historyPermissionGranted, !hasRecordedVisit else { return }
+        hasRecordedVisit = true
+        try? await historyStore.record(identity: item.identity, title: item.title)
     }
 
     static func isUnavailable(_ failure: OnlineCatalogFailure) -> Bool {
@@ -87,13 +136,19 @@ private final class OnlineCatalogDetailModel: ObservableObject {
 struct OnlineCatalogDetailView: View {
     @StateObject private var model: OnlineCatalogDetailModel
     @ObservedObject private var workspace: WorkspaceModel
+    private let repository: OnlineCatalogRepository
+    private let historyStore: CatalogBrowsingHistoryStore
     @State private var savedMessage = ""
 
     init(repository: OnlineCatalogRepository, workspace: WorkspaceModel,
-         identity: CatalogItemIdentity, initialItem: OnlineCatalogItem? = nil) {
+         identity: CatalogItemIdentity, historyStore: CatalogBrowsingHistoryStore,
+         initialItem: OnlineCatalogItem? = nil) {
         self.workspace = workspace
+        self.repository = repository
+        self.historyStore = historyStore
         self._model = StateObject(wrappedValue: OnlineCatalogDetailModel(
             repository: repository,
+            historyStore: historyStore,
             identity: identity,
             initialItem: initialItem
         ))
@@ -103,6 +158,10 @@ struct OnlineCatalogDetailView: View {
         List {
             if let item = model.item {
                 detailSections(item)
+                Section("评论") {
+                    OnlineItemReviewsView(repository: repository, identity: item.identity)
+                }
+                mediaPlaybackSection
             }
 
             if case .loading = model.state {
@@ -162,6 +221,38 @@ struct OnlineCatalogDetailView: View {
         }
         if let summary = item.summary, !summary.isEmpty {
             Section("简介") { Text(summary).textSelection(.enabled) }
+        }
+    }
+
+    @ViewBuilder
+    private var mediaPlaybackSection: some View {
+        Section("合法授权媒体播放") {
+            switch model.playbackState {
+            case .unavailable:
+                Text("当前来源没有已核验且获准的播放能力。不会请求或构造媒体地址。")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("online.detail.playback.unavailable")
+            case .ready:
+                Button("播放") { model.requestPlayback() }
+                    .accessibilityIdentifier("online.detail.playback.start")
+                Text("播放仅在来源明确声明能力并确认媒体访问许可后启用。")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            case .loading:
+                ProgressView("正在向已授权来源请求播放资源…")
+                    .accessibilityIdentifier("online.detail.playback.loading")
+            case .active(let asset):
+                CatalogMediaPlayerView(asset: asset)
+                    .frame(minHeight: 220)
+                    .accessibilityIdentifier("online.detail.playback.player")
+            case .failed(let message):
+                Text(message)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("online.detail.playback.error")
+                Button("重试播放", action: model.requestPlayback)
+            }
         }
     }
 

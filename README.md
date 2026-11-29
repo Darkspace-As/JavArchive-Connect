@@ -23,13 +23,15 @@ JavArchive Connect（应用名称 **JavConnect**）是独立运行的资料归�
 
 > **阶段四已交付（2026-11-30）：** PR [#31](https://github.com/Darkspace-As/JavArchive-Connect/pull/31) 实现通用在线搜索、来源与分类筛选、分页、详情 identity 绑定，以及与私人保存隔离的许可门控。8 项 PR 检查全部通过（[CI run 46291804294](https://github.com/Darkspace-As/JavArchive-Connect/actions/runs/46291804294)，browser 首次 WebKit 超时后重跑通过）；本地 Python 回归为 96 passed、4 skipped。当前没有已核验的数据来源，不请求 JavDB，也不以本地或合成资料冒充在线结果。应用与 Python 版本号仍为 0.20.0；本次不发布新版本。
 
+> **阶段五（PR [#32](https://github.com/Darkspace-As/JavArchive-Connect/pull/32)）：** 已实现本机默认关闭且受来源留存许可约束的足迹、能力门控的排行榜与评论，以及需要专用播放许可的 AVKit 通用播放器。最新提交的 8 项 PR 检查全部通过：[CI run 46301160931](https://github.com/Darkspace-As/JavArchive-Connect/actions/runs/46301160931)（包括 55 项 Swift Package 测试和 iOS Simulator 构建）、[未签名 iOS 设备包 run 46301160925](https://github.com/Darkspace-As/JavArchive-Connect/actions/runs/46301160925) 与 [Simulator UI run 46301160927](https://github.com/Darkspace-As/JavArchive-Connect/actions/runs/46301160927)（6 项 UI 测试通过）。本地 Python 回归为 96 passed、4 skipped；首轮 WebKit 检查波动后，单独重跑失败 job 通过。当前仍无已核验/授权的实时来源，不访问 JavDB，不伪造在线数据；阶段五通过 CI 不等于真实来源或媒体授权验收。
+
 ## 下载与版本
 
 | 获取渠道 | 当前版本 / 内容 | 状态 |
 | --- | --- | --- |
 | [GitHub Releases](https://github.com/Darkspace-As/JavArchive-Connect/releases) | 已发布的预发行版本 v0.20.0、v0.13.0 | 历史发行附件 |
 | [最新已核验的设备构建](https://github.com/Darkspace-As/JavArchive-Connect/actions/runs/46291804352) | PR #31 阶段四；未签名 ARM64 IPA 构建 | 临时 Actions artifact（保留至 2026-12-06） |
-| [main 源码](https://github.com/Darkspace-As/JavArchive-Connect/tree/main) | 阶段四 PR #31 的搜索与详情绑定实现 | 当前开发代码 |
+| [main 源码](https://github.com/Darkspace-As/JavArchive-Connect/tree/main) | 阶段五 PR #32 的足迹、排行、评论与许可门控播放模块 | 当前开发代码 |
 | [构建与安装文档](docs/architecture/ios-installation.md) | iOS 17+ / iPadOS 17+，合法签名环境 | 设备验收待完成 |
 
 Actions 附件不是 Release 文件。GitHub 移动客户端可能不显示 Artifacts，需在浏览器登录 GitHub 后打开运行记录。构建附件通常是 ZIP 容器，按安装文档查看构建信息和校验值；附件保留 7 天，过期后需重新构建。项目不提供已签名的安装包，尚未上架 App Store 或 TestFlight。
@@ -55,6 +57,9 @@ Actions 附件不是 Release 文件。GitHub 移动客户端可能不显示 Arti
 | 无数据 / 请求错误 | 分别展示空结果和错误，可手动重试 |
 | 离线 | 检查设备网络状态并提示恢复连接后重试；私人资料仍由本地栏目访问 |
 | 搜索 | 通用搜索页通过 Repository 查询关键词/编号，支持来源选择、分类筛选、分页和详情导航；没有可核验来源时显示不可用，不运行示例搜索 |
+| 足迹 | 默认关闭，独立保存在本机且排除备份；仅当用户开启、来源明确允许留存时写入，可关闭或清除；不进入私人 SQLite |
+| 排行榜与热评 | 按来源 capability/permission 启用；支持周期选择和实际来源数据；没有来源、许可或数据时显示真实状态，不生成排行或评论 |
+| 媒体播放 | 需要来源明确提供访客播放能力及独立许可，且响应为匹配资料的 HTTPS 资源后才创建 AVKit 播放器；当前没有已核验播放来源 |
 
 ### 本地
 
@@ -167,6 +172,7 @@ open JavConnect.xcodeproj
 | --- | --- |
 | 私人资料 | 本地存储；不进入游客接口 |
 | 在线浏览与搜索 | 不读取私人 SQLite、不自动保存；搜索历史仅本机存储，可关闭或清除 |
+| 浏览足迹 | 默认关闭，单独本机存储；用户开启和来源 `browsingHistory` 许可缺一不可；可关闭或清除，不进入备份 |
 | 凭据 | 本机 Keychain；不纳入原生备份或普通导出 |
 | 私人备份 | 未加密 JSON；最多 500 条记录、100 个清单、10000 条成员关系、8 MiB |
 | 恢复 | 验证后由用户确认，仅恢复至空库，不覆盖现有资料 |
