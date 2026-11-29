@@ -2,6 +2,8 @@
 
 ## 0.6.0 — Local file export
 
+- First hardening CI run 46235807092 passed all three jobs. Second review: collection add/rename, private library filters/pagination, sync-history pagination, bounded export query and PDF font error handling. Second-review CI pending.
+
 - Initial export CI run 46235430129 passed all three jobs. Follow-up stage review: local guest catalog import, explicit private notes, verified grant status, UTF-8/NUL validation, and no-create guards on read commands. Revised CI pending.
 
 - Explicit record selection and read-only preview; MD, JSON, CSV, optional PDF with compact/detailed projections.
