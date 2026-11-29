@@ -6,7 +6,7 @@
 
 连接授权资料来源、私人资料库与个人知识管理工具。
 
-![Version](https://img.shields.io/badge/version-0.10.0-blue)
+![Version](https://img.shields.io/badge/version-0.10.1-blue)
 ![Python](https://img.shields.io/badge/Python-3.12+-3776AB)
 ![Status](https://img.shields.io/badge/status-development-lightgrey)
 
@@ -154,3 +154,7 @@ docs/                # 架构、路线图、开发日志
 ## iOS 原生客户端（v0.10.0）
 
 `native/` 是独立 SwiftUI 工程，目标 iOS/iPadOS 17+，采用 Swift Package + SQLite 和 XcodeGen 工程定义。已有原生首页、设置页、独立本地数据库与显式合成示例保存。无需 Python 服务或外部账号。当前尚未接通原 Python 数据、搜索、账号、Notion、文件导出或 IPA 签名。详见 [原生工程指南](docs/architecture/native-ios.md)。
+
+## 原生资料库（v0.10.1）
+
+新增原生资料标签页、按名称/编号查询、分页、详情，以及紧凑 JSON 文件预览后显式保存。每次 1–100 条、最多 512 KiB；已有相同来源/编号不覆盖。支持与 Python compact JSON 导出相同的字段结构，但不迁移账号、笔记、清单或数据库。仅获准普通非露骨本地结构化资料，无外部来源连接。详见 [原生工程指南](docs/architecture/native-ios.md)。
