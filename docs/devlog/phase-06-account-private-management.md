@@ -14,6 +14,7 @@
 ## 验收状态
 
 - 本地 `pytest -q`：97 passed，4 skipped；`git diff --check` 通过。
-- PR #33 的代码修复提交 `3aea587467903b8feb846a3781e5efe5d19f77fe` 上，GitHub Actions 八项检查全部通过：browser、native、Postgres、Python 3.12、Python 3.13、wheel、iOS Device Package、iOS Product Smoke Test。首轮曾发现账号管理入口可见性问题以及 WebKit 版本状态超时；调整账号设置顺序后，两项均未复现，整轮检查全绿。
+- PR #33 的最终提交 `21046ff0c96c8360bbb1e818957635742c9faba5` 上，八项 GitHub Actions 检查全部通过：browser、native、Postgres、Python 3.12、Python 3.13、wheel、iOS Device Package、iOS Product Smoke Test。首轮曾发现账号管理入口可见性问题以及 WebKit 版本状态超时；调整账号设置顺序后，两项均未复现。
+- PR #33 已于 2026-11-29 20:52 UTC 以 merge commit `de68ab8928fd4c25a9ccbb766c6e1c0e8a543a2a` 合入 `main`。对应 [main CI 运行](https://github.com/Darkspace-As/JavArchive-Connect/actions/runs/46308951146)成功，涵盖 Swift 测试、iOS 模拟器构建、浏览器、Python 3.12/3.13、Postgres 和 wheel。GitHub 仅附带非阻塞的 Node.js 20 弃用提示（`actions/checkout@v4`、`actions/setup-python@v5`）。
 - 当前 Linux 执行环境没有 Xcode；原生构建、设备包和产品冒烟测试由 macOS CI 验证。本阶段未宣称完成签名真机安装验证。
-- 本开发记录的最终更新仍须由 PR CI 验证后才能合入。PR #33 尚未合并；阶段七未开始。
+- 阶段六已完成；阶段七未开始。
