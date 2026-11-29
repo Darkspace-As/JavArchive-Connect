@@ -1,0 +1,31 @@
+name: iOS Device Package
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'native/**'
+      - '.github/workflows/ios-device.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ios-device-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  device-package:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: xcodebuild -version && swift --version
+      - run: brew install xcodegen
+      - name: Build and verify unsigned arm64 device IPA
+        run: bash native/scripts/build-device-ipa.sh "$RUNNER_TEMP/device-package"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: JavConnect-unsigned-device-${{ github.sha }}
+          path: ${{ runner.temp }}/device-package/
+          if-no-files-found: error
+          retention-days: 7

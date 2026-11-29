@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.5 — iOS unsigned device package candidate
+
+- Add separate Release iphoneos device build, arm64/platform and IPA ZIP checks, checksum/build metadata, seven-day workflow artifact and local signing guide. No signed IPA or real device validation. Prior v0.10.4 fixes pass native build in CI #463; WebKit version-status assertion failed once and its job was re-run; merge remains gated.
+
 ## 0.10.4 — Combined native knowledge delivery and device protection
 
 - Add compact MD/JSON/CSV rendering, file exporter and explicit share file, official Notion connection token stored in device-only Keychain, authorized page selection and confirmed create-only delivery with protected local claim, complete file protection and mock tests. Public OAuth login, PDF, cross-device idempotency and physical device testing remain pending. Previous CI #428 reported five failures and queued native at initial check; logs unavailable. Main unchanged; combined CI pending.
