@@ -50,9 +50,13 @@ python -m javconnect serve
 
 打开 http://127.0.0.1:8765/ 直接进入游客搜索首页，无需账号。/health 为健康检查，/catalog 为兼容本地查询接口，/search 与 /record 为新版搜索及预览接口。可使用 python -m javconnect serve --demo-provider 显式启用合成演示来源，选择“全部已启用来源”查看合并结果。详见 [搜索契约](docs/architecture/search.md)。服务仅本机开发使用，无生产认证，不可对外暴露。Windows 使用 .venv/Scripts/activate。
 
+## 阶段复查
+
+详见 [阶段复查与验收清单](docs/development/STAGE_REVIEW.md)。初版 v0.6.0 CI 三项已通过；本轮修补后需重新验收。尚未接入真实外部服务。
+
 ## 游客模式
 
-无需登录外部账号即可浏览和查询明确允许游客访问的本机资料。外部来源若允许匿名访问，可在后续授权适配器中支持；私人账号收藏、清单等必须经授权，且不得进入游客结果。游客是应用权限概念，不等于公网开放。默认保存为私有；仅明确标记的数据可进入游客视图。没有网页写入接口。
+无需登录外部账号即可浏览和查询明确允许游客访问的本机资料。外部来源若允许匿名访问，可在后续授权适配器中支持；私人账号收藏、清单等必须经授权，且不得进入游客结果。游客是应用权限概念，不等于公网开放。默认保存为私有；仅明确标记的数据可进入游客视图。没有网页写入接口。可用 `catalog-import --file example.json` 预览获准公开的非露骨资料，明确追加 `--save --guest-visible` 才新增本地游客可见资料；不改变既有记录。
 
 数据库默认位于宿主机私有目录 ~/.javconnect/catalog.sqlite。PostgreSQL 配置与限制见 [数据库指南](docs/architecture/storage.md)。
 
@@ -62,7 +66,7 @@ python -m javconnect serve
 
 ## 收藏与清单
 
-本机操作者无需外部账号即可创建清单、预览授权 JSON 文件并明确选择收录、维护收藏和个人状态。默认预览不创建数据库文件。详见 [收藏与清单指南](docs/architecture/collections.md)。匿名网页不暴露私人清单。
+本机操作者无需外部账号即可创建清单、预览授权 JSON 文件并明确选择收录、维护收藏和个人状态。默认预览不创建数据库文件。详见 [收藏与清单指南](docs/architecture/collections.md)。匿名网页不暴露私人清单。使用 `note --record-id <id>` 查看笔记；`note-set --record-id <id> --file note.txt --save` 明确替换本机私人笔记。
 
 ## 保存与同步
 
