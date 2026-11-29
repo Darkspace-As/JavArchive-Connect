@@ -22,13 +22,19 @@ JavDB《使用条款》第 6 节写明，未经运营方事先书面同意，不
 
 ## 当前仓库基线
 
-审查基于 `main` 提交 `26d696c`（`docs: document unsigned iOS device builds`）。原生主工程已经具有 SwiftUI 首页、独立 SQLite 私人资料库、Keychain 凭据设施和一个候选 JavDB adapter；但在线层尚未抽象为通用 Provider/Repository。
+第一轮审查读取的本机 `main` 和缓存的 `origin/main` 均指向 `26d696c`（`docs: document unsigned iOS device builds`）。之后 `git fetch` 发现：实际 GitHub `main` 当时已包含 PR #24/#25；本机远端跟踪引用过期。PR #26 只提交了本报告和阶段日志，并由 GitHub 合入最新远端 `main`，没有改动或覆盖这些原生代码。
 
-- [`PreviewHomeView.swift`](../../native/App/PreviewHomeView.swift) 默认进入“推荐”，实际显示明确标注的六条本机合成普通资料；示例排序用合成评分，足迹只在当前页面内存。首页另提供单独的 JavDB 账号/目录入口。
+- 在被审查的 `26d696c` 快照中，[`PreviewHomeView.swift`](../../native/App/PreviewHomeView.swift) 默认进入“推荐”，显示明确标注的六条本机合成普通资料；示例榜单使用合成评分，足迹仅在页面内存。该旧快照将 JavDB 账号/目录入口放在首页。
 - [`JavDBCatalogView.swift`](../../native/App/JavDBCatalogView.swift) 搜索和排行要求本机 Keychain 已有 token；详情/评论也是用户点按后加载。在线结果默认不自动保存。
 - [`JavDBClient.swift`](../../native/Sources/ArchiveCore/JavDBClient.swift) 根据非官方 `javdb-cli` 参考实现登录、token 检查、搜索、详情、单页评论和排行；代码包含从 Android App 参考的请求签名与设备参数。这是候选协议适配，不是官方接口承诺或许可证明。
 - [`JavDBTokenVault.swift`](../../native/Sources/ArchiveCore/JavDBTokenVault.swift) 把 token 限定保存在设备 Keychain；密码只用于登录请求。
 - [`JAVDB_API_REFERENCE.md`](JAVDB_API_REFERENCE.md) 已记录该参考实现的非官方性质、模拟测试范围、缺少真实连通性与许可核验。
+
+### 当前远端 main 的补充校验
+
+- 当前基线为 `0ff52f9`（PR #26 合并提交）。PR [#24](https://github.com/Darkspace-As/JavArchive-Connect/pull/24) 与 [#25](https://github.com/Darkspace-As/JavArchive-Connect/pull/25) 在本任务开始前已合并：重组首页/本地/设置三栏，调整访客首页，并将 JavDB 连接入口放到设置；PR 说明均明确没有新增网络 API/认证行为。
+- 现行 [`PreviewHomeView.swift`](../../native/App/PreviewHomeView.swift) 仍显示六条明确标记的合成普通资料，正式在线推荐未接入 Provider；排行榜仍以合成评分排序，热评显示“当前没有已验证的评论来源”。JavDB 连接/账号入口现在在设置中，见 [`ConnectionStatusView.swift`](../../native/App/ConnectionStatusView.swift)。
+- 以上 UI 改动不改变本报告的来源许可结论，也不构成在线数据架构。后续开发从已同步的 `0ff52f9` 开始，不重复改造既有三栏导航。
 
 ## 已打开的来源
 
