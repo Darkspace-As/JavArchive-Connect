@@ -66,3 +66,5 @@ v0.9.1 CI 46242000228 passed five jobs and PR #12 merged. Combined v0.9.2–0.9.
 v0.9.5 CI 46242647711: four jobs passed; browser job failed WebKit retry assertion. v0.9.6 repairs the test using real fixture HTTP 503 and hardens private expiration and preview binding. New CI pending; actual OAuth, PWA/iOS and original host remain unverified. Next native foundation only after combined candidate acceptance.
 
 v0.9.6 CI 46243099406 passed all five jobs, PR #13 merged. v0.10.0 candidate begins native SwiftUI iOS/iPadOS 17+ foundation, independent SQLite storage and macOS build CI. Native search/import, private library, Keychain, export and authorized knowledge integration remain future stages. No signed IPA or physical device acceptance.
+
+v0.10.0 CI 46243876145 passed all six jobs; PR #14 merged. v0.10.1 candidate adds local SwiftUI search/detail, paging and compact JSON import of explicitly authorized ordinary metadata. New CI pending. Native private library, credential storage, knowledge delivery, signed IPA and real device acceptance remain future stages.
