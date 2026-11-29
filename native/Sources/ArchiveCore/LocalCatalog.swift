@@ -250,6 +250,17 @@ extension LocalCatalog {
         return list
     }
 
+    public func renameList(_ list: LocalList, name: String) throws {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, trimmed.unicodeScalars.count <= 100, !trimmed.contains("\0") else { throw CatalogError.invalidRecord }
+        guard try update("UPDATE local_lists SET name=? WHERE id=? AND name=?", [trimmed,list.id,list.name]) == 1 else { throw CatalogError.conflict }
+    }
+
+    /// Only list membership is removed via the foreign key cascade; records are preserved.
+    public func deleteList(_ list: LocalList) throws {
+        guard try update("DELETE FROM local_lists WHERE id=? AND name=?", [list.id,list.name]) == 1 else { throw CatalogError.conflict }
+    }
+
     public func lists(limit: Int = 100, offset: Int = 0) throws -> [LocalList] {
         guard (1...100).contains(limit), (0...100000).contains(offset) else { throw CatalogError.invalidLimit }
         let stmt = try prepare("SELECT id,name FROM local_lists ORDER BY name,id LIMIT ? OFFSET ?")
