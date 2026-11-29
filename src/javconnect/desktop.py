@@ -24,8 +24,9 @@ class DesktopController:
         rows = select_records(self.engine, self.owner, ids=ids)
         return render(rows, fmt, template=template, font_path=font)
 
-    def sync(self, path, *, stage=False, receipt_dir=None):
-        return run_snapshot(self.engine, self.owner, path, stage=stage, receipt_dir=receipt_dir)
+    def sync(self, path, *, stage=False, receipt_dir=None, expected_digest=None):
+        return run_snapshot(self.engine, self.owner, path, stage=stage, receipt_dir=receipt_dir,
+                            expected_digest=expected_digest)
 
 
 def launch(engine):
@@ -130,9 +131,10 @@ def launch(engine):
     def import_file():
         path = filedialog.askopenfilename(filetypes=[("JSON", "*.json")], parent=root)
         if path:
-            preview = ctl.import_file(path)
+            snapshot = ctl.read_file(path)
+            preview = ctl.library.preview(snapshot)
             if messagebox.askyesno("导入预览", f"清单：{preview['name']}\n资料：{len(preview['records'])} 条\n确认保存全部？", parent=root):
-                ctl.import_file(path, save=True)
+                ctl.library.import_snapshot(snapshot, policy=StoragePolicy.SAVE)
                 search()
     def sync():
         path = filedialog.askopenfilename(filetypes=[("JSON", "*.json")], parent=root)
@@ -142,7 +144,7 @@ def launch(engine):
         if messagebox.askyesno("同步预览", f"候选变更：{len(result['changes'])} 项。\n生成待审核记录？不会自动应用。", parent=root):
             dest = filedialog.askdirectory(title="选择已有私有运行记录目录", parent=root)
             if dest:
-                result = ctl.sync(path, stage=True, receipt_dir=dest)
+                result = ctl.sync(path, stage=True, receipt_dir=dest, expected_digest=result['sha256'])
                 messagebox.showinfo("待审核", f"任务 ID：{result['run_id']}\n请使用 CLI sync-history / sync-resolve 审核。", parent=root)
     def export():
         ids = tree.selection()
