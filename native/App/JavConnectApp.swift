@@ -1,0 +1,110 @@
+import SwiftUI
+import Foundation
+import ArchiveCore
+
+@main
+struct JavConnectApp: App {
+    var body: some Scene {
+        WindowGroup { RootView() }
+    }
+}
+
+@MainActor
+final class WorkspaceModel: ObservableObject {
+    @Published private(set) var count = 0
+    @Published private(set) var state = "正在打开本地数据库"
+    @Published private(set) var ready = false
+    private var store: LocalCatalog?
+
+    func open() {
+        guard store == nil else { return }
+        do {
+            let directory = try FileManager.default.url(for: .applicationSupportDirectory,
+                in: .userDomainMask, appropriateFor: nil, create: true)
+                .appendingPathComponent("JavConnectNative", isDirectory: true)
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            let catalog = try LocalCatalog(file: directory.appendingPathComponent("native.sqlite"))
+            count = try catalog.count()
+            store = catalog
+            ready = true
+            state = "本地数据库可用"
+        } catch {
+            ready = false
+            state = "无法打开本地数据库，请检查设备存储"
+        }
+    }
+
+    func addExample() {
+        guard let store else { return }
+        do {
+            let sample = try LocalRecord(source: "fixture", externalID: "MUSEUM-001", title: "博物馆归档示例")
+            let added = try store.add(sample)
+            count = try store.count()
+            state = added ? "已保存一条合成示例" : "示例已存在，未覆盖"
+        } catch {
+            state = "保存失败"
+        }
+    }
+}
+
+@MainActor
+struct RootView: View {
+    @StateObject private var model = WorkspaceModel()
+    @State private var confirmExample = false
+
+    var body: some View {
+        TabView {
+            NavigationStack {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 20) {
+                        Text("本地资料工作台")
+                            .font(.largeTitle.bold())
+                        Text("独立原生应用 · 无需外部账号")
+                            .foregroundStyle(.secondary)
+                        GroupBox {
+                            VStack(alignment: .leading, spacing: 12) {
+                                Label("本机收录数量", systemImage: "internaldrive")
+                                if model.ready {
+                                    Text("\(model.count)").font(.system(.largeTitle, design: .rounded).bold())
+                                }
+                                Text(model.state).font(.subheadline).foregroundStyle(.secondary)
+                                if !model.ready {
+                                    Button("重新打开数据库", action: model.open)
+                                }
+                            }.frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        GroupBox("开发示例") {
+                            VStack(alignment: .leading, spacing: 12) {
+                                Text("只有明确确认后才保存一条合成的普通资料；不会连接网络或覆盖已有资料。")
+                                    .font(.subheadline)
+                                Button("添加本地示例") { confirmExample = true }
+                                    .buttonStyle(.borderedProminent)
+                                    .disabled(!model.ready)
+                            }.frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                    }.padding()
+                    .frame(maxWidth: 740)
+                    .frame(maxWidth: .infinity)
+                }
+                .navigationTitle("JavConnect")
+                .confirmationDialog("保存合成示例？", isPresented: $confirmExample, titleVisibility: .visible) {
+                    Button("保存示例", action: model.addExample)
+                    Button("取消", role: .cancel) {}
+                }
+            }.tabItem { Label("首页", systemImage: "house") }
+            NavigationStack {
+                List {
+                    Section("应用") {
+                        LabeledContent("版本", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.10.0")
+                        LabeledContent("存储", value: "独立本地 SQLite")
+                    }
+                    Section("当前能力") {
+                        Text("不连接外部服务；账户授权、文件导出及知识库操作仍由现有桌面和 Web 工具提供。")
+                        Text("本机数据与 Python 数据库独立，尚无跨端迁移或同步。")
+                    }
+                }.navigationTitle("设置")
+            }.tabItem { Label("设置", systemImage: "gearshape") }
+        }
+        .task { model.open() }
+    }
+}

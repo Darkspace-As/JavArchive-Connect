@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.0 — Native iOS foundation
+
+- v0.9.6 CI #363 passed all five jobs; PR #13 merged. Add independent Swift package, versioned SQLite schema, explicit synthetic sample storage, SwiftUI home/settings, XcodeGen project specification and macOS Swift/iOS simulator build job. New CI pending. No signed IPA, device run, cross-client migration, or external service authorization.
+
 ## 0.9.6 — Web workspace review and regression fixes
 
 - v0.9.5 CI #338: four jobs passed, WebKit retry assertion failed. Replace route interception with actual fixture HTTP 503; test active service worker cache. Add local expiry lock, stale request guards and one-use Notion preview tickets bound to account, selected IDs, parent and exact payload digest. New CI pending; no live Notion or physical device acceptance.

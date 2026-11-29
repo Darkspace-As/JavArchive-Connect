@@ -1,0 +1,30 @@
+name: JavConnect
+options:
+  deploymentTarget:
+    iOS: "17.0"
+packages:
+  NativeCore:
+    path: .
+targets:
+  JavConnect:
+    type: application
+    platform: iOS
+    sources: [App]
+    dependencies:
+      - package: NativeCore
+        product: ArchiveCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.javconnect.local
+        MARKETING_VERSION: "0.10.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.0"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: JavConnect
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        TARGETED_DEVICE_FAMILY: "1,2"
+schemes:
+  JavConnect:
+    build:
+      targets:
+        JavConnect: all
