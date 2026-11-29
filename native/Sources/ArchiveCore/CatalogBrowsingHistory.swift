@@ -100,12 +100,13 @@ public actor CatalogBrowsingHistoryStore {
         #endif
         var resourceValues = URLResourceValues()
         resourceValues.isExcludedFromBackup = true
-        try? fileURL.setResourceValues(resourceValues)
+        var protectedFileURL = fileURL
+        try? protectedFileURL.setResourceValues(resourceValues)
     }
 
     private static func defaultFileURL() -> URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
-            ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support", isDirectory: true)
+            ?? FileManager.default.temporaryDirectory
         return base.appendingPathComponent("JavConnect/Footprints/history.json", isDirectory: false)
     }
 }
