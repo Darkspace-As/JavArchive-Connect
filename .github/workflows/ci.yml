@@ -59,4 +59,6 @@ jobs:
           "$RUNNER_TEMP/wheel-venv/bin/javconnect" doctor
           "$RUNNER_TEMP/wheel-venv/bin/javconnect" seed-demo
           "$RUNNER_TEMP/wheel-venv/bin/javconnect" backup --output "$RUNNER_TEMP/wheel-backup.sqlite" --write
+          printf '%s\n' '{"id":1,"version":1,"method":"manifest","params":{}}' | "$RUNNER_TEMP/wheel-venv/bin/javconnect-host"
+          printf '%s\n' '{"id":2,"version":1,"method":"catalog.search","params":{"limit":1}}' | "$RUNNER_TEMP/wheel-venv/bin/javconnect-host" --catalog "$RUNNER_TEMP/wheel-test.sqlite"
           "$RUNNER_TEMP/wheel-venv/bin/python" -m pip check
