@@ -1,4 +1,5 @@
 import SwiftUI
+import Foundation
 import ArchiveCore
 
 @main
@@ -46,6 +47,7 @@ final class WorkspaceModel: ObservableObject {
     }
 }
 
+@MainActor
 struct RootView: View {
     @StateObject private var model = WorkspaceModel()
     @State private var confirmExample = false
