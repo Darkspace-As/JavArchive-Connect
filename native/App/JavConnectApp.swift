@@ -34,6 +34,11 @@ final class WorkspaceModel: ObservableObject {
         }
     }
 
+    func catalog() throws -> LocalCatalog {
+        guard let store else { throw CatalogError.storageUnavailable }
+        return store
+    }
+
     func browse(_ query: String, offset: Int) throws -> [LocalRecord] {
         guard let store else { throw CatalogError.storageUnavailable }
         return try store.records(query: query, limit: 25, offset: offset)
@@ -106,14 +111,16 @@ struct RootView: View {
             }.tabItem { Label("首页", systemImage: "house") }
             NativeLibraryView(model: model)
                 .tabItem { Label("资料", systemImage: "doc.text.magnifyingglass") }
+            PersonalLibraryView(model: model)
+                .tabItem { Label("个人", systemImage: "heart") }
             NavigationStack {
                 List {
                     Section("应用") {
-                        LabeledContent("版本", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.10.1")
+                        LabeledContent("版本", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.10.2")
                         LabeledContent("存储", value: "独立本地 SQLite")
                     }
                     Section("当前能力") {
-                        Text("不连接外部服务；账户授权、文件导出及知识库操作仍由现有桌面和 Web 工具提供。")
+                        Text("本机单用户模式；原生账号尚未连接。账户授权、文件导出及知识库操作仍由现有桌面和 Web 工具提供。")
                         Text("本机数据库独立；可明确选择紧凑 JSON 文件导入普通资料，不支持跨端自动同步。")
                     }
                 }.navigationTitle("设置")
