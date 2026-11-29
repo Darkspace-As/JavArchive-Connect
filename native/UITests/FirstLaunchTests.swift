@@ -13,7 +13,7 @@ final class FirstLaunchTests: XCTestCase {
         let field = app.textFields["home.sampleSearch"]
         XCTAssertTrue(field.waitForExistence(timeout:5))
         field.tap()
-        field.typeText("DEMO-A01")
+        field.typeText("DEMO-A01\n")
         XCTAssertTrue(app.staticTexts["城市建筑图鉴"].waitForExistence(timeout:5))
         app.terminate()
         app.launch()
@@ -26,6 +26,33 @@ final class FirstLaunchTests: XCTestCase {
         XCTAssertTrue(app.textFields["编号"].exists)
         app.buttons["取消"].tap()
         XCTAssertTrue(app.navigationBars["资料库"].waitForExistence(timeout:5))
+    }
+
+    func testSyntheticDetailAndCreatorNavigation() throws {
+        let app = XCUIApplication()
+        app.launch()
+        let field = app.textFields["home.sampleSearch"]
+        XCTAssertTrue(field.waitForExistence(timeout:15))
+        field.tap()
+        field.typeText("DEMO-A01\n")
+
+        let example = app.buttons["preview.entry.DEMO-A01"]
+        XCTAssertTrue(example.waitForExistence(timeout:5))
+        example.tap()
+        XCTAssertTrue(app.navigationBars["演示详情"].waitForExistence(timeout:5))
+
+        let save = app.buttons["preview.save"]
+        XCTAssertTrue(save.waitForExistence(timeout:5))
+        save.tap()
+        let savedMessage = app.staticTexts["已保存到本机资料库。"]
+        let duplicateMessage = app.staticTexts["这条演示资料已存在，未覆盖。"]
+        XCTAssertTrue(savedMessage.waitForExistence(timeout:5) || duplicateMessage.waitForExistence(timeout:5))
+
+        let creator = app.buttons["preview.creatorLink"]
+        XCTAssertTrue(creator.waitForExistence(timeout:5))
+        creator.tap()
+        XCTAssertTrue(app.navigationBars["创作者资料"].waitForExistence(timeout:5))
+        XCTAssertTrue(app.staticTexts["林间工作室"].exists)
     }
 
     func testIconPickerAndPrivacySettings() throws {
