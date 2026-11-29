@@ -191,7 +191,7 @@ public final class LocalCatalog {
 }
 
 
-public enum RecordStatus: String, CaseIterable, Identifiable {
+public enum RecordStatus: String, CaseIterable, Identifiable, Codable {
     case planned, inProgress = "in_progress", completed, archived
     public var id: String { rawValue }
 }
@@ -367,6 +367,141 @@ extension LocalCatalog {
         guard try update("UPDATE local_records SET category=?,summary=? WHERE source=? AND external_id=? AND category=? AND summary=?",
                          [info.category.rawValue,info.summary,record.source,record.externalID,expected.category.rawValue,expected.summary]) == 1 else {
             throw CatalogError.conflict
+        }
+    }
+}
+
+
+/// A bounded plaintext backup of this app's own local ordinary reference library.
+/// Credentials and external connection receipts are never included.
+public struct PrivateLibraryBackup: Codable {
+    public static let maxBytes = 8 * 1024 * 1024
+    private let version: Int
+    fileprivate let records: [Entry]
+    fileprivate let lists: [ListEntry]
+    public var recordCount: Int { records.count }
+    public var listCount: Int { lists.count }
+    fileprivate struct Key: Codable, Hashable {
+        let source: String
+        let externalID: String
+        init(_ record: LocalRecord) { source = record.source; externalID = record.externalID }
+    }
+    fileprivate struct Entry: Codable {
+        let source: String
+        let externalID: String
+        let title: String
+        let category: ReferenceCategory
+        let summary: String
+        let favorite: Bool
+        let status: RecordStatus
+        let note: String
+        func record() throws -> LocalRecord { try LocalRecord(source:source,externalID:externalID,title:title) }
+        func info() throws -> ReferenceInfo { try ReferenceInfo(category:category,summary:summary) }
+    }
+    fileprivate struct ListEntry: Codable {
+        let name: String
+        let members: [Key]
+    }
+    fileprivate init(records:[Entry],lists:[ListEntry]) {
+        version = 1; self.records = records; self.lists = lists
+    }
+    fileprivate func validate() throws {
+        guard version == 1, records.count <= 500, lists.count <= 100 else { throw CatalogError.invalidImport }
+        var keys = Set<Key>()
+        for row in records {
+            let record = try row.record()
+            _ = try row.info()
+            guard keys.insert(Key(record)).inserted, row.note.unicodeScalars.count <= 4000,
+                  !row.note.contains("\0") else { throw CatalogError.invalidImport }
+        }
+        var memberships = 0
+        for list in lists {
+            guard !list.name.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty,
+                  list.name.unicodeScalars.count <= 100, !list.name.contains("\0"),
+                  list.members.count <= 500, Set(list.members).count == list.members.count,
+                  list.members.allSatisfy({ keys.contains($0) }) else { throw CatalogError.invalidImport }
+            memberships += list.members.count
+            guard memberships <= 10000 else { throw CatalogError.invalidImport }
+        }
+    }
+    public func encoded() throws -> Data {
+        try validate()
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        let data = try encoder.encode(self)
+        guard data.count <= Self.maxBytes else { throw CatalogError.invalidImport }
+        return data
+    }
+    public static func parse(_ data:Data) throws -> Self {
+        guard (1...maxBytes).contains(data.count) else { throw CatalogError.invalidImport }
+        let result = try JSONDecoder().decode(Self.self,from:data)
+        try result.validate()
+        return result
+    }
+}
+extension LocalCatalog {
+    public func privateBackup() throws -> PrivateLibraryBackup {
+        try execute("BEGIN")
+        do {
+            let total = try count()
+            guard total <= 500, try integer("SELECT count(*) FROM local_lists") <= 100,
+                  try integer("SELECT count(*) FROM local_list_items") <= 10000 else { throw CatalogError.invalidLimit }
+            var entries: [PrivateLibraryBackup.Entry] = []
+            for offset in stride(from:0,to:total,by:100) {
+                for record in try records(limit:100,offset:offset) {
+                    let info = try referenceInfo(for:record)
+                    let personal = try state(for:record)
+                    entries.append(.init(source:record.source,externalID:record.externalID,title:record.title,
+                         category:info.category,summary:info.summary,favorite:personal.favorite,status:personal.status,note:personal.note))
+                }
+            }
+            var groups: [PrivateLibraryBackup.ListEntry] = []
+            for list in try lists() {
+                var members: [PrivateLibraryBackup.Key] = []
+                for offset in stride(from:0,to:total,by:100) {
+                    members += try self.members(of:list,limit:100,offset:offset).map(PrivateLibraryBackup.Key.init)
+                }
+                groups.append(.init(name:list.name,members:members))
+            }
+            let snapshot = PrivateLibraryBackup(records:entries,lists:groups)
+            try snapshot.validate()
+            try execute("COMMIT")
+            return snapshot
+        } catch {
+            try? execute("ROLLBACK")
+            throw error
+        }
+    }
+
+    /// Explicit restore only into an empty library. No destructive replacement or merge.
+    public func restorePrivateBackup(_ backup: PrivateLibraryBackup) throws {
+        try backup.validate()
+        try execute("BEGIN IMMEDIATE")
+        do {
+            guard try count() == 0, try integer("SELECT count(*) FROM local_lists") == 0 else {
+                throw CatalogError.conflict
+            }
+            var restored: [PrivateLibraryBackup.Key:LocalRecord] = [:]
+            for row in backup.records {
+                let record = try row.record()
+                guard try add(record) else { throw CatalogError.conflict }
+                try setReferenceInfo(record,info:row.info(),expected:ReferenceInfo())
+                try setFavorite(record,enabled:row.favorite)
+                try setStatus(record,status:row.status)
+                try setNote(record,note:row.note,expected:"")
+                restored[.init(record)] = record
+            }
+            for group in backup.lists {
+                let list = try createList(name:group.name)
+                for key in group.members {
+                    guard let record = restored[key] else { throw CatalogError.invalidImport }
+                    try addToList(record,list:list)
+                }
+            }
+            try execute("COMMIT")
+        } catch {
+            try? execute("ROLLBACK")
+            throw error
         }
     }
 }
