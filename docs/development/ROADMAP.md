@@ -20,3 +20,5 @@
 ## Required guest behavior
 
 No external login is required for permitted guest catalog browsing/search. Do not redirect anonymous readers to external login. Private account data always requires authorization; storage defaults to private and preview must not persist. Future UI must distinguish public/guest-visible metadata from private library/account data. External guest search is conditional on a verified permitted interface, not a workaround for login restrictions.
+
+First review CI run 46235807092 passed all three jobs. Second review adds local collection management, private library filters/pagination, sync-history pagination and bounded export queries; CI pending. Do not start 0.7.0 before prior-stage review gates.
