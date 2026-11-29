@@ -31,7 +31,7 @@ class Handler(BaseHTTPRequestHandler):
     def send_bytes(self, status, data, content_type):
         self.send_response(status)
         self.send_header("Content-Type", content_type)
-        self.send_header("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
+        self.send_header("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; img-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
@@ -90,7 +90,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["serve", "migrate", "seed-demo", "account-key-init", "account-demo", "accounts", "account-disconnect", "collection-import", "collection-create", "collections", "collection-items", "collection-remove", "library", "favorite", "record-status", "follow", "follows", "sync-preview", "sync-stage", "sync-history", "sync-resolve", "title-edit", "title-unlock", "export", "note", "note-set", "catalog-import", "collection-add", "collection-rename", "doctor", "backup", "backup-verify", "backup-restore", "desktop", "sync-run", "knowledge-export", "knowledge-profile", "notion-login", "notion-sync", "notion-refresh", "notion-pages", "notion-check", "notion-history", "notion-delivery", "notion-reconcile"], nargs="?", default="serve")
+    parser.add_argument("action", choices=["serve", "migrate", "seed-demo", "account-key-init", "account-demo", "accounts", "account-disconnect", "collection-import", "collection-create", "collections", "collection-items", "collection-remove", "library", "favorite", "record-status", "follow", "follows", "sync-preview", "sync-stage", "sync-history", "sync-resolve", "title-edit", "title-unlock", "export", "note", "note-set", "catalog-import", "collection-add", "collection-rename", "doctor", "backup", "backup-verify", "backup-restore", "desktop", "sync-run", "knowledge-export", "knowledge-profile", "notion-login", "notion-sync", "notion-refresh", "notion-pages", "notion-check", "notion-history", "notion-delivery", "notion-reconcile", "private-web"], nargs="?", default="serve")
     parser.add_argument("--demo-provider", action="store_true", help="Enable synthetic demo only")
     parser.add_argument("--account-id", help="Local account ID for authorized account operations")
     parser.add_argument("--delivery-id", help="Local Notion delivery receipt ID")
@@ -321,6 +321,9 @@ def main():
         elif args.action == "seed-demo":
             store.save((Record("fixture", "DEMO-001", "Synthetic museum catalog example"),),
                        policy=StoragePolicy.SAVE, guest_visible=True)
+        elif args.action == "private-web":
+            from javconnect.private_web import serve_private
+            serve_private(engine)
         elif args.action == "desktop":
             try:
                 from javconnect.desktop import launch

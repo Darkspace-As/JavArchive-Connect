@@ -1,6 +1,6 @@
 """Local responsive, read-only workspace; all record values use textContent."""
 HTML = """<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>JavConnect · 本地资料工作台</title><link rel="stylesheet" href="/app.css"><script defer src="/app.js"></script></head>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>JavConnect · 本地资料工作台</title><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#245c52"><link rel="stylesheet" href="/app.css"><script defer src="/app.js"></script></head>
 <body><a class="skip" href="#main">跳至主要内容</a><div class="shell">
 <aside class="sidebar"><div class="brand"><span class="mark" aria-hidden="true">J</span><div><strong>JavConnect</strong><small>本地资料工作台</small></div></div>
 <nav class="navigation" aria-label="主导航"><a href="#home" data-view="home">首页</a><a href="#search" data-view="search">资料搜索</a><a href="#about" data-view="about">关于与使用说明</a></nav>
@@ -107,7 +107,33 @@ $('detail').addEventListener('close',()=>{++detailSeq;});
 document.querySelector('.skip').addEventListener('click',e=>{e.preventDefault();$('main').focus();});
 window.addEventListener('hashchange',navigate);
 renderHistory();navigate();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});
 """
 ASSETS = {"/": ("text/html; charset=utf-8", HTML.encode()),
           "/app.css": ("text/css; charset=utf-8", CSS.encode()),
           "/app.js": ("text/javascript; charset=utf-8", JS.encode())}
+
+# Guest-only offline shell; never cache API data, queries, or private workspace.
+import json as _json
+from javconnect import __version__ as _version
+
+_ICON = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="38" fill="#245c52"/><path d="M109 45h25v64c0 29-15 43-41 43-18 0-31-8-39-23l20-12c5 10 11 13 19 13 11 0 16-6 16-21z" fill="#fff"/></svg>"""
+_OFFLINE = """<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>JavConnect 离线</title><h1>本机服务暂不可用</h1><p>请重新启动本机服务后刷新。离线状态不会展示缓存的资料或私人数据。</p></html>"""
+_MANIFEST = {"id": "/", "name": "JavConnect 本地资料工作台", "short_name": "JavConnect",
+             "start_url": "/", "scope": "/", "display": "standalone", "lang": "zh-CN",
+             "background_color": "#f6f7f8", "theme_color": "#245c52",
+             "icons": [{"src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}]}
+_SW = """'use strict';
+const CACHE='javconnect-guest-shell-""" + _version + """';
+self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.add('/offline.html'))));
+self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('javconnect-guest-shell-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
+self.addEventListener('fetch',event=>{
+  const url=new URL(event.request.url);
+  if(event.request.method!=='GET'||url.origin!==self.location.origin||url.pathname!=='/'||url.search||event.request.mode!=='navigate')return;
+  event.respondWith(fetch(event.request).catch(()=>caches.match('/offline.html')));
+});
+"""
+ASSETS.update({"/manifest.webmanifest": ("application/manifest+json", _json.dumps(_MANIFEST, ensure_ascii=False).encode()),
+               "/icon.svg": ("image/svg+xml", _ICON.encode()),
+               "/offline.html": ("text/html; charset=utf-8", _OFFLINE.encode()),
+               "/sw.js": ("text/javascript; charset=utf-8", _SW.encode())})

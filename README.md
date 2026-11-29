@@ -6,7 +6,7 @@
 
 连接授权资料来源、私人资料库与个人知识管理工具。
 
-![Version](https://img.shields.io/badge/version-0.9.1-blue)
+![Version](https://img.shields.io/badge/version-0.9.6-blue)
 ![Python](https://img.shields.io/badge/Python-3.12+-3776AB)
 ![Status](https://img.shields.io/badge/status-development-lightgrey)
 
@@ -124,6 +124,10 @@ python -m javconnect serve
 
 新增每页数量切换、会话内最多 5 条最近查询、清空记录、失败重试和分页范围提示。搜索历史仅在当前页面内存，不写浏览器存储。新增 Chromium/WebKit 浏览器 CI，实机 Safari 与 iOS 尚待验收。
 
+## 独立私人 Web 工作台（v0.9.2–0.9.5）
+
+运行 `javconnect private-web` 后在同一设备打开 `http://127.0.0.1:8767/`，输入终端显示的临时令牌。支持已有私人资料、收藏、清单、状态、笔记、账号状态和文件导出；Notion 已授权账号可直接同步。首次授权仍通过本机 CLI 完成。Obsidian 由浏览器下载文件，不登录。游客 `serve` 独立只读，增加 PWA manifest 与仅静态离线提示缓存。详见 [联合版本指南](docs/architecture/private-web.md)。
+
 ## 工程结构
 
 ```text
@@ -142,3 +146,7 @@ docs/                # 架构、路线图、开发日志
 ## License
 
 许可证待所有者确定，当前私有开发，不自动授予第三方资料或代码使用权。
+
+## v0.9.6 联合版本修补
+
+私人网页在会话到期时清空本地显示；Notion 同步使用短期一次性预览凭据与内容摘要校验，资料改变需重新预览。浏览器测试改用真实本机服务器 503 并检查 Service Worker 缓存。首次授权、PDF、导入等仍使用既有 CLI/桌面；真实设备与远程授权待验收。

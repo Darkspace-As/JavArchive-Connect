@@ -60,3 +60,7 @@ v0.8.1 CI 46240920094 passed all four jobs; PR #9 merged. v0.8.2 candidate adds 
 v0.8.2 CI 46241246363 passed all four jobs, PR #10 merged. v0.9.0 begins independent local Web workspace with home/navigation and public ordinary metadata search, including part of v0.9.1 scope. Private Web UI, authentication, PWA and real browser/device acceptance remain pending.
 
 v0.9.0 CI 46241661652 passed four jobs; PR #11 merged. v0.9.1 candidate improves local ordinary metadata search and adds Chromium/WebKit automation. New CI pending; next v0.9.2 requires private local session design before personal Web views. Real devices and remote authorization remain unverified.
+
+v0.9.1 CI 46242000228 passed five jobs and PR #12 merged. Combined v0.9.2–0.9.5 candidate adds private local workspace, account settings, file export and authorized Notion page sync UI, guest manifest and offline notice. Notion first login remains CLI, real authorization, mobile/PWA installation and original host integration pending. New CI pending.
+
+v0.9.5 CI 46242647711: four jobs passed; browser job failed WebKit retry assertion. v0.9.6 repairs the test using real fixture HTTP 503 and hardens private expiration and preview binding. New CI pending; actual OAuth, PWA/iOS and original host remain unverified. Next native foundation only after combined candidate acceptance.
