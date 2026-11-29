@@ -50,6 +50,11 @@ final class WorkspaceModel: ObservableObject {
         return inserted
     }
 
+    func restoreBackup(_ backup: PrivateLibraryBackup) throws {
+        try catalog().restorePrivateBackup(backup)
+        count = try catalog().count()
+    }
+
     func importRecords(_ records: [LocalRecord]) throws -> Int {
         guard let store else { throw CatalogError.storageUnavailable }
         let inserted = try store.addBatch(records)
@@ -108,6 +113,7 @@ struct RootView: View {
                         Text("仅为界面遮挡，不是身份验证，也不能保证系统截图被阻止。").font(.caption)
                     }
                     Section("授权与数据") {
+                        NavigationLink { PrivateBackupView(model:model) } label: { Label("备份与恢复",systemImage:"externaldrive") }
                         NavigationLink { ConnectionStatusView() } label: { Label("授权连接",systemImage:"person.crop.circle") }
                         Button { selection = 1 } label: { Label("导入或新增资料",systemImage:"folder") }
                         Button { selection = 3 } label: { Label("文件导出与知识库",systemImage:"square.and.arrow.up") }
