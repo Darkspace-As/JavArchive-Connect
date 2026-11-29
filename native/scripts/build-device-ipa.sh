@@ -28,6 +28,10 @@ test -f "$plist"
 test -s "$app/Assets.car"
 icon_name="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIcons:CFBundlePrimaryIcon:CFBundleIconName' "$plist")"
 [[ "$icon_name" == AppIcon ]]
+for name in Icon02 Icon03 Icon04 Icon05 Icon06 Icon07 Icon08 Icon09; do
+  /usr/libexec/PlistBuddy -c "Print :CFBundleIcons:CFBundleAlternateIcons:$name" "$plist" >/dev/null
+  echo "Verified alternate icon: $name"
+done
 platform="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleSupportedPlatforms:0' "$plist")"
 [[ "$platform" == iPhoneOS ]]
 exe="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$plist")"
