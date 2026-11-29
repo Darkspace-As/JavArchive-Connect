@@ -9,7 +9,7 @@ final class FirstLaunchTests: XCTestCase {
         let app = XCUIApplication()
         app.launch()
         XCTAssertTrue(app.navigationBars["JavConnect"].waitForExistence(timeout:15))
-        XCTAssertTrue(app.staticTexts["离线演示资料"].waitForExistence(timeout:10))
+        XCTAssertTrue(app.staticTexts["离线资料 · 仅本机"].waitForExistence(timeout:10))
         let field = app.textFields["home.sampleSearch"]
         XCTAssertTrue(field.waitForExistence(timeout:5))
         field.tap()
