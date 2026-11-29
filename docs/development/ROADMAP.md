@@ -50,3 +50,5 @@ v0.7.2 CI #186 failed during test collection (malformed version string); wheel p
 v0.7.3 CI 46239351466 passed all four jobs, PR #5 merged. v0.7.4 candidate adds explicit renewal, page search and reconciliation. Persistent remote record mapping, concurrent idempotency, true client and device acceptance remain pending.
 
 v0.7.4 CI 46239750081 passed all four jobs and PR #6 merged. v0.7.5 adds durable local receipts and record-to-batch page associations. Remote item-level editing, concurrent cross-device idempotency and live acceptance are not implemented; CI pending.
+
+v0.7.5 CI 46240201453 passed four jobs and PR #7 merged. v0.8.0 candidate provides host-independent public metadata contract and read-only local subprocess. Actual host interoperability, real source authorization, UI/device acceptance remain unverified. New CI pending.
