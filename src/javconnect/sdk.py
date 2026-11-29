@@ -4,6 +4,16 @@ from enum import StrEnum
 from typing import Protocol
 
 
+def valid_text(value, limit, *, allow_empty=False):
+    if not isinstance(value, str) or len(value) > limit or (not allow_empty and not value.strip()):
+        return False
+    try:
+        value.encode('utf-8')
+    except UnicodeError:
+        return False
+    return '\x00' not in value
+
+
 class StoragePolicy(StrEnum):
     PREVIEW = "preview"
     SAVE = "save"
@@ -17,7 +27,7 @@ class Record:
 
     def __post_init__(self) -> None:
         for field, limit in ((self.source, 80), (self.external_id, 200), (self.title, 500)):
-            if not isinstance(field, str) or not field.strip() or len(field) > limit:
+            if not valid_text(field, limit):
                 raise ValueError("Invalid record field")
 
 
@@ -45,7 +55,7 @@ class SearchQuery:
     offset: int = 0
 
     def __post_init__(self):
-        if not isinstance(self.query, str) or len(self.query) > 200:
+        if not valid_text(self.query, 200, allow_empty=True):
             raise ValueError("Invalid query")
         if self.scope not in ("local", "demo", "all"):
             raise ValueError("Invalid scope")
@@ -71,7 +81,7 @@ class AccountGrant:
 
     def __post_init__(self):
         for value, limit in ((self.provider, 80), (self.subject, 200)):
-            if not isinstance(value, str) or not value.strip() or len(value) > limit:
+            if not valid_text(value, limit):
                 raise ValueError("Invalid account identity")
         if type(self.expires_at) is not int or not 0 < self.expires_at < 2**63:
             raise ValueError("Invalid expiration")
@@ -92,7 +102,7 @@ class CollectionSnapshot:
     records: tuple[Record, ...]
 
     def __post_init__(self):
-        if not isinstance(self.name, str) or not self.name.strip() or len(self.name) > 200:
+        if not valid_text(self.name, 200):
             raise ValueError("Invalid collection name")
         if not isinstance(self.records, tuple) or len(self.records) > 500:
             raise ValueError("Invalid collection size")
