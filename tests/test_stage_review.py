@@ -64,3 +64,26 @@ def test_read_commands_do_not_create_catalog(tmp_path, monkeypatch):
                                 capture_output=True, timeout=10)
         assert result.returncode != 0
         assert not db.exists()
+
+
+def test_guest_catalog_import_is_explicit(tmp_path, monkeypatch):
+    db = tmp_path / "catalog.sqlite"
+    monkeypatch.setenv("JAVCONNECT_DATABASE_URL", f"sqlite:///{db}")
+    payload = tmp_path / "museum.json"
+    payload.write_text(json.dumps({"name": "Public museum", "records": [
+        {"source": "fixture", "external_id": "A", "title": "Museum catalog"}]}))
+    def run(*args):
+        return subprocess.run([sys.executable, "-m", "javconnect", *args],
+                              capture_output=True, text=True)
+    assert json.loads(run("catalog-import", "--file", str(payload)).stdout)["saved"] is False
+    assert not db.exists()
+    assert run("catalog-import", "--file", str(payload), "--save").returncode != 0
+    assert not db.exists()
+    assert run("migrate").returncode == 0
+    assert run("catalog-import", "--file", str(payload), "--save", "--guest-visible").returncode == 0
+    from javconnect.storage import Store
+    engine = sa.create_engine(f"sqlite:///{db}")
+    try:
+        assert Store(engine).guest_page()[0]["title"] == "Museum catalog"
+    finally:
+        engine.dispose()
