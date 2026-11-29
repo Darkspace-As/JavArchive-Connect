@@ -6,7 +6,7 @@
 
 连接授权资料来源、私人资料库与个人知识管理工具。
 
-![Version](https://img.shields.io/badge/version-0.7.4-blue)
+![Version](https://img.shields.io/badge/version-0.7.5-blue)
 ![Python](https://img.shields.io/badge/Python-3.12+-3776AB)
 ![Status](https://img.shields.io/badge/status-development-lightgrey)
 
@@ -84,7 +84,7 @@ python -m javconnect serve
 
 运行 `javconnect desktop` 打开可选 Tkinter 桌面窗口（需要 Python Tk 和图形环境），支持授权本地 JSON 导入预览、私人资料筛选、收藏、状态、笔记、加入清单、离线同步预览与文件导出。游客网页保持只读；窗口不监听网络。`javconnect sync-run --file snapshot.json` 预览，显式 `--save --receipt-dir ./private-runs` 生成待审核变更及私有运行回执。`javconnect export --all-records --format pdf --font ./font.ttf --render-preview` 验证内存渲染，不输出文件。中文 PDF 仍需合适字体。详见 [本机工作台](docs/architecture/local-workspace.md)。
 
-## 知识库集成（v0.7.4）
+## 知识库集成（v0.7.5）
 
 `javconnect knowledge-export --target obsidian --all-records --output ./vault/imports` 预览，追加 `--write` 才创建 Markdown 文件。`--target notion` 仅保留为兼容旧工作流的 CSV 导出；Notion 主流程改为 `javconnect notion-login --save` 授权登录与 `javconnect notion-sync --parent-page UUID --all-records --account-id ID --write` 直接同步。相同文件跳过，冲突不覆盖；Obsidian 可明确选择 `--conflict-copy` 生成独立版本副本。桌面工作台也提供入口；Notion 官方 OAuth/API 已有候选实现，尚无真实账号端到端验收。详见 [知识库交付](docs/architecture/knowledge.md)。
 
@@ -99,6 +99,10 @@ python -m javconnect serve
 ## Notion 授权维护
 
 `javconnect notion-refresh --account-id ID --save` 显式续期，`javconnect notion-pages --account-id ID --query TITLE` 列出授权页面，`javconnect notion-check --account-id ID --parent-page UUID --all-records` 只读核对同一批次是否已存在。遇到不明确的写入结果先核对再人工决定，不自动重试。详见 [Notion 同步指南](docs/architecture/notion-sync.md)。
+
+## Notion 同步记录
+
+升级前备份数据库，再运行 `javconnect migrate`。新建同步批次会记录本地资料 ID、账号、目标页、摘要、状态及返回页 ID；重复的同一批次不自动发送。`javconnect notion-history` 查看历史；`javconnect notion-delivery --delivery-id ID` 查看关联；`javconnect notion-reconcile --delivery-id ID --save` 只读核对远端后保存本地结果。Obsidian 继续本地文件交付。
 
 ## 工程结构
 
