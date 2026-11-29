@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — Guest-first home layout
+
+- Move optional connection management out of the first screen, keep default guest preview visible without credentials, refine header and shortcut layout, and update UI regression tests. Existing synthetic data remains labeled; no new remote data or authentication behavior. CI and device verification pending.
+
 ## Unreleased — Native three-tab navigation candidate
 
 - Restore the original optional provider entry and connection management under the home tabs, with local-only credential status. Preserve the existing API behavior; no automatic requests or live validation.

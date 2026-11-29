@@ -66,10 +66,16 @@ struct PreviewHomeView: View {
     @State private var showCreators = false
     @State private var showCategories = false
     @State private var reviewPeriod = "上周"
+    @Environment(\.colorScheme) private var colorScheme
+
+    private var homeBackground: Color {
+        colorScheme == .dark ? Color(uiColor: .systemBackground) : Color(red: 0.97, green: 0.97, blue: 0.97)
+    }
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
+                homeHeader
                 HStack(spacing: 0) {
                     ForEach(PreviewSection.allCases) { item in
                         Button {
@@ -91,9 +97,6 @@ struct PreviewHomeView: View {
                     }
                 }.padding(.top, 12)
                 Divider()
-                HomeJavDBSourceLink(model: model)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 8)
                 if searchVisible {
                     HStack(spacing: 10) {
                         Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
@@ -118,11 +121,14 @@ struct PreviewHomeView: View {
                             if section == .recommended {
                                 quickActions
                                 HStack {
-                                    Text("近期更新 · 演示").font(.title2.bold())
+                                    Text("近期更新").font(.title2.bold())
                                     Spacer()
-                                    Button("全部 ›") { category = "全部" }.foregroundStyle(.secondary)
+                                    Button("全部 ›") { category = "全部"; sampleQuery = "" }.foregroundStyle(.secondary)
                                 }
                                 categoryStrip
+                                Text("访客浏览 · 内置演示资料")
+                                    .font(.caption).foregroundStyle(.secondary)
+                                    .accessibilityIdentifier("home.guest.notice")
                             }
                             if section == .reviews {
                                 reviewContent
@@ -137,30 +143,17 @@ struct PreviewHomeView: View {
                                     }
                                 }
                             }
-                            Text("本机合成示例 · 与在线结果分离")
+                            Text("内置示例不代表真实在线数据；不需要账号，也不会自动保存。")
                                 .font(.caption).foregroundStyle(.secondary)
-                        }.padding(16)
+                        }.padding(.horizontal, 16).padding(.top, 16).padding(.bottom, 20)
                             .frame(maxWidth: 920)
                             .frame(maxWidth: .infinity)
                     }
                 }
             }
-            .background(Color(uiColor: .systemBackground))
-            .navigationTitle("JavConnect")
-            .navigationBarTitleDisplayMode(.large)
+            .background(homeBackground)
+            .toolbar(.hidden, for: .navigationBar)
             .onAppear { model.open() }
-            .toolbar {
-                ToolbarItemGroup(placement: .topBarTrailing) {
-                    Button {
-                        searchVisible = true; section = .recommended; category = "全部"
-                    } label: { Image(systemName: "magnifyingglass") }
-                        .accessibilityLabel("搜索").accessibilityIdentifier("home.search")
-                    Button { selection = 1 } label: { Image(systemName: "folder") }
-                        .accessibilityLabel("本地资料")
-                    Button { selection = 2 } label: { Image(systemName: "gearshape") }
-                        .accessibilityLabel("设置")
-                }
-            }
             .sheet(item: $selectedEntry) { entry in
                 NavigationStack {
                     PreviewEntryDetailView(model: model, entry: entry)
@@ -202,6 +195,26 @@ struct PreviewHomeView: View {
         }
     }
 
+    private var homeHeader: some View {
+        HStack(spacing: 22) {
+            Text("JavConnect").font(.system(size: 28, weight: .bold))
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("home.title")
+            Spacer(minLength: 8)
+            Button {
+                searchVisible = true; section = .recommended; category = "全部"
+            } label: { Image(systemName: "magnifyingglass").font(.system(size: 24, weight: .medium)) }
+                .accessibilityLabel("搜索").accessibilityIdentifier("home.search")
+            Button { selection = 1 } label: { Image(systemName: "folder").font(.system(size: 23, weight: .medium)) }
+                .accessibilityLabel("本地资料")
+            Button { selection = 2 } label: { Image(systemName: "gearshape").font(.system(size: 23, weight: .medium)) }
+                .accessibilityLabel("设置")
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 19)
+    }
+
     private var quickActions: some View {
         HStack(spacing: 12) {
             quickAction("全部", "rectangle.stack") { category = "全部"; sampleQuery = "" }
@@ -218,9 +231,10 @@ struct PreviewHomeView: View {
                 Text(label).font(.caption).foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity)
-            .frame(height: 62)
-            .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 14))
-            .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Color.secondary.opacity(0.12)) }
+            .frame(height: 64)
+            .background(homeBackground, in: RoundedRectangle(cornerRadius: 14))
+            .overlay { RoundedRectangle(cornerRadius: 14).strokeBorder(Color.secondary.opacity(0.16)) }
+            .shadow(color: Color.black.opacity(colorScheme == .dark ? 0.0 : 0.08), radius: 2, y: 2)
         }.buttonStyle(.plain)
     }
 
@@ -346,7 +360,7 @@ struct PreviewHomeView: View {
             VStack(alignment: .leading, spacing: 6) {
                 ZStack(alignment: .topLeading) {
                     ZStack {
-                        RoundedRectangle(cornerRadius: 12).fill(entry.tint.gradient)
+                        RoundedRectangle(cornerRadius: 8).fill(entry.tint.gradient)
                         Image(systemName: entry.symbol)
                             .font(.system(size: 34, weight: .medium))
                             .foregroundStyle(.white)

@@ -70,7 +70,7 @@ struct HierarchicalSettings: View {
         NavigationStack {
             List {
                 Section {
-                    NavigationLink { ConnectionStatusView() } label: {
+                    NavigationLink { ConnectionStatusView(model: model) } label: {
                         WorkspaceMenuRow(title: "账号管理", subtitle: "本机身份、授权及连接状态", symbol: "person.crop.circle")
                     }.accessibilityIdentifier("settings.accounts")
                     NavigationLink {
