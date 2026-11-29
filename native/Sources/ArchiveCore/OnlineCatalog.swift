@@ -37,15 +37,21 @@ public struct CatalogSourcePermissions: Equatable, Sendable {
     public let metadataDisplay: CatalogPermissionStatus
     public let privateSave: CatalogPermissionStatus
     public let cache: CatalogCachePermission
+    public let mediaPlayback: CatalogPermissionStatus
+    public let browsingHistory: CatalogPermissionStatus
 
     public init(networkRequests: CatalogPermissionStatus = .unverified,
                 metadataDisplay: CatalogPermissionStatus = .unverified,
                 privateSave: CatalogPermissionStatus = .unverified,
-                cache: CatalogCachePermission = .unverified) {
+                cache: CatalogCachePermission = .unverified,
+                mediaPlayback: CatalogPermissionStatus = .unverified,
+                browsingHistory: CatalogPermissionStatus = .unverified) {
         self.networkRequests = networkRequests
         self.metadataDisplay = metadataDisplay
         self.privateSave = privateSave
         self.cache = cache
+        self.mediaPlayback = mediaPlayback
+        self.browsingHistory = browsingHistory
     }
 
     public static let unverified = CatalogSourcePermissions()
@@ -299,6 +305,75 @@ public struct CatalogReviewsPage: Equatable, Sendable {
         self.reviews = reviews
         self.page = page
         self.nextPage = nextPage
+    }
+}
+
+public struct CatalogHotReviewsRequest: Equatable, Hashable, Sendable {
+    public let period: CatalogRankingPeriod
+    public let page: Int
+    public let pageSize: Int
+
+    public init(period: CatalogRankingPeriod = .weekly, page: Int = 1, pageSize: Int = 20) throws {
+        guard (1...10_000).contains(page), (1...100).contains(pageSize) else {
+            throw OnlineCatalogFailure.invalidRequest
+        }
+        self.period = period
+        self.page = page
+        self.pageSize = pageSize
+    }
+}
+
+public struct CatalogHotReview: Equatable, Identifiable, Sendable {
+    public let itemIdentity: CatalogItemIdentity
+    public let itemTitle: String
+    public let review: CatalogReview
+
+    public var id: String { "\(itemIdentity.sourceID):\(itemIdentity.value):\(review.id)" }
+
+    public init(itemIdentity: CatalogItemIdentity, itemTitle: String, review: CatalogReview) throws {
+        guard (1...500).contains(itemTitle.unicodeScalars.count), !itemTitle.contains("\0"),
+              !itemTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            throw OnlineCatalogFailure.invalidResponse
+        }
+        self.itemIdentity = itemIdentity
+        self.itemTitle = itemTitle
+        self.review = review
+    }
+}
+
+public struct CatalogHotReviewsPage: Equatable, Sendable {
+    public let reviews: [CatalogHotReview]
+    public let page: Int
+    public let nextPage: Int?
+
+    public init(reviews: [CatalogHotReview], page: Int, nextPage: Int? = nil) throws {
+        guard (1...10_000).contains(page), reviews.count <= 100,
+              nextPage.map({ $0 > page && $0 <= 10_000 }) ?? true else {
+            throw OnlineCatalogFailure.invalidResponse
+        }
+        var seen = Set<String>()
+        self.reviews = reviews.filter { seen.insert($0.id).inserted }
+        self.page = page
+        self.nextPage = nextPage
+    }
+}
+
+/// An upstream-issued URL is accepted only over HTTPS. The provider and descriptor
+/// remain responsible for proving that playback is licensed and allowed.
+public struct CatalogPlaybackAsset: Equatable, Sendable {
+    public let identity: CatalogItemIdentity
+    public let url: URL
+    public let contentType: String?
+
+    public init(identity: CatalogItemIdentity, url: URL, contentType: String? = nil) throws {
+        guard url.scheme?.lowercased() == "https", url.host != nil,
+              url.user == nil, url.password == nil, url.fragment == nil,
+              contentType.map({ $0.unicodeScalars.count <= 120 && !$0.contains("\r") && !$0.contains("\n") }) ?? true else {
+            throw OnlineCatalogFailure.invalidResponse
+        }
+        self.identity = identity
+        self.url = url
+        self.contentType = contentType
     }
 }
 

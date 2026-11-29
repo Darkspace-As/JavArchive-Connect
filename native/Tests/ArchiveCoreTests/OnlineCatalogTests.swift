@@ -7,6 +7,11 @@ final class OnlineCatalogTests: XCTestCase {
         let repository = OnlineCatalogRepository()
         let request = try CatalogSearchRequest(query: "SYNTH-1")
         await assertFailure(.noProvider) { try await repository.search(request) }
+        await assertFailure(.noProvider) { try await repository.hotReviews(CatalogHotReviewsRequest()) }
+        let identity = try CatalogItemIdentity(sourceID: "fixture", value: "SYNTH-1")
+        await assertFailure(.noProvider) { try await repository.playbackAsset(for: identity) }
+        let canPlay = await repository.canRequestPlayback(for: identity)
+        XCTAssertFalse(canPlay)
     }
 
     func testUnverifiedCapabilityFailsBeforeProviderIsCalled() async throws {
@@ -94,6 +99,7 @@ final class OnlineCatalogTests: XCTestCase {
         let search = try CatalogSearchRequest(query: "SYNTH-1")
         let ranking = try CatalogRankingRequest()
         let reviews = try CatalogReviewsRequest(identity: identity)
+        let hotReviews = try CatalogHotReviewsRequest()
 
         await assertFailure(.capabilityNotVerified(.publicBrowsing)) { try await repository.browse(browse) }
         await assertFailure(.capabilityNotVerified(.publicSearch)) { try await repository.search(search) }
@@ -101,6 +107,10 @@ final class OnlineCatalogTests: XCTestCase {
         await assertFailure(.capabilityNotVerified(.categories)) { try await repository.categories() }
         await assertFailure(.capabilityNotVerified(.rankings)) { try await repository.rankings(ranking) }
         await assertFailure(.capabilityNotVerified(.reviews)) { try await repository.reviews(reviews) }
+        await assertFailure(.capabilityNotVerified(.reviews)) { try await repository.hotReviews(hotReviews) }
+        await assertFailure(.capabilityNotVerified(.mediaPlayback)) { try await repository.playbackAsset(for: identity) }
+        let canPlay = await repository.canRequestPlayback(for: identity)
+        XCTAssertFalse(canPlay)
 
         let requestCount = await counter.value()
         XCTAssertEqual(requestCount, 0)
@@ -311,6 +321,126 @@ final class OnlineCatalogTests: XCTestCase {
         XCTAssertEqual(requestCount, 2)
     }
 
+    func testPlaybackRequiresExplicitCapabilityAndSeparatePlaybackPermission() async throws {
+        let identity = try CatalogItemIdentity(sourceID: "fixture", value: "SYNTH-1")
+        let counter = RequestCounter()
+        let playbackPermissions = CatalogSourcePermissions(
+            networkRequests: .permitted,
+            metadataDisplay: .permitted,
+            privateSave: .unverified,
+            cache: .prohibited,
+            mediaPlayback: .unverified
+        )
+        let provider = try fixtureProvider(
+            capabilities: [.mediaPlayback: .availableToGuests],
+            permissions: playbackPermissions,
+            counter: counter
+        )
+        let repository = OnlineCatalogRepository(providers: [provider])
+
+        let unverifiedCanPlay = await repository.canRequestPlayback(for: identity)
+        XCTAssertFalse(unverifiedCanPlay)
+        await assertFailure(.permissionNotVerified) {
+            try await repository.playbackAsset(for: identity)
+        }
+        let playbackCalls = await counter.value()
+        XCTAssertEqual(playbackCalls, 0, "Unverified playback permission must stop before the provider")
+    }
+
+    func testBrowsingHistoryRequiresSeparateExplicitPermissionWithoutCallingProvider() async throws {
+        let identity = try CatalogItemIdentity(sourceID: "fixture", value: "SYNTH-1")
+        let counter = RequestCounter()
+        let unverifiedProvider = try fixtureProvider(counter: counter)
+        let unverifiedRepository = OnlineCatalogRepository(providers: [unverifiedProvider])
+        let unverifiedHistory = await unverifiedRepository.canRecordBrowsingHistory(for: identity)
+        XCTAssertFalse(unverifiedHistory)
+
+        let permitted = CatalogSourcePermissions(
+            networkRequests: .permitted,
+            metadataDisplay: .permitted,
+            privateSave: .unverified,
+            cache: .prohibited,
+            browsingHistory: .permitted
+        )
+        let permittedProvider = try fixtureProvider(permissions: permitted, counter: counter)
+        let permittedRepository = OnlineCatalogRepository(providers: [permittedProvider])
+        let permittedHistory = await permittedRepository.canRecordBrowsingHistory(for: identity)
+        XCTAssertTrue(permittedHistory)
+        let providerCalls = await counter.value()
+        XCTAssertEqual(providerCalls, 0)
+    }
+
+    func testPlaybackRequiresHTTPSAndReturnsOnlyMatchingIdentity() async throws {
+        let identity = try CatalogItemIdentity(sourceID: "fixture", value: "SYNTH-1")
+        XCTAssertThrowsError(try CatalogPlaybackAsset(identity: identity, url: URL(string: "http://media.example/video.mp4")!))
+        XCTAssertThrowsError(try CatalogPlaybackAsset(identity: identity, url: URL(string: "https://user:pass@media.example/video.mp4")!))
+
+        let permissions = CatalogSourcePermissions(
+            networkRequests: .permitted,
+            metadataDisplay: .permitted,
+            privateSave: .unverified,
+            cache: .prohibited,
+            mediaPlayback: .permitted
+        )
+        let capabilities: [CatalogCapability: CatalogCapabilityAvailability] = [.mediaPlayback: .availableToGuests]
+        let counter = RequestCounter()
+        let provider = try fixtureProvider(capabilities: capabilities, permissions: permissions, counter: counter)
+        let repository = OnlineCatalogRepository(providers: [provider])
+
+        let canPlay = await repository.canRequestPlayback(for: identity)
+        XCTAssertTrue(canPlay)
+        let asset = try await repository.playbackAsset(for: identity)
+        XCTAssertEqual(asset.identity, identity)
+        XCTAssertEqual(asset.url.scheme, "https")
+        let playbackCalls = await counter.value()
+        XCTAssertEqual(playbackCalls, 1)
+    }
+
+    func testPlaybackRejectsProviderResponseForAnotherIdentity() async throws {
+        let identity = try CatalogItemIdentity(sourceID: "fixture", value: "SYNTH-1")
+        let wrongIdentity = try CatalogItemIdentity(sourceID: "fixture", value: "OTHER-1")
+        let permissions = CatalogSourcePermissions(
+            networkRequests: .permitted,
+            metadataDisplay: .permitted,
+            cache: .prohibited,
+            mediaPlayback: .permitted
+        )
+        let counter = RequestCounter()
+        let provider = try fixtureProvider(
+            capabilities: [.mediaPlayback: .availableToGuests],
+            permissions: permissions,
+            counter: counter,
+            playbackIdentityOverride: wrongIdentity
+        )
+        let repository = OnlineCatalogRepository(providers: [provider])
+
+        await assertFailure(.invalidResponse) { try await repository.playbackAsset(for: identity) }
+        let calls = await counter.value()
+        XCTAssertEqual(calls, 1)
+    }
+
+    func testHotReviewsRejectCrossSourceItemsAndReturnVerifiedTypedPages() async throws {
+        let counter = RequestCounter()
+        let capabilities: [CatalogCapability: CatalogCapabilityAvailability] = [.reviews: .availableToGuests]
+        let provider = try fixtureProvider(capabilities: capabilities, counter: counter, hotReviewSourceID: "other-source")
+        let repository = OnlineCatalogRepository(providers: [provider])
+
+        await assertFailure(.invalidResponse) {
+            try await repository.hotReviews(CatalogHotReviewsRequest())
+        }
+        let invalidSourceCalls = await counter.value()
+        XCTAssertEqual(invalidSourceCalls, 1)
+
+        let validCounter = RequestCounter()
+        let validProvider = try fixtureProvider(capabilities: capabilities, counter: validCounter)
+        let validRepository = OnlineCatalogRepository(providers: [validProvider])
+        let response = try await validRepository.hotReviews(CatalogHotReviewsRequest(period: .monthly))
+        XCTAssertEqual(response.value.page, 1)
+        XCTAssertEqual(response.value.reviews.first?.itemIdentity.sourceID, "fixture")
+        let validSourceCalls = await validCounter.value()
+        XCTAssertEqual(validSourceCalls, 1)
+    }
+
     func testAllVerifiedFixtureOperationsReturnTypedLiveResults() async throws {
         let counter = RequestCounter()
         let capabilities: [CatalogCapability: CatalogCapabilityAvailability] = [
@@ -331,6 +461,7 @@ final class OnlineCatalogTests: XCTestCase {
         let categories = try await repository.categories()
         let rankings = try await repository.rankings(CatalogRankingRequest())
         let reviews = try await repository.reviews(CatalogReviewsRequest(identity: identity))
+        let hotReviews = try await repository.hotReviews(CatalogHotReviewsRequest())
 
         XCTAssertEqual(browse.origin, .live)
         XCTAssertEqual(search.origin, .live)
@@ -338,8 +469,9 @@ final class OnlineCatalogTests: XCTestCase {
         XCTAssertEqual(categories.value.first?.id, "fixture-category")
         XCTAssertEqual(rankings.origin, .live)
         XCTAssertEqual(reviews.value.identity, identity)
+        XCTAssertEqual(hotReviews.value.reviews.first?.itemIdentity, identity)
         let requestCount = await counter.value()
-        XCTAssertEqual(requestCount, 6)
+        XCTAssertEqual(requestCount, 7)
     }
 
     func testOnlineSearchDoesNotMutatePrivateSQLite() async throws {
@@ -478,6 +610,8 @@ final class OnlineCatalogTests: XCTestCase {
         itemSourceID: String? = nil,
         itemValue: String = "SYNTH-1",
         reviewIdentityOverride: CatalogItemIdentity? = nil,
+        hotReviewSourceID: String? = nil,
+        playbackIdentityOverride: CatalogItemIdentity? = nil,
         delayNanoseconds: UInt64 = 0
     ) throws -> FixtureProvider {
         let descriptor = CatalogProviderDescriptor(
@@ -495,6 +629,8 @@ final class OnlineCatalogTests: XCTestCase {
             item: item,
             page: page,
             reviewIdentityOverride: reviewIdentityOverride,
+            hotReviewSourceID: hotReviewSourceID,
+            playbackIdentityOverride: playbackIdentityOverride,
             delayNanoseconds: delayNanoseconds
         )
     }
@@ -525,6 +661,8 @@ private struct FixtureProvider: CatalogProvider {
     let item: OnlineCatalogItem
     let page: CatalogPage
     let reviewIdentityOverride: CatalogItemIdentity?
+    let hotReviewSourceID: String?
+    let playbackIdentityOverride: CatalogItemIdentity?
     let delayNanoseconds: UInt64
 
     func browse(_ request: CatalogBrowseRequest) async throws -> CatalogPage {
@@ -561,6 +699,23 @@ private struct FixtureProvider: CatalogProvider {
             identity: reviewIdentityOverride ?? request.identity,
             reviews: [],
             page: request.page
+        )
+    }
+
+    func hotReviews(_ request: CatalogHotReviewsRequest) async throws -> CatalogHotReviewsPage {
+        await counter.increment()
+        let identity = try CatalogItemIdentity(sourceID: hotReviewSourceID ?? descriptor.identifier, value: "SYNTH-1")
+        let review = try CatalogReview(id: "fixture-review", author: "Fixture reader", content: "Synthetic review fixture")
+        let featured = try CatalogHotReview(itemIdentity: identity, itemTitle: "Synthetic fixture title", review: review)
+        return try CatalogHotReviewsPage(reviews: [featured], page: request.page)
+    }
+
+    func playbackAsset(for identity: CatalogItemIdentity) async throws -> CatalogPlaybackAsset {
+        await counter.increment()
+        return try CatalogPlaybackAsset(
+            identity: playbackIdentityOverride ?? identity,
+            url: URL(string: "https://media.example.invalid/fixture.mp4")!,
+            contentType: "video/mp4"
         )
     }
 }

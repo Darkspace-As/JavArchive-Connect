@@ -266,10 +266,13 @@ struct OnlineCatalogSearchView: View {
 
     private static let historyKey = "onlineCatalog.searchHistory"
     private let repository: OnlineCatalogRepository
+    private let historyStore: CatalogBrowsingHistoryStore
 
-    init(repository: OnlineCatalogRepository, workspace: WorkspaceModel) {
+    init(repository: OnlineCatalogRepository, workspace: WorkspaceModel,
+         historyStore: CatalogBrowsingHistoryStore) {
         self.repository = repository
         self.workspace = workspace
+        self.historyStore = historyStore
         self._model = StateObject(wrappedValue: OnlineCatalogSearchModel(repository: repository))
     }
 
@@ -296,6 +299,7 @@ struct OnlineCatalogSearchView: View {
                             OnlineCatalogDetailView(
                                 repository: repository,
                                 workspace: workspace,
+                                historyStore: historyStore,
                                 identity: item.identity,
                                 initialItem: item
                             )

@@ -47,6 +47,29 @@ final class FirstLaunchTests: XCTestCase {
         XCTAssertTrue(app.navigationBars["资料库"].waitForExistence(timeout: 5))
     }
 
+    func testExtensionTabsFailClosedWithoutVerifiedSource() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-home-ui-force-online"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["home.section.recommended"].waitForExistence(timeout: 10))
+
+        app.buttons["home.tab.rankings"].tap()
+        let rankingUnavailable = app.descendants(matching: .any)
+            .matching(identifier: "home.rankings.unavailable").firstMatch
+        XCTAssertTrue(rankingUnavailable.waitForExistence(timeout: 10))
+
+        app.buttons["home.tab.hotReviews"].tap()
+        let reviewsUnavailable = app.descendants(matching: .any)
+            .matching(identifier: "home.hotReviews.unavailable").firstMatch
+        XCTAssertTrue(reviewsUnavailable.waitForExistence(timeout: 10))
+
+        app.buttons["home.tab.footprints"].tap()
+        XCTAssertTrue(app.switches["home.footprints.toggle"].waitForExistence(timeout: 5))
+        let emptyFootprints = app.descendants(matching: .any)
+            .matching(identifier: "home.footprints.empty").firstMatch
+        XCTAssertTrue(emptyFootprints.waitForExistence(timeout: 5))
+    }
+
     func testGuestHomeLoadingEmptyAndErrorStates() throws {
         let cases = [
             ("loading", "home.state.loading"),

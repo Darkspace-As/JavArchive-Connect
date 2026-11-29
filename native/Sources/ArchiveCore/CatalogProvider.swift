@@ -13,6 +13,8 @@ public protocol CatalogProvider: Sendable {
     func categories() async throws -> [CatalogCategory]
     func rankings(_ request: CatalogRankingRequest) async throws -> CatalogPage
     func reviews(_ request: CatalogReviewsRequest) async throws -> CatalogReviewsPage
+    func hotReviews(_ request: CatalogHotReviewsRequest) async throws -> CatalogHotReviewsPage
+    func playbackAsset(for identity: CatalogItemIdentity) async throws -> CatalogPlaybackAsset
 }
 
 /// Optional operations fail closed. A provider must explicitly implement each
@@ -40,5 +42,13 @@ public extension CatalogProvider {
 
     func reviews(_ request: CatalogReviewsRequest) async throws -> CatalogReviewsPage {
         throw OnlineCatalogFailure.capabilityUnavailable(.reviews)
+    }
+
+    func hotReviews(_ request: CatalogHotReviewsRequest) async throws -> CatalogHotReviewsPage {
+        throw OnlineCatalogFailure.capabilityUnavailable(.reviews)
+    }
+
+    func playbackAsset(for identity: CatalogItemIdentity) async throws -> CatalogPlaybackAsset {
+        throw OnlineCatalogFailure.capabilityUnavailable(.mediaPlayback)
     }
 }

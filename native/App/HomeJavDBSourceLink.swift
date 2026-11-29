@@ -25,7 +25,8 @@ struct HomeJavDBSourceLink: View {
         HStack(spacing: 12) {
             NavigationLink {
                 if state == .stored {
-                    OnlineCatalogSearchView(repository: model.onlineCatalog, workspace: model)
+                    OnlineCatalogSearchView(repository: model.onlineCatalog, workspace: model,
+                                             historyStore: model.browsingHistory)
                 } else {
                     JavDBConnectionView(onStatusChange: reload)
                 }

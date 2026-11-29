@@ -82,6 +82,47 @@ public actor OnlineCatalogRepository {
         return CatalogRepositoryResult(value: page, origin: .live)
     }
 
+    public func hotReviews(_ request: CatalogHotReviewsRequest, sourceID: String? = nil) async throws -> CatalogRepositoryResult<CatalogHotReviewsPage> {
+        let provider = try authorizedProvider(for: .reviews, sourceID: sourceID)
+        let page = try await perform { try await provider.hotReviews(request) }
+        guard page.page == request.page,
+              page.reviews.allSatisfy({ $0.itemIdentity.sourceID == provider.descriptor.identifier }) else {
+            throw OnlineCatalogFailure.invalidResponse
+        }
+        return CatalogRepositoryResult(value: page, origin: .live)
+    }
+
+    /// This is a local descriptor check only; it never invokes the provider or
+    /// requests a media URL. The actual request is still gated in `playbackAsset`.
+    public func canRequestPlayback(for identity: CatalogItemIdentity) -> Bool {
+        let matches = providers.filter { $0.descriptor.identifier == identity.sourceID }
+        guard matches.count == 1, let descriptor = matches.first?.descriptor else { return false }
+        return descriptor.availability(of: .mediaPlayback) == .availableToGuests &&
+            descriptor.permissions.networkRequests == .permitted &&
+            descriptor.permissions.metadataDisplay == .permitted &&
+            descriptor.permissions.mediaPlayback == .permitted
+    }
+
+    /// History eligibility is descriptor-only and never invokes a provider. A
+    /// user's opt-in cannot override a source's unverified or prohibited retention policy.
+    public func canRecordBrowsingHistory(for identity: CatalogItemIdentity) -> Bool {
+        let matches = providers.filter { $0.descriptor.identifier == identity.sourceID }
+        guard matches.count == 1, let descriptor = matches.first?.descriptor else { return false }
+        return descriptor.permissions.metadataDisplay == .permitted &&
+            descriptor.permissions.browsingHistory == .permitted
+    }
+
+    public func playbackAsset(for identity: CatalogItemIdentity, sourceID: String? = nil) async throws -> CatalogPlaybackAsset {
+        let provider = try authorizedProvider(for: .mediaPlayback, sourceID: sourceID ?? identity.sourceID)
+        guard provider.descriptor.identifier == identity.sourceID else {
+            throw OnlineCatalogFailure.invalidRequest
+        }
+        try requirePermission(provider.descriptor.permissions.mediaPlayback)
+        let asset = try await perform { try await provider.playbackAsset(for: identity) }
+        guard asset.identity == identity else { throw OnlineCatalogFailure.invalidResponse }
+        return asset
+    }
+
     /// Removes transient network result pages only. The private SQLite library and
     /// its backups are not read or modified by this operation.
     @discardableResult
