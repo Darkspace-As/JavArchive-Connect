@@ -88,6 +88,7 @@ Obsidian 使用 [本地知识库交付](docs/architecture/knowledge.md)；Notion
 ```bash
 swift test --package-path native
 brew install xcodegen
+bash native/scripts/prepare-assets.sh
 cd native
 xcodegen generate
 open JavConnect.xcodeproj
@@ -139,3 +140,7 @@ v0.13.0 候选的六项 [常规 CI](https://github.com/Darkspace-As/JavArchive-C
 ## License
 
 公开仓库不等于开源许可。许可证仍由仓库所有者确定，未授予额外再分发或修改许可。第三方依赖遵守各自许可证。
+
+## 原生体验重构（v0.14.0 候选）
+
+新增原创 AppIcon 的确定性生成流程、离线只读合成普通资料卡片、分类演示和首页快捷入口，不自动写入用户数据库。设备打包检查编译后的图标名和 Assets.car。仅面向合法授权的普通资料；真实外部来源、原宿主集成和真机安装不在本次已实现范围内。详见 [原生产品设计约定](docs/development/NATIVE_PRODUCT_BRIEF.md)。新 CI 尚待验证。
