@@ -107,6 +107,11 @@ struct RootView: View {
                         Toggle("离开应用时遮挡内容", isOn: $privacyCover)
                         Text("仅为界面遮挡，不是身份验证，也不能保证系统截图被阻止。").font(.caption)
                     }
+                    Section("授权与数据") {
+                        NavigationLink { ConnectionStatusView() } label: { Label("授权连接",systemImage:"person.crop.circle") }
+                        Button { selection = 1 } label: { Label("导入或新增资料",systemImage:"folder") }
+                        Button { selection = 3 } label: { Label("文件导出与知识库",systemImage:"square.and.arrow.up") }
+                    }
                     Section("当前能力") {
                         Text("本机单用户模式；知识库页支持本地文件交付及手动授权的 Notion 连接令牌。OAuth 浏览器登录尚未实现。")
                         Text("本机数据库独立；可明确选择紧凑 JSON 文件导入普通资料，不支持跨端自动同步。")
