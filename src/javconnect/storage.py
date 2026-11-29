@@ -1,0 +1,91 @@
+"""Explicit storage, separate personal data, and read-only guest projections."""
+from pathlib import Path
+from uuid import uuid4
+
+import sqlalchemy as sa
+from alembic import command
+from alembic.config import Config
+from sqlalchemy.dialects import sqlite, postgresql
+
+from javconnect.sdk import Record, StoragePolicy
+
+metadata = sa.MetaData()
+records = sa.Table(
+    "records", metadata,
+    sa.Column("id", sa.String(36), primary_key=True),
+    sa.Column("title", sa.String(500), nullable=False),
+    sa.Column("guest_visible", sa.Boolean, nullable=False, server_default=sa.false()),
+)
+sources = sa.Table(
+    "source_mappings", metadata,
+    sa.Column("source", sa.String(80), primary_key=True),
+    sa.Column("external_id", sa.String(200), primary_key=True),
+    sa.Column("record_id", sa.String(36), sa.ForeignKey("records.id"), nullable=False),
+)
+personal = sa.Table(
+    "personal_records", metadata,
+    sa.Column("owner", sa.String(100), primary_key=True),
+    sa.Column("record_id", sa.String(36), sa.ForeignKey("records.id"), primary_key=True),
+    sa.Column("note", sa.Text, nullable=False, server_default=""),
+)
+
+
+def migrate(engine):
+    """Upgrade an operator-selected database; never downgrade or delete data."""
+    cfg = Config()
+    cfg.set_main_option("script_location", str(Path(__file__).parent / "migrations"))
+    with engine.begin() as conn:
+        cfg.attributes["connection"] = conn
+        command.upgrade(cfg, "head")
+
+
+class Store:
+    def __init__(self, engine):
+        if engine.dialect.name not in {"sqlite", "postgresql"}:
+            raise ValueError("Unsupported database")
+        self.engine = engine
+        if engine.dialect.name == "sqlite":
+            @sa.event.listens_for(engine, "connect")
+            def foreign_keys(dbapi_connection, _):
+                dbapi_connection.execute("PRAGMA foreign_keys=ON")
+
+    def save(self, batch: tuple[Record, ...], *, policy=StoragePolicy.PREVIEW,
+             guest_visible=False) -> tuple[Record, ...]:
+        """Preview is strictly in-memory. Existing records are never overwritten."""
+        if not isinstance(policy, StoragePolicy) or type(guest_visible) is not bool:
+            raise ValueError("Explicit storage policy required")
+        if len(batch) > 500 or any(not isinstance(item, Record) for item in batch):
+            raise ValueError("Invalid batch")
+        if policy == StoragePolicy.PREVIEW:
+            return batch
+        insert = sqlite.insert if self.engine.dialect.name == "sqlite" else postgresql.insert
+        with self.engine.begin() as conn:
+            for item in batch:
+                # Insert a candidate row then atomically claim the source identity.
+                # Losing concurrent inserts discard only their own new candidate.
+                uid = str(uuid4())
+                conn.execute(records.insert().values(
+                    id=uid, title=item.title, guest_visible=guest_visible))
+                result = conn.execute(insert(sources).values(
+                    source=item.source, external_id=item.external_id, record_id=uid
+                ).on_conflict_do_nothing(index_elements=["source", "external_id"]))
+                if result.rowcount == 0:
+                    conn.execute(records.delete().where(records.c.id == uid))
+        return batch
+
+    def guest_page(self, *, query="", limit=24, offset=0):
+        """Only explicitly visible local metadata; no owner fields or remote calls."""
+        if not isinstance(query, str) or len(query) > 200:
+            raise ValueError("Invalid query")
+        if type(limit) is not int or type(offset) is not int or not 1 <= limit <= 100 or not 0 <= offset <= 100000:
+            raise ValueError("Invalid pagination")
+        stmt = sa.select(records.c.id, records.c.title, sources.c.source,
+                         sources.c.external_id).select_from(records.join(sources)).where(
+                             records.c.guest_visible.is_(True))
+        if query.strip():
+            stmt = stmt.where(sa.or_(
+                records.c.title.icontains(query.strip(), autoescape=True),
+                sources.c.external_id.icontains(query.strip(), autoescape=True)))
+        stmt = stmt.order_by(records.c.title, records.c.id).limit(limit).offset(offset)
+        with self.engine.connect() as conn:
+            return [dict(row) for row in conn.execute(stmt).mappings()]

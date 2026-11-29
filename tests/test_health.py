@@ -10,7 +10,7 @@ from javconnect.__main__ import Handler
 
 
 def test_health():
-    with HTTPServer(("127.0.0.1", 0), Handler) as server:
+    with HTTPServer(("127.0.1.0", 0), Handler) as server:
         thread = Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
