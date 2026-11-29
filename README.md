@@ -6,7 +6,7 @@
 
 一个独立的本地资料工作台，连接资料归档、私人清单和个人知识库。
 
-[![Version](https://img.shields.io/badge/version-v0.20.0--candidate-blue)](https://github.com/Darkspace-As/JavArchive-Connect/releases)
+[![Version](https://img.shields.io/badge/version-v0.32.0--candidate-blue)](https://github.com/Darkspace-As/JavArchive-Connect/releases)
 [![CI](https://github.com/Darkspace-As/JavArchive-Connect/actions/workflows/ci.yml/badge.svg)](https://github.com/Darkspace-As/JavArchive-Connect/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB)
 ![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-17%2B-555555)
@@ -157,3 +157,7 @@ v0.13.0 候选的六项 [常规 CI](https://github.com/Darkspace-As/JavArchive-C
 - 新增真实模拟器 UI 冒烟工作流，仍需 CI 和实际签名设备验收。插件协议保持现有本机只读普通资料范围，不宣称真实宿主已集成。
 
 详见 [联合候选验收](docs/development/PRODUCT_ACCEPTANCE_v0.20.0.md)。正式 v1.0.0 未发布。
+
+## v0.32.0 在线档案候选
+
+原生首页默认请求美国国会图书馆 Selections from the National Film Registry 官方公开 JSON API；不要求用户账号或 API 密钥。支持在线档案关键词查询、分页、缩略图、检索结果详情、会话足迹、明确保存及加入本地收藏。旧本地功能和九款图标保留。源为精选历史电影档案，不是商业影视数据库或 JAVDB；不提供成人内容发现、播放、排行榜、评论或来源账号登录。在线请求由固定域名及集合路径限制，缓存仅在本次会话中。详情仅使用搜索结果投影。真实联网验证、CI、真机、完整 OAuth 和宿主适配仍待验收。详见 [在线档案架构](docs/architecture/online-film-registry.md)。
