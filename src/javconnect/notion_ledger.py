@@ -16,6 +16,11 @@ from javconnect.storage import accounts, notion_deliveries as deliveries, notion
 from javconnect.sdk import valid_text
 
 
+def payload_digest(payload):
+    return hashlib.sha256(json.dumps(payload, sort_keys=True, ensure_ascii=False,
+                                     separators=(",", ":")).encode()).hexdigest()
+
+
 class DeliveryLedger:
     def __init__(self, engine, owner):
         if not valid_text(owner, 100) or engine.dialect.name not in ("sqlite", "postgresql"):
@@ -45,7 +50,7 @@ class DeliveryLedger:
                                .order_by(items.c.record_id)).scalars().all()
             return dict(row) | {"record_ids": list(ids)}
 
-    def send(self, service, account_id, record_ids, parent_id, template="reference", *, sender=sync_pages):
+    def send(self, service, account_id, record_ids, parent_id, template="reference", *, sender=sync_pages, expected_digest=None):
         """Claim each exact local batch once before invoking remote I/O.
 
         A pending/uncertain delivery is never automatically re-sent, even
@@ -58,8 +63,9 @@ class DeliveryLedger:
         rows = select_records(self.engine, self.owner, ids=record_ids)
         payload = plan(rows, parent_id, template)
         parent = payload["parent"]["page_id"]
-        digest = hashlib.sha256(json.dumps(payload, sort_keys=True, ensure_ascii=False,
-                                           separators=(",", ":")).encode()).hexdigest()
+        digest = payload_digest(payload)
+        if expected_digest is not None and digest != expected_digest:
+            raise ValueError("Local records changed since preview")
         ids = sorted(row["id"] for row in rows)
         uid = hashlib.sha256(json.dumps([account_id, parent, digest, ids],
                                         separators=(",", ":")).encode()).hexdigest()
@@ -105,8 +111,7 @@ class DeliveryLedger:
             return row
         rows = select_records(self.engine, self.owner, ids=row["record_ids"])
         payload = plan(rows, row["parent_id"], row["template"])
-        digest = hashlib.sha256(json.dumps(payload, sort_keys=True, ensure_ascii=False,
-                                          separators=(",", ":")).encode()).hexdigest()
+        digest = payload_digest(payload)
         if digest != row["digest"]:
             raise ValueError("Local records changed; inspect original delivery manually")
         grant = service.grant(self.owner, row["account_id"])
