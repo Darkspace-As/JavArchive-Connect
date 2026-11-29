@@ -178,7 +178,8 @@ def launch(engine):
     def notion():
         import os
         from javconnect.accounts import AccountService, key_file
-        from javconnect.notion_sync import login, plan, sync_pages, list_pages, refresh_grant
+        from javconnect.notion_sync import login, plan, list_pages, refresh_grant
+        from javconnect.notion_ledger import DeliveryLedger
         location = os.getenv("JAVCONNECT_VAULT_KEY_FILE", "")
         service = AccountService(ctl.engine, key_file(Path(location)))
         accounts = [a for a in service.list(ctl.owner) if a["provider"] == "notion" and a["status"] == "stored"]
@@ -223,8 +224,8 @@ def launch(engine):
         rows = select_records(ctl.engine, ctl.owner, ids=ids)
         payload = plan(rows, parent)
         if messagebox.askyesno("同步确认", f"将 {len(rows)} 条资料直接写入所选 Notion 页面？不修改已有页面。", parent=root):
-            result = sync_pages(service.grant(ctl.owner, account_id), payload)
-            messagebox.showinfo("Notion", f"状态：{result['status']}\n页面 ID：{result['page_id']}", parent=root)
+            result = DeliveryLedger(ctl.engine, ctl.owner).send(service, account_id, ids, parent)
+            messagebox.showinfo("Notion", f"状态：{result['status']}\n同步记录：{result['id']}\n页面 ID：{result['page_id'] or '待核对'}", parent=root)
     def knowledge():
         from javconnect.knowledge import deliver, TARGETS
         ids = list(tree.selection())
