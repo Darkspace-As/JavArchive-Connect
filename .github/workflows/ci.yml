@@ -102,6 +102,7 @@ jobs:
       - run: swift --version && xcodebuild -version
       - run: swift test --package-path native
       - run: brew install xcodegen
+      - run: bash native/scripts/prepare-assets.sh
       - run: xcodegen generate
         working-directory: native
       - run: xcodebuild -project native/JavConnect.xcodeproj -scheme JavConnect -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/javconnect-native-build" CODE_SIGNING_ALLOWED=NO build
