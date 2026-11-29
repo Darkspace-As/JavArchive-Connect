@@ -175,6 +175,25 @@ def launch(engine):
         if dest:
             write_new(dest, data, fmt)
             messagebox.showinfo("导出完成", "已创建新文件。", parent=root)
+    def knowledge():
+        from javconnect.knowledge import deliver, TARGETS
+        ids = list(tree.selection())
+        if not ids:
+            raise ValueError("Select records")
+        target = simpledialog.askstring("知识库文件", "obsidian / notion（本地文件，不连接账号）", initialvalue="obsidian", parent=root)
+        if target is None:
+            return
+        if target not in TARGETS:
+            raise ValueError("Unknown target")
+        dest = filedialog.askdirectory(title="选择已存在的本地输出目录", parent=root)
+        if not dest:
+            return
+        rows = select_records(ctl.engine, ctl.owner, ids=ids)
+        preview = deliver(rows, target, dest)
+        counts = preview["counts"]
+        if messagebox.askyesno("写入确认", f"新文件 {counts['new']} · 相同 {counts['unchanged']} · 冲突 {counts['conflict']}\n仅新建文件，保留所有已有笔记。目录如已开启云同步，文件可能由该软件上传。继续？", parent=root):
+            result = deliver(rows, target, dest, write=True)["counts"]
+            messagebox.showinfo("交付结果", f"新建 {result['created']} · 跳过 {result['unchanged']} · 冲突 {result['conflict']} · 失败 {result['failed']}", parent=root)
     ttk.Button(filters, text="搜索", command=guard(search)).pack(side="left", padx=4)
     nav = ttk.Frame(root, padding=8)
     nav.grid(row=3, column=0, sticky="ew")
@@ -186,7 +205,7 @@ def launch(engine):
     actions = ttk.Frame(root, padding=8)
     actions.grid(row=4, column=0, sticky="ew")
     for label, fn in (("导入", import_file), ("收藏", toggle), ("状态", set_status),
-                      ("笔记", note), ("加入清单", collection), ("同步", sync), ("导出", export)):
+                      ("笔记", note), ("加入清单", collection), ("同步", sync), ("导出", export), ("知识库", knowledge)):
         ttk.Button(actions, text=label, command=guard(fn)).pack(side="left", padx=2)
     guard(refresh)()
     root.mainloop()
