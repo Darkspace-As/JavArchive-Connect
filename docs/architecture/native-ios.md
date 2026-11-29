@@ -46,3 +46,7 @@ Python compact JSON 导出具有同样的字段结构；不支持 reference/deta
 ## v0.10.2 原生个人资料
 
 原生 SQLite schema v1 升级为 v2：在已有 local_records 添加 favorite/status/note，创建 local_lists 与 local_list_items，启用外键约束；初始化/升级事务内完成，失败回滚。升级前备份原生数据库，旧版本不能直接打开 v2；不提供降级。详情页明确操作收藏、状态和笔记，笔记最多 4000 Unicode 标量，条件更新拒绝旧值冲突；个人页分页查看收藏和清单、创建清单、加入成员并确认移出，移出不删除资料。重复加入无额外记录。仅单设备本地单用户，不是多用户身份认证，暂无清单改名/删除、账号接入、Keychain 或数据库加密。现有 Python 数据库不变。v0.10.1 CI 的 PostgreSQL/browser 两次失败，日志不可取；未合并，联合版本 CI 待确认；没有实机或 IPA。
+
+## v0.10.3–v0.10.4
+
+原生知识库交付和设备保护见 [原生知识库指南](native-knowledge.md)。仍是单设备本机工作台；不内置 OAuth 客户端密钥，首次 Notion 浏览器登录尚未实现。联合 CI 待确认。
