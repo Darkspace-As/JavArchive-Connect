@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.7.2 — Reusable knowledge export preferences
+
+- v0.7.1 CI 46238492006 passed all four jobs; PR #4 merged. Strict versioned local JSON profiles, explicit profile creation/use, reference template omits internal IDs and favorite flags, desktop template choice and CLI regression tests. New CI pending.
+
 ## 0.7.1 — Knowledge conflict recovery
 
 - v0.7.0 CI run 46238171554 failed SQLite tests because fixture DB and output directory were shared; PostgreSQL and wheel passed. Isolate test output directories; add explicit deterministic Markdown conflict copies, desktop template choice and CLI regression coverage. New CI pending; no live cloud integration.
