@@ -117,6 +117,12 @@ def test_private_browser_unlock_lock(store, engine):
             expect(page.locator("#unlock")).to_be_visible()
             expect(page.locator("#rows article")).to_have_count(0)
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            server.deadline = time.monotonic() + 4
+            page.locator("#token").fill(server.token)
+            page.locator("#login button").click()
+            expect(page.locator("#workspace")).to_be_visible()
+            expect(page.locator("#unlock")).to_be_visible(timeout=8000)
+            expect(page.locator("#rows article")).to_have_count(0)
         finally:
             browser.close()
 
