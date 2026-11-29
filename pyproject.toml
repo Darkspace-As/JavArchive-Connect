@@ -4,10 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "javarchive-connect"
-version = "0.6.0"
+version = "0.6.1"
 description = "Independent privacy-first metadata archive foundation"
 requires-python = ">=3.12"
 dependencies = ["SQLAlchemy>=2.0,<2.1", "alembic>=1.14,<2", "cryptography>=46,<50"]
+
+[project.scripts]
+javconnect = "javconnect.__main__:main"
 
 [project.optional-dependencies]
 dev = ["pytest>=8,<10", "reportlab>=4,<5"]
@@ -16,6 +19,9 @@ postgres = ["psycopg[binary]>=3.2,<4"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+javconnect = ["migrations/*.py", "migrations/versions/*.py"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
