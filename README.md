@@ -6,7 +6,7 @@
 
 连接授权资料来源、私人资料库与个人知识管理工具。
 
-![Version](https://img.shields.io/badge/version-0.8.2-blue)
+![Version](https://img.shields.io/badge/version-0.9.0-blue)
 ![Python](https://img.shields.io/badge/Python-3.12+-3776AB)
 ![Status](https://img.shields.io/badge/status-development-lightgrey)
 
@@ -115,6 +115,10 @@ python -m javconnect serve
 ## 本地插件生命周期（v0.8.2）
 
 新增 `javconnect-plugin` 配置预览、显式创建及状态检查。默认停用；启用需加载明确配置和本地可信 SQLite 路径。`ManagedPlugin` 每次查询前校验协议，不常驻、不自动重试、不访问私人资料或凭证。详见 [生命周期指南](docs/architecture/plugin-lifecycle.md)。
+
+## 独立 Web 工作台（v0.9.0）
+
+备份并迁移已有数据库后，执行 `javconnect serve`，在同一设备打开 `http://127.0.0.1:8765/`。首页、资料搜索、详情、分页、关于页支持响应式布局和系统深色模式。Web 只读且不要求登录，私人操作仍使用本机桌面/CLI。不是公网服务或已可安装的 PWA。详见 [Web 工作台](docs/architecture/web-workspace.md)。
 
 ## 工程结构
 
