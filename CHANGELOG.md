@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0 — Optional account foundation
+
+- v0.2.0 CI passed on SQLite/Python 3.12, 3.13 and PostgreSQL 16 (17 tests each).
+- Add AccountGrant and AccountProvider contracts, migration 0002_accounts and local AES-256-GCM vault with authenticated identity and expiration.
+- Add synthetic local operator CLI for private key initialization, multiple demo identities, status and local disconnect. No real credential input, network login or remote revocation.
+- Preserve guest-only HTTP API and data isolation; new CI pending.
+
 ## 0.2.0 — Guest search and preview
 
 - Fix v0.1.0 health test bind/version mismatch and use INSERT RETURNING instead of driver rowcount for deduplication.

@@ -6,7 +6,7 @@
 
 连接授权资料来源、私人资料库与个人知识管理工具。
 
-![Version](https://img.shields.io/badge/version-0.2.0-blue)
+![Version](https://img.shields.io/badge/version-0.3.0-blue)
 ![Python](https://img.shields.io/badge/Python-3.12+-3776AB)
 ![Status](https://img.shields.io/badge/status-development-lightgrey)
 
@@ -24,13 +24,13 @@ JavArchive Connect（独立应用暂定名 JavConnect）是 [JavArchive](https:/
 |---|---|---|
 | Core / SDK | 独立数据模型与适配器契约 | 基础实现 |
 | Search | 无需外部登录的本机资料、合成示例查询和详情预览 | 基础网页与 API |
-| Accounts | 获授权账号、收藏与清单读取 | 待授权接口 |
-| Storage | 选择性收录、SQLite / PostgreSQL | 基础实现，PostgreSQL 待 CI |
+| Accounts | 独立账号契约、加密凭证、状态和本机解绑 | 本机合成测试；真实授权待接入 |
+| Storage | 选择性收录、SQLite / PostgreSQL | v0.2.0 SQLite / PostgreSQL CI 已通过 |
 | Export | MD、PDF、JSON、CSV | 规划 |
 | Integrations | Obsidian、Notion、WebDAV | 规划 |
 | Standalone | Web、PWA、Flutter、CLI | 规划 |
 
-当前支持数据库迁移、来源 ID 去重、预览不写入、本机游客资料搜索及详情网页。可显式启用仅含合成示例的演示来源。尚无真实外部来源连接、账号登录、保存网页接口或导出功能。
+当前支持数据库迁移、来源 ID 去重、预览不写入、本机游客资料搜索及详情网页。可显式启用仅含合成示例的演示来源。新增本机账号授权契约与加密凭证仓库，可用合成账号测试创建、状态和退出。尚无真实外部来源连接、第三方登录、保存网页接口或导出功能。
 
 ## 开发启动
 
@@ -53,6 +53,10 @@ python -m javconnect serve
 无需登录外部账号即可浏览和查询明确允许游客访问的本机资料。外部来源若允许匿名访问，可在后续授权适配器中支持；私人账号收藏、清单等必须经授权，且不得进入游客结果。游客是应用权限概念，不等于公网开放。默认保存为私有；仅明确标记的数据可进入游客视图。没有网页写入接口。
 
 数据库默认位于宿主机私有目录 ~/.javconnect/catalog.sqlite。PostgreSQL 配置与限制见 [数据库指南](docs/architecture/storage.md)。
+
+## 账号管理（本机开发）
+
+账号功能与游客查询完全独立。仅支持由本机操作者运行的合成授权演示，不接收真实密码、Cookie 或外部凭证。密钥初始化、账号状态及本机解绑命令见 [账号与凭证指南](docs/architecture/accounts.md)。Web 游客接口不返回账号数据。
 
 ## 工程结构
 

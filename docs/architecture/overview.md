@@ -7,3 +7,6 @@ SQLAlchemy Core with Alembic migration 0001_catalog. SQLite and PostgreSQL diale
 
 ## v0.2.0
 SearchQuery/SearchProvider contracts; SearchService combines explicitly guest-visible local records and opt-in synthetic examples, uses source identity for deduplication, and never persists previews. The local HTML/JS/CSS interface is served by the existing loopback-only server, uses textContent, CSP and no-store; no authentication or network provider has been implemented. Existing /catalog API and migration 0001 remain unchanged. The earlier failed PostgreSQL dedup test is addressed with INSERT RETURNING; no existing orphan records are deleted automatically.
+
+## v0.3.0
+Optional account contracts and local operator-side vault. Two new tables separate account identity and authenticated encrypted grant. AES-GCM associated data binds identity and expiration. Key is a private externally selected file, never sent to web. Local owner scope is not server authentication; no HTTP account APIs or third-party login. Guest search remains independent. See accounts.md.

@@ -1,6 +1,3 @@
-import os
-from pathlib import Path
-
 import pytest
 import sqlalchemy as sa
 
@@ -67,3 +64,25 @@ def test_key_file(tmp_path):
     path.chmod(0o644)
     with pytest.raises(ValueError):
         key_file(path)
+
+
+def test_upgrade_existing_catalog(tmp_path):
+    from pathlib import Path
+    from alembic import command
+    from alembic.config import Config
+    from javconnect import storage
+
+    engine = sa.create_engine(f"sqlite:///{tmp_path / 'old.sqlite'}")
+    cfg = Config()
+    cfg.set_main_option("script_location", str(Path(storage.__file__).parent / "migrations"))
+    with engine.begin() as conn:
+        cfg.attributes["connection"] = conn
+        command.upgrade(cfg, "0001_catalog")
+    old = storage.Store(engine)
+    old.save((Record("fixture", "old", "Old synthetic catalog"),),
+             policy=StoragePolicy.SAVE, guest_visible=True)
+    migrate(engine)
+    migrate(engine)
+    assert old.guest_page()[0]["external_id"] == "old"
+    assert AccountService(engine, b"k"*32).list("local") == []
+    engine.dispose()

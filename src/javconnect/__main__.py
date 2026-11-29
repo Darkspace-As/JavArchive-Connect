@@ -2,6 +2,8 @@
 import argparse
 import json
 import os
+import secrets
+import time
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import parse_qs, urlsplit
@@ -9,7 +11,8 @@ from urllib.parse import parse_qs, urlsplit
 import sqlalchemy as sa
 
 from javconnect import __version__
-from javconnect.sdk import Record, StoragePolicy, SearchQuery
+from javconnect.sdk import Record, StoragePolicy, SearchQuery, AccountGrant
+from javconnect.accounts import AccountService, key_file
 from javconnect.search import SearchService
 from javconnect.web import ASSETS
 from javconnect.storage import Store, migrate
@@ -81,9 +84,24 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["serve", "migrate", "seed-demo"], nargs="?", default="serve")
+    parser.add_argument("action", choices=["serve", "migrate", "seed-demo", "account-key-init", "account-demo", "accounts", "account-disconnect"], nargs="?", default="serve")
     parser.add_argument("--demo-provider", action="store_true", help="Enable synthetic demo only")
+    parser.add_argument("--account-id", help="Local account ID to disconnect")
+    parser.add_argument("--demo-subject", default="example", help="Synthetic account name only")
     args = parser.parse_args()
+    account_actions = {"account-key-init", "account-demo", "accounts", "account-disconnect"}
+    key = None
+    if args.action in account_actions:
+        location = os.getenv("JAVCONNECT_VAULT_KEY_FILE")
+        if not location:
+            parser.error("Set JAVCONNECT_VAULT_KEY_FILE to an absolute private key path")
+        try:
+            key = key_file(Path(location), create=args.action == "account-key-init")
+        except (OSError, ValueError):
+            raise SystemExit("Cannot initialize or open private vault key") from None
+        if args.action == "account-key-init":
+            print("Private vault key initialized")
+            return
     url = os.getenv("JAVCONNECT_DATABASE_URL")
     if not url:
         root = Path.home() / ".javconnect"
@@ -107,6 +125,23 @@ def main():
         elif args.action == "seed-demo":
             store.save((Record("fixture", "DEMO-001", "Synthetic museum catalog example"),),
                        policy=StoragePolicy.SAVE, guest_visible=True)
+        elif args.action in account_actions:
+            service = AccountService(engine, key)
+            owner = "local-operator"
+            if args.action == "account-demo":
+                # No real credentials accepted, collected, or transmitted.
+                grant = AccountGrant("fixture", args.demo_subject, int(time.time()) + 3600,
+                                     secrets.token_bytes(32))
+                print(json.dumps({"id": service.connect(owner, grant), "status": "stored",
+                                  "provider": "fixture", "synthetic": True}))
+            elif args.action == "accounts":
+                print(json.dumps(service.list(owner), ensure_ascii=False))
+            elif args.action == "account-disconnect":
+                if not args.account_id:
+                    parser.error("--account-id is required")
+                if not service.disconnect(owner, args.account_id):
+                    raise SystemExit("Local account not found")
+                print("Local grant removed; no remote revocation was attempted")
         else:
             with HTTPServer(("127.0.0.1", 8765), Handler) as server:
                 server.store = store
