@@ -105,3 +105,48 @@ def serve_once(input_stream, output_stream, bridge=None):
     output_stream.write(json.dumps(response, ensure_ascii=True, separators=(",", ":")) + "\n")
     output_stream.flush()
     return 1 if "error" in response else 0
+
+
+
+def main():
+    """Standalone manifest or read-only SQLite adapter; never migrates."""
+    import argparse
+    import sqlite3
+    import sys
+    from pathlib import Path
+    import sqlalchemy as sa
+    from javconnect.storage import Store
+    from javconnect.maintenance import doctor
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--catalog", type=Path, help="Existing trusted local SQLite file")
+    args = parser.parse_args()
+    engine = None
+    bridge = None
+    try:
+        if args.catalog is not None:
+            path = args.catalog
+            if path.is_symlink() or not path.is_file():
+                raise ValueError("Existing catalog required")
+            uri = path.resolve(strict=True).as_uri() + "?mode=ro"
+            def connect():
+                conn = sqlite3.connect(uri, uri=True, timeout=5)
+                conn.execute("PRAGMA query_only=ON")
+                return conn
+            engine = sa.create_engine("sqlite://", creator=connect, hide_parameters=True)
+            store = Store(engine)
+            if not doctor(engine)["ready"]:
+                raise ValueError("Catalog schema not ready")
+            bridge = HostBridge(store)
+        return serve_once(sys.stdin.buffer, sys.stdout, bridge)
+    except (ValueError, OSError, sa.exc.SQLAlchemyError, sqlite3.Error):
+        sys.stdout.write(json.dumps({"id": None, "version": PROTOCOL_VERSION,
+                                     "error": "catalog_unavailable"}) + "\n")
+        return 1
+    finally:
+        if engine is not None:
+            engine.dispose()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
