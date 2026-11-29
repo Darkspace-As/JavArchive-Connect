@@ -57,3 +57,35 @@ def backup_sqlite(engine, destination):
         os.link(name, dest)
     finally:
         os.unlink(name)
+
+
+
+def verify_backup(path):
+    """Read an offline backup without creating it or executing a migration."""
+    path = Path(path)
+    if path.is_symlink() or not path.is_file():
+        raise ValueError("Existing regular backup file required")
+    with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True, timeout=5)) as db:
+        db.execute("PRAGMA query_only=ON")
+        db.execute("PRAGMA trusted_schema=OFF")
+        integrity = db.execute("PRAGMA integrity_check(1)").fetchone() == ("ok",)
+        foreign_keys_ok = db.execute("PRAGMA foreign_key_check").fetchone() is None
+        tables = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        revisions = []
+        if "alembic_version" in tables:
+            revisions = [r[0] for r in db.execute("SELECT version_num FROM alembic_version ORDER BY version_num")]
+    return {"integrity_ok": integrity, "foreign_keys_ok": foreign_keys_ok,
+            "revision": revisions, "missing_tables": sorted(set(metadata.tables) - tables),
+            "valid": integrity and foreign_keys_ok and bool(revisions) and "records" in tables}
+
+
+def restore_backup(source, destination):
+    """Restore only to a new file. Never replace the active catalog."""
+    source, destination = Path(source), Path(destination)
+    if not verify_backup(source)["valid"]:
+        raise ValueError("Backup is not a valid catalog")
+    engine = sa.create_engine(sa.URL.create("sqlite", database=str(source)))
+    try:
+        backup_sqlite(engine, destination)
+    finally:
+        engine.dispose()
