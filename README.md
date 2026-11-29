@@ -6,7 +6,7 @@
 
 连接授权资料来源、私人资料库与个人知识管理工具。
 
-![Version](https://img.shields.io/badge/version-0.7.1-blue)
+![Version](https://img.shields.io/badge/version-0.7.2-blue)
 ![Python](https://img.shields.io/badge/Python-3.12+-3776AB)
 ![Status](https://img.shields.io/badge/status-development-lightgrey)
 
@@ -84,9 +84,13 @@ python -m javconnect serve
 
 运行 `javconnect desktop` 打开可选 Tkinter 桌面窗口（需要 Python Tk 和图形环境），支持授权本地 JSON 导入预览、私人资料筛选、收藏、状态、笔记、加入清单、离线同步预览与文件导出。游客网页保持只读；窗口不监听网络。`javconnect sync-run --file snapshot.json` 预览，显式 `--save --receipt-dir ./private-runs` 生成待审核变更及私有运行回执。`javconnect export --all-records --format pdf --font ./font.ttf --render-preview` 验证内存渲染，不输出文件。中文 PDF 仍需合适字体。详见 [本机工作台](docs/architecture/local-workspace.md)。
 
-## 知识库文件交付（v0.7.1）
+## 知识库文件交付（v0.7.2）
 
 `javconnect knowledge-export --target obsidian --all-records --output ./vault/imports` 预览，追加 `--write` 才创建 Markdown 文件。`--target notion` 生成可手动导入的 CSV。相同文件跳过，冲突不覆盖；Obsidian 可明确选择 `--conflict-copy` 生成独立版本副本。桌面工作台也提供入口；无真实账号或云 API 接入。详见 [知识库交付](docs/architecture/knowledge.md)。
+
+## 可复用知识库配置
+
+`javconnect knowledge-profile --target obsidian --template reference` 预览配置，明确追加 `--output profile.json --write` 保存新配置。`javconnect knowledge-export --profile profile.json --all-records --output ./imports` 仅预览；每次交付仍需明确选择资料和目录，追加 `--write` 才写入。配置不存凭证、输出路径、资料 ID 或写入权限。
 
 ## 工程结构
 
