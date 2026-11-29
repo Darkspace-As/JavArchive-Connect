@@ -6,7 +6,7 @@
 
 连接授权资料来源、私人资料库与个人知识管理工具。
 
-![Version](https://img.shields.io/badge/version-0.9.6-blue)
+![Version](https://img.shields.io/badge/version-0.10.0-blue)
 ![Python](https://img.shields.io/badge/Python-3.12+-3776AB)
 ![Status](https://img.shields.io/badge/status-development-lightgrey)
 
@@ -30,7 +30,7 @@ JavArchive Connect（独立应用暂定名 JavConnect）是 [JavArchive](https:/
 | Sync | 离线文件比较、变更审核、标题锁定、可选演示内存缓存 | 本机 CLI / API 基础 |
 | Export | MD、PDF、JSON、CSV | 本机 CLI，CI 待确认 |
 | Integrations | Obsidian、Notion、WebDAV | 规划 |
-| Standalone | Web、PWA、Flutter、CLI | 规划 |
+| Standalone | Web、PWA、SwiftUI、CLI | 本机 Web 已有，SwiftUI 基础候选 |
 
 当前支持数据库迁移、来源 ID 去重、预览不写入、本机游客资料搜索及详情网页。可显式启用仅含合成示例的演示来源。新增本机账号授权契约与加密凭证仓库，可用合成账号测试创建、状态和退出。新增本机私人清单与收藏、选择性 JSON 文件导入和状态管理。新增离线文件差异比较、变更建议与明确接受/忽略、手动标题锁定、可选演示内存缓存。新增本机选择性文件导出。尚无真实外部来源连接、第三方登录或保存网页接口。
 
@@ -150,3 +150,7 @@ docs/                # 架构、路线图、开发日志
 ## v0.9.6 联合版本修补
 
 私人网页在会话到期时清空本地显示；Notion 同步使用短期一次性预览凭据与内容摘要校验，资料改变需重新预览。浏览器测试改用真实本机服务器 503 并检查 Service Worker 缓存。首次授权、PDF、导入等仍使用既有 CLI/桌面；真实设备与远程授权待验收。
+
+## iOS 原生客户端（v0.10.0）
+
+`native/` 是独立 SwiftUI 工程，目标 iOS/iPadOS 17+，采用 Swift Package + SQLite 和 XcodeGen 工程定义。已有原生首页、设置页、独立本地数据库与显式合成示例保存。无需 Python 服务或外部账号。当前尚未接通原 Python 数据、搜索、账号、Notion、文件导出或 IPA 签名。详见 [原生工程指南](docs/architecture/native-ios.md)。
