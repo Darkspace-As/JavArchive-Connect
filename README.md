@@ -6,7 +6,7 @@
 
 一个独立的本地资料工作台，连接资料归档、私人清单和个人知识库。
 
-[![Version](https://img.shields.io/badge/version-v0.15.0--candidate-blue)](https://github.com/Darkspace-As/JavArchive-Connect/releases)
+[![Version](https://img.shields.io/badge/version-v0.20.0--candidate-blue)](https://github.com/Darkspace-As/JavArchive-Connect/releases)
 [![CI](https://github.com/Darkspace-As/JavArchive-Connect/actions/workflows/ci.yml/badge.svg)](https://github.com/Darkspace-As/JavArchive-Connect/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB)
 ![iOS](https://img.shields.io/badge/iOS%20%2F%20iPadOS-17%2B-555555)
@@ -148,3 +148,12 @@ v0.13.0 候选的六项 [常规 CI](https://github.com/Darkspace-As/JavArchive-C
 ### v0.15.0 候选：应用图标与外观
 
 设置 → 外观 → 应用图标，九款用户提供的参考图按原顺序排列，默认淡粉闪电。使用 iOS 系统备用图标 API；切换支持取决于设备及签名安装环境。统一淡玫瑰色主题（适配浅色/深色）。仓库保存压缩参考图，构建裁切并放大为不透明 RGB 图标，非原生 1024px 画质。部分图案含第三方标识，项目并非其官方客户端。新 CI 与真机待验收。
+
+## 原生产品体验（v0.20.0 联合候选）
+
+- 本地首页展示已保存的普通资料，并保留独立只读合成示例；新增手动录入、分类/简介、网格与列表、查询及分类/收藏/状态筛选。
+- 私人备份包含本地记录、简介、收藏、状态、笔记和清单关系；未加密 JSON，限 500 条记录、100 个清单、10000 条成员关系、8 MiB，仅明确恢复至空库，不包含凭证或回执。
+- 设置中选择九款图标、查看本机身份和 Notion 连接状态，知识库导出支持检索。保留现有授权连接方式，不等同 OAuth 登录。
+- 新增真实模拟器 UI 冒烟工作流，仍需 CI 和实际签名设备验收。插件协议保持现有本机只读普通资料范围，不宣称真实宿主已集成。
+
+详见 [联合候选验收](docs/development/PRODUCT_ACCEPTANCE_v0.20.0.md)。正式 v1.0.0 未发布。

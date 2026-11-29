@@ -37,9 +37,22 @@ final class WorkspaceModel: ObservableObject {
         return store
     }
 
-    func browse(_ query: String, offset: Int) throws -> [LocalRecord] {
+    func browse(_ query: String, offset: Int, category: ReferenceCategory? = nil,
+                favoriteOnly: Bool = false, status: RecordStatus? = nil,
+                order: ReferenceOrder = .title) throws -> [LocalRecord] {
         guard let store else { throw CatalogError.storageUnavailable }
-        return try store.records(query: query, limit: 25, offset: offset)
+        return try store.records(query:query,limit:25,offset:offset,category:category,favoriteOnly:favoriteOnly,status:status,order:order)
+    }
+
+    func addReference(_ record: LocalRecord, info: ReferenceInfo) throws -> Bool {
+        let inserted = try catalog().addReference(record,info:info)
+        count = try catalog().count()
+        return inserted
+    }
+
+    func restoreBackup(_ backup: PrivateLibraryBackup) throws {
+        try catalog().restorePrivateBackup(backup)
+        count = try catalog().count()
     }
 
     func importRecords(_ records: [LocalRecord]) throws -> Int {
@@ -83,11 +96,11 @@ struct RootView: View {
             NavigationStack {
                 List {
                     Section("应用") {
-                        LabeledContent("版本", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.15.0")
+                        LabeledContent("版本", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.20.0")
                         LabeledContent("存储", value: "独立本地 SQLite")
                     }
                     Section("外观") {
-                        NavigationLink { AppIconPickerView() } label: { Label("应用图标", systemImage: "app.badge") }
+                        NavigationLink { AppIconPickerView() } label: { Label("应用图标", systemImage: "app.badge") }.accessibilityIdentifier("settings.icons")
 
                         Picker("外观", selection: $appearance) {
                             Text("跟随系统").tag("system")
@@ -98,6 +111,12 @@ struct RootView: View {
                     Section("隐私") {
                         Toggle("离开应用时遮挡内容", isOn: $privacyCover)
                         Text("仅为界面遮挡，不是身份验证，也不能保证系统截图被阻止。").font(.caption)
+                    }
+                    Section("授权与数据") {
+                        NavigationLink { PrivateBackupView(model:model) } label: { Label("备份与恢复",systemImage:"externaldrive") }
+                        NavigationLink { ConnectionStatusView() } label: { Label("授权连接",systemImage:"person.crop.circle") }
+                        Button { selection = 1 } label: { Label("导入或新增资料",systemImage:"folder") }
+                        Button { selection = 3 } label: { Label("文件导出与知识库",systemImage:"square.and.arrow.up") }
                     }
                     Section("当前能力") {
                         Text("本机单用户模式；知识库页支持本地文件交付及手动授权的 Notion 连接令牌。OAuth 浏览器登录尚未实现。")

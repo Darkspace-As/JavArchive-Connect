@@ -20,6 +20,8 @@ struct KnowledgeView: View {
     @State private var rows: [LocalRecord] = []
     @State private var chosen: [LocalRecord] = []
     @State private var offset = 0
+    @State private var libraryQuery = ""
+    @State private var appliedLibraryQuery = ""
     @State private var format = ExportFormat.md
     @State private var document: ExportDocument?
     @State private var exporting = false
@@ -43,6 +45,10 @@ struct KnowledgeView: View {
             List {
                 Section("选择本地普通资料") {
                     Text("已选择 \(chosen.count) 条（最多 25 条）")
+                    TextField("搜索要导出的资料",text:$libraryQuery).submitLabel(.search)
+                        .onSubmit { appliedLibraryQuery = libraryQuery; offset = 0; reload() }
+                    Button("筛选资料") { appliedLibraryQuery = libraryQuery; offset = 0; reload() }
+                        .disabled(busy)
                     ForEach(rows.prefix(24)) { record in
                         Button {
                             draft = nil
@@ -163,7 +169,7 @@ struct KnowledgeView: View {
         catch { receipts = []; message = "无法读取本机回执" }
     }
     private func reload() {
-        do { rows = try model.browse("",offset:offset) }
+        do { rows = try model.browse(appliedLibraryQuery,offset:offset) }
         catch { rows = []; message = "无法读取本地资料" }
     }
     private func resetPages() { pages = []; cursor = nil; parent = nil; draft = nil }

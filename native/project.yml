@@ -16,8 +16,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: org.javconnect.local
-        MARKETING_VERSION: "0.15.0"
-        CURRENT_PROJECT_VERSION: "8"
+        MARKETING_VERSION: "0.20.0"
+        CURRENT_PROJECT_VERSION: "9"
         SWIFT_VERSION: "5.0"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: "Icon02 Icon03 Icon04 Icon05 Icon06 Icon07 Icon08 Icon09"
@@ -27,8 +27,22 @@ targets:
         INFOPLIST_KEY_CFBundleDisplayName: JavConnect
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         TARGETED_DEVICE_FAMILY: "1,2"
+  JavConnectUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies:
+      - target: JavConnect
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.javconnect.local.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "5.0"
+        TEST_TARGET_NAME: JavConnect
 schemes:
   JavConnect:
     build:
       targets:
         JavConnect: all
+    test:
+      targets: [JavConnectUITests]

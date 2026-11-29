@@ -25,13 +25,33 @@ struct PersonalRecordView: View {
     @State private var message = ""
     @State private var lists: [LocalList] = []
     @State private var listOffset = 0
+    @State private var originalInfo: ReferenceInfo?
+    @State private var category = ReferenceCategory.other
+    @State private var summary = ""
 
     var body: some View {
         List {
-            Section("资料信息") {
-                Text(record.title).font(.headline)
+            Section {
+                ReferenceCover(title:record.title,category:category)
+                    .frame(maxWidth:220).frame(maxWidth:.infinity)
+                    .listRowInsets(EdgeInsets(top:12,leading:12,bottom:12,trailing:12))
+                Text(record.title).font(.title2.bold()).textSelection(.enabled)
                 LabeledContent("来源", value: record.source)
                 LabeledContent("编号", value: record.externalID)
+            }
+            Section("分类与简介") {
+                Picker("分类",selection:$category) {
+                    ForEach(ReferenceCategory.allCases) { Text($0.label).tag($0) }
+                }.disabled(!ready)
+                TextEditor(text:$summary).frame(minHeight:80).disabled(!ready)
+                Button("保存资料信息") {
+                    perform {
+                        guard let originalInfo else { throw CatalogError.storageUnavailable }
+                        let edited = try ReferenceInfo(category:category,summary:summary)
+                        try model.catalog().setReferenceInfo(record,info:edited,expected:originalInfo)
+                        self.originalInfo = edited
+                    }
+                }.disabled(!ready || (originalInfo?.category == category && originalInfo?.summary == summary))
             }
             Section("个人管理") {
                 Button(favorite ? "取消收藏" : "收藏", systemImage: favorite ? "heart.fill" : "heart") {
@@ -78,7 +98,7 @@ struct PersonalRecordView: View {
 
     private func perform(_ action: () throws -> Void) {
         do { try action(); message = "已保存" }
-        catch CatalogError.conflict { message = "笔记已变化，请重新读取后编辑。" }
+        catch CatalogError.conflict { message = "资料已变化，请重新读取后编辑。" }
         catch { message = "操作失败，未确认保存。" }
     }
     private func reload() {
@@ -86,6 +106,8 @@ struct PersonalRecordView: View {
             let state = try model.catalog().state(for: record)
             favorite = state.favorite; status = state.status
             note = state.note; original = state.note
+            let info = try model.catalog().referenceInfo(for:record)
+            originalInfo = info; category = info.category; summary = info.summary
             ready = true; message = ""
             loadLists()
         } catch { ready = false; message = "无法读取资料" }

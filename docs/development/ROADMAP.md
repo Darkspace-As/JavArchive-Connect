@@ -76,3 +76,7 @@ Combined v0.10.3–v0.10.4 candidate adds native compact file export, system sha
 v0.10.5 CI 46247575973 and device workflow 46247576038 succeeded; PR #16 merged. Combined v0.11–0.13 candidate adds native PDF, list management, receipt visibility, appearance and compact JSON exchange, plus release checklist. Real device, OAuth, actual host and full private-state migration remain gates; do not tag v1.0.0 before acceptance.
 
 v0.13.0 CI 46248292722 (six jobs) and device run 46248292707 passed, PR #17 merged. First v0.13.0 Preview publication is gated on successful main CI and fresh package verification; the release itself must be checked. Stable v1.0.0 still gated on real devices, authorization and integration.
+
+## v0.16–v0.20 联合原生候选
+
+v0.15.0 CI #483 六项通过，iOS Device #15 通过，PR #19 已合并。联合候选增加普通本地资料的 schema v3 分类/简介、手动录入、网格/列表、标题/编号查询与筛选、首页真实本地数据展示、私人 JSON 备份及空库事务恢复、Notion 凭证状态、导出前本地筛选及独立 iOS 模拟器 UI 冒烟测试。现有本机只读宿主协议不变，不接入真实外部站点。v1.0.0 仍需实际签名安装、真机图标切换、隐私和真实授权验收；未完成的原生 OAuth 和宿主适配不能标记为已完成。
