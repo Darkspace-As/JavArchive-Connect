@@ -16,7 +16,7 @@ final class JavDBClientTests: XCTestCase {
             XCTAssertEqual(request.url?.path, "/api/v1/sessions")
             XCTAssertNil(request.value(forHTTPHeaderField: "Authorization"))
             XCTAssertNotNil(request.value(forHTTPHeaderField: "jdsignature"))
-            let body = formParameters(request)
+            let body = self.formParameters(request)
             XCTAssertEqual(body["username"], "fixture-user")
             XCTAssertEqual(body["password"], "fixture-password")
             return (#"{"success":true,"data":{"token":"fixture-token"}}"#, 200)
