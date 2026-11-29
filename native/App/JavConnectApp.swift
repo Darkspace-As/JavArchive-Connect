@@ -19,11 +19,9 @@ final class WorkspaceModel: ObservableObject {
     func open() {
         guard store == nil else { return }
         do {
-            let directory = try FileManager.default.url(for: .applicationSupportDirectory,
-                in: .userDomainMask, appropriateFor: nil, create: true)
-                .appendingPathComponent("JavConnectNative", isDirectory: true)
-            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            let directory = try ProtectedWorkspace.directory()
             let catalog = try LocalCatalog(file: directory.appendingPathComponent("native.sqlite"))
+            try FileManager.default.setAttributes([.protectionKey: FileProtectionType.complete], ofItemAtPath: directory.appendingPathComponent("native.sqlite").path)
             count = try catalog.count()
             store = catalog
             ready = true
@@ -113,14 +111,16 @@ struct RootView: View {
                 .tabItem { Label("资料", systemImage: "doc.text.magnifyingglass") }
             PersonalLibraryView(model: model)
                 .tabItem { Label("个人", systemImage: "heart") }
+            KnowledgeView(model: model)
+                .tabItem { Label("知识库", systemImage: "square.and.arrow.up") }
             NavigationStack {
                 List {
                     Section("应用") {
-                        LabeledContent("版本", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.10.2")
+                        LabeledContent("版本", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.10.4")
                         LabeledContent("存储", value: "独立本地 SQLite")
                     }
                     Section("当前能力") {
-                        Text("本机单用户模式；原生账号尚未连接。账户授权、文件导出及知识库操作仍由现有桌面和 Web 工具提供。")
+                        Text("本机单用户模式；知识库页支持本地文件交付及手动授权的 Notion 连接令牌。OAuth 浏览器登录尚未实现。")
                         Text("本机数据库独立；可明确选择紧凑 JSON 文件导入普通资料，不支持跨端自动同步。")
                     }
                 }.navigationTitle("设置")
