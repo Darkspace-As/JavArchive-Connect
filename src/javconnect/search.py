@@ -18,9 +18,10 @@ class DemoProvider:
 
 
 class SearchService:
-    def __init__(self, store, *, demo=False):
+    def __init__(self, store, *, demo=False, cache=None):
         self.store = store
         self.demo = demo
+        self.cache = cache
 
     def search(self, query: SearchQuery):
         if query.scope == "demo" and not self.demo:
@@ -30,7 +31,13 @@ class SearchService:
             total, rows = self.store.guest_search(query=query.query, limit=query.limit, offset=query.offset)
         extras = []
         if self.demo and query.scope in ("all", "demo"):
-            for item in DemoProvider().search(SearchQuery(query.query, "demo", 100)):
+            key = query.query.strip().casefold()
+            matches = self.cache.get(key) if self.cache is not None else None
+            if matches is None:
+                matches = DemoProvider().search(SearchQuery(query.query, "demo", 100))
+                if self.cache is not None:
+                    self.cache.put(key, matches)
+            for item in matches:
                 visible = self.store.guest_find(item.source, item.external_id)
                 if query.scope == "all" and visible:
                     continue

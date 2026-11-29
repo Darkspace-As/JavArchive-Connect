@@ -15,6 +15,8 @@ records = sa.Table(
     sa.Column("id", sa.String(36), primary_key=True),
     sa.Column("title", sa.String(500), nullable=False),
     sa.Column("guest_visible", sa.Boolean, nullable=False, server_default=sa.false()),
+    sa.Column("title_locked", sa.Boolean, nullable=False, server_default=sa.false()),
+    sa.Column("revision", sa.Integer, nullable=False, server_default="0"),
 )
 sources = sa.Table(
     "source_mappings", metadata,
@@ -76,6 +78,22 @@ followings = sa.Table(
     sa.Column("source", sa.String(80), primary_key=True),
     sa.Column("external_id", sa.String(200), primary_key=True),
     sa.Column("label", sa.String(200), nullable=False),
+)
+
+
+sync_changes = sa.Table(
+    "sync_changes", metadata,
+    sa.Column("id", sa.String(64), primary_key=True),
+    sa.Column("owner", sa.String(100), nullable=False),
+    sa.Column("record_id", sa.String(36), sa.ForeignKey("records.id"), nullable=False),
+    sa.Column("base_revision", sa.Integer, nullable=False),
+    sa.Column("old_title", sa.String(500), nullable=False),
+    sa.Column("new_title", sa.String(500), nullable=False),
+    sa.Column("status", sa.String(16), nullable=False),
+    sa.Column("created_at", sa.BigInteger, nullable=False),
+    sa.Column("resolved_at", sa.BigInteger),
+    sa.CheckConstraint("status IN ('pending', 'accepted', 'ignored', 'stale')", name="ck_sync_status"),
+    sa.Index("ix_sync_owner_status", "owner", "status"),
 )
 
 

@@ -15,6 +15,8 @@ from javconnect.sdk import Record, StoragePolicy, SearchQuery, AccountGrant
 from javconnect.accounts import AccountService, key_file
 from javconnect.collections import CollectionService, parse_collection, MAX_FILE
 from javconnect.search import SearchService
+from javconnect.cache import DemoCache
+from javconnect.sync import SyncService
 from javconnect.web import ASSETS
 from javconnect.storage import Store, migrate
 
@@ -55,7 +57,7 @@ class Handler(BaseHTTPRequestHandler):
             params = parse_qs(path.query, keep_blank_values=True, max_num_fields=4)
             if any(len(v) != 1 for v in params.values()):
                 raise ValueError("Duplicate parameter")
-            service = SearchService(store, demo=getattr(self.server, "demo", False))
+            service = SearchService(store, demo=getattr(self.server, "demo", False), cache=getattr(self.server, "demo_cache", None))
             if path.path == "/search":
                 if set(params) - {"q", "scope", "limit", "offset"}:
                     raise ValueError("Invalid parameters")
@@ -85,7 +87,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["serve", "migrate", "seed-demo", "account-key-init", "account-demo", "accounts", "account-disconnect", "collection-import", "collection-create", "collections", "collection-items", "collection-remove", "library", "favorite", "record-status", "follow", "follows"], nargs="?", default="serve")
+    parser.add_argument("action", choices=["serve", "migrate", "seed-demo", "account-key-init", "account-demo", "accounts", "account-disconnect", "collection-import", "collection-create", "collections", "collection-items", "collection-remove", "library", "favorite", "record-status", "follow", "follows", "sync-preview", "sync-stage", "sync-history", "sync-resolve", "title-edit", "title-unlock"], nargs="?", default="serve")
     parser.add_argument("--demo-provider", action="store_true", help="Enable synthetic demo only")
     parser.add_argument("--account-id", help="Local account ID to disconnect")
     parser.add_argument("--demo-subject", default="example", help="Synthetic account name only")
@@ -100,7 +102,26 @@ def main():
     parser.add_argument("--external-id")
     parser.add_argument("--label")
     parser.add_argument("--remove", action="store_true", help="Remove favorite or follow")
+    parser.add_argument("--demo-cache", action="store_true", help="Opt-in memory-only synthetic demo cache")
+    parser.add_argument("--change-id")
+    parser.add_argument("--decision", choices=["accept", "ignore"])
+    parser.add_argument("--title")
     args = parser.parse_args()
+    sync_actions = {"sync-preview", "sync-stage", "sync-history", "sync-resolve", "title-edit", "title-unlock"}
+    if args.demo_cache and not args.demo_provider:
+        parser.error("--demo-cache requires --demo-provider")
+    if args.action in {"sync-stage", "sync-resolve", "title-edit", "title-unlock"} and not args.save:
+        parser.error("Explicit --save required")
+    if args.action in {"sync-preview", "sync-stage"}:
+        if args.file is None:
+            parser.error("--file required")
+        try:
+            with args.file.open("rb") as stream:
+                snapshot = parse_collection(stream.read(MAX_FILE + 1))
+            if args.select is not None:
+                snapshot = type(snapshot)(snapshot.name, tuple(CollectionService._selected(snapshot, args.select)))
+        except (OSError, ValueError):
+            raise SystemExit("Invalid snapshot") from None
     collection_actions = {"collection-import", "collection-create", "collections", "collection-items",
                           "collection-remove", "library", "favorite", "record-status", "follow", "follows"}
     # A preview must not initialize even an empty database file.
@@ -152,6 +173,24 @@ def main():
         elif args.action == "seed-demo":
             store.save((Record("fixture", "DEMO-001", "Synthetic museum catalog example"),),
                        policy=StoragePolicy.SAVE, guest_visible=True)
+        elif args.action in sync_actions:
+            service = SyncService(engine, "local-operator")
+            try:
+                if args.action in {"sync-preview", "sync-stage"}:
+                    result = service.compare(snapshot, stage=args.action == "sync-stage")
+                elif args.action == "sync-history":
+                    result = service.history()
+                elif args.action == "sync-resolve":
+                    result = {"status": service.resolve(args.change_id, args.decision)}
+                elif args.action == "title-edit":
+                    service.edit_title(args.record_id, args.title)
+                    result = {"ok": True}
+                else:
+                    service.unlock_title(args.record_id)
+                    result = {"ok": True}
+                print(json.dumps(result, ensure_ascii=False))
+            except ValueError:
+                raise SystemExit("Invalid sync operation or unavailable record") from None
         elif args.action in collection_actions:
             service = CollectionService(engine, "local-operator")
             try:
@@ -202,6 +241,7 @@ def main():
             with HTTPServer(("127.0.0.1", 8765), Handler) as server:
                 server.store = store
                 server.demo = args.demo_provider
+                server.demo_cache = DemoCache() if args.demo_cache else None
                 print("Development catalog: http://127.0.0.1:8765/", flush=True)
                 server.serve_forever()
     finally:
