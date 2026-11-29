@@ -2,6 +2,7 @@
 import os
 import sqlite3
 import tempfile
+from contextlib import closing
 from pathlib import Path
 
 import sqlalchemy as sa
@@ -46,15 +47,11 @@ def backup_sqlite(engine, destination):
     fd, name = tempfile.mkstemp(prefix=".javconnect-backup-", dir=dest.parent)
     os.close(fd)
     try:
-        with sqlite3.connect(source.resolve().as_uri() + "?mode=ro", uri=True, timeout=5) as src:
-            with sqlite3.connect(name, timeout=5) as target:
-                try:
-                    src.backup(target, pages=128)
-                    if target.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
-                        raise ValueError("Backup integrity check failed")
-                finally:
-                    target.close()
-            src.close()
+        with closing(sqlite3.connect(source.resolve().as_uri() + "?mode=ro", uri=True, timeout=5)) as src:
+            with closing(sqlite3.connect(name, timeout=5)) as target:
+                src.backup(target, pages=128)
+                if target.execute("PRAGMA integrity_check").fetchall() != [("ok",)]:
+                    raise ValueError("Backup integrity check failed")
         with open(name, "rb") as stream:
             os.fsync(stream.fileno())
         os.link(name, dest)
