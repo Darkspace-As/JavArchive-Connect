@@ -1,4 +1,5 @@
 import SwiftUI
+import ArchiveCore
 
 /// Bundled, read-only synthetic ordinary reference examples, never inserted automatically.
 struct PreviewEntry: Identifiable {
@@ -25,6 +26,10 @@ struct PreviewHomeView: View {
     @Binding var selection: Int
     @State private var category = "全部"
     @State private var selected: PreviewEntry?
+    @State private var saved: [LocalRecord] = []
+    @State private var savedInfo: [LocalRecord.Identity: ReferenceInfo] = [:]
+    @State private var sampleQuery = ""
+    @State private var localError = false
     private let columns = [GridItem(.adaptive(minimum: 100), spacing: 12)]
     private let categories = ["全部","建筑","艺术","历史","科学"]
 
@@ -53,10 +58,34 @@ struct PreviewHomeView: View {
                             }.padding().background(.thinMaterial, in: RoundedRectangle(cornerRadius:14))
                         }.buttonStyle(.plain)
                     }
+                    if !saved.isEmpty {
+                        HStack {
+                            Text("我的资料").font(.title2.bold())
+                            Spacer()
+                            Button("全部") { selection = 1 }
+                        }
+                        LazyVGrid(columns:columns,spacing:16) {
+                            ForEach(saved) { record in
+                                NavigationLink {
+                                    PersonalRecordView(model:model,record:record)
+                                } label: {
+                                    VStack(alignment:.leading,spacing:6) {
+                                        ReferenceCover(title:record.title,category:savedInfo[record.id]?.category ?? .other)
+                                        Text(record.title).font(.subheadline.weight(.medium)).lineLimit(2)
+                                        Text(record.externalID).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                                    }.frame(maxWidth:.infinity,alignment:.leading)
+                                }.buttonStyle(.plain)
+                            }
+                        }
+                    }
+                    if localError { Text("暂时无法读取本机资料").font(.footnote).foregroundStyle(.secondary) }
                     VStack(alignment:.leading, spacing:6) {
                         Text("离线演示资料").font(.title2.bold())
                         Text("内置合成普通资料 · 只读 · 不自动保存").font(.caption).foregroundStyle(.secondary)
                     }
+                    TextField("搜索内置演示资料",text:$sampleQuery)
+                        .padding(10).background(.thinMaterial,in:RoundedRectangle(cornerRadius:10))
+                        .accessibilityIdentifier("home.sampleSearch")
                     ScrollView(.horizontal, showsIndicators:false) {
                         HStack(spacing:8) {
                             ForEach(categories,id:\.self) { item in
@@ -70,7 +99,7 @@ struct PreviewHomeView: View {
                         }
                     }
                     LazyVGrid(columns:columns,spacing:16) {
-                        ForEach(PreviewEntry.examples.filter { category == "全部" || $0.category == category }) { entry in
+                        ForEach(filteredExamples) { entry in
                             Button { selected = entry } label: {
                                 VStack(alignment:.leading,spacing:6) {
                                     cover(entry)
@@ -80,11 +109,15 @@ struct PreviewHomeView: View {
                             }.buttonStyle(.plain)
                         }
                     }
+                    if filteredExamples.isEmpty { Text("未找到匹配的演示资料").foregroundStyle(.secondary) }
                     Text("导入自己的获准普通资料，请进入资料库。演示资料与私人数据库完全独立。")
                         .font(.footnote).foregroundStyle(.secondary)
                 }.padding(.horizontal,16).padding(.vertical,12).frame(maxWidth:900).frame(maxWidth:.infinity)
             }
             .navigationTitle("JavConnect")
+            .onAppear { model.open(); loadSaved() }
+            .onChange(of:model.count) { _,_ in loadSaved() }
+            .refreshable { loadSaved() }
             .toolbar {
                 ToolbarItem(placement:.topBarTrailing) {
                     Button { selection = 4 } label: { Image(systemName:"gearshape") }.accessibilityLabel("设置")
@@ -106,6 +139,23 @@ struct PreviewHomeView: View {
                 }
             }
         }
+    }
+
+    private var filteredExamples: [PreviewEntry] {
+        let term = sampleQuery.trimmingCharacters(in:.whitespacesAndNewlines)
+        return PreviewEntry.examples.filter {
+            (category == "全部" || $0.category == category) &&
+            (term.isEmpty || $0.title.localizedCaseInsensitiveContains(term) || $0.id.localizedCaseInsensitiveContains(term))
+        }
+    }
+
+    private func loadSaved() {
+        do {
+            let catalog = try model.catalog()
+            let records = try catalog.records(limit:6)
+            savedInfo = Dictionary(uniqueKeysWithValues:try records.map { ($0.id,try catalog.referenceInfo(for:$0)) })
+            saved = records; localError = false
+        } catch { saved = []; savedInfo = [:]; localError = model.ready }
     }
 
     private func shortcut(_ title:String,_ symbol:String,_ tab:Int) -> some View {
