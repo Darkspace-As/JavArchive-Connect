@@ -90,9 +90,10 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["serve", "migrate", "seed-demo", "account-key-init", "account-demo", "accounts", "account-disconnect", "collection-import", "collection-create", "collections", "collection-items", "collection-remove", "library", "favorite", "record-status", "follow", "follows", "sync-preview", "sync-stage", "sync-history", "sync-resolve", "title-edit", "title-unlock", "export", "note", "note-set", "catalog-import", "collection-add", "collection-rename", "doctor", "backup", "backup-verify", "backup-restore", "desktop", "sync-run", "knowledge-export", "knowledge-profile"], nargs="?", default="serve")
+    parser.add_argument("action", choices=["serve", "migrate", "seed-demo", "account-key-init", "account-demo", "accounts", "account-disconnect", "collection-import", "collection-create", "collections", "collection-items", "collection-remove", "library", "favorite", "record-status", "follow", "follows", "sync-preview", "sync-stage", "sync-history", "sync-resolve", "title-edit", "title-unlock", "export", "note", "note-set", "catalog-import", "collection-add", "collection-rename", "doctor", "backup", "backup-verify", "backup-restore", "desktop", "sync-run", "knowledge-export", "knowledge-profile", "notion-login", "notion-sync"], nargs="?", default="serve")
     parser.add_argument("--demo-provider", action="store_true", help="Enable synthetic demo only")
-    parser.add_argument("--account-id", help="Local account ID to disconnect")
+    parser.add_argument("--account-id", help="Local account ID for authorized account operations")
+    parser.add_argument("--parent-page", help="Explicit authorized Notion parent page UUID")
     parser.add_argument("--demo-subject", default="example", help="Synthetic account name only")
     parser.add_argument("--file", type=Path, help="Authorized local JSON collection file")
     parser.add_argument("--guest-visible", action="store_true", help="Explicit approval for local guest catalog publication")
@@ -127,6 +128,13 @@ def main():
     parser.add_argument("--conflict-copy", action="store_true", help="Create a separate Markdown revision when an existing note differs")
     parser.add_argument("--render-preview", action="store_true", help="Render export in memory before writing")
     args = parser.parse_args()
+    if args.action == "notion-sync":
+        if not args.parent_page or bool(args.export_id) == args.all_records or (args.write and not args.account_id):
+            parser.error("notion-sync requires --parent-page, explicit selection; --write also requires --account-id")
+        if args.profile is not None or args.output is not None:
+            parser.error("Notion direct sync does not use files or profiles")
+    if args.action == "notion-login" and not args.save:
+        parser.error("notion-login requires explicit --save for encrypted authorization storage")
     if args.profile is not None:
         if args.action != "knowledge-export" or args.target is not None or args.template is not None or args.conflict_copy:
             parser.error("--profile is only for knowledge-export and cannot be combined with target/template/conflict flags")
@@ -136,7 +144,7 @@ def main():
         except (ValueError, OSError):
             raise SystemExit("Invalid local knowledge profile") from None
         args.target, args.template, args.conflict_copy = profile.target, profile.template, profile.conflict_copy
-    args.template = args.template or "detailed"
+    args.template = args.template or ("reference" if args.action == "notion-sync" else "detailed")
     if args.action == "knowledge-profile":
         from javconnect.profiles import KnowledgeProfile, save_profile
         if not args.target or args.write != (args.output is not None):
@@ -232,7 +240,7 @@ def main():
             raise SystemExit("Invalid collection file or selection") from None
     account_actions = {"account-key-init", "account-demo", "accounts", "account-disconnect"}
     key = None
-    if args.action in account_actions:
+    if args.action in account_actions or args.action == "notion-login" or (args.action == "notion-sync" and args.write):
         location = os.getenv("JAVCONNECT_VAULT_KEY_FILE")
         if not location:
             parser.error("Set JAVCONNECT_VAULT_KEY_FILE to an absolute private key path")
@@ -309,6 +317,29 @@ def main():
             from javconnect.local_tasks import run_snapshot
             print(json.dumps(run_snapshot(engine, "local-operator", args.file, stage=args.save,
                                           receipt_dir=args.receipt_dir), ensure_ascii=False))
+        elif args.action == "notion-login":
+            from javconnect.notion_sync import login
+            try:
+                grant = login(os.environ.get("JAVCONNECT_NOTION_CLIENT_ID", ""),
+                              os.environ.get("JAVCONNECT_NOTION_CLIENT_SECRET", ""))
+                uid = AccountService(engine, key).connect("local-operator", grant)
+            except (ValueError, OSError, KeyError, TypeError):
+                raise SystemExit("Notion authorization failed; check configured integration and redirect URI") from None
+            print(json.dumps({"id": uid, "provider": "notion", "status": "stored"}))
+        elif args.action == "notion-sync":
+            from javconnect.notion_sync import plan, sync_pages
+            from javconnect.accounts import GrantUnavailable
+            try:
+                rows = select_records(engine, "local-operator", ids=args.export_id, all_records=args.all_records)
+                payload = plan(rows, args.parent_page, args.template)
+                if args.write:
+                    grant = AccountService(engine, key).grant("local-operator", args.account_id)
+                    result = sync_pages(grant, payload)
+                else:
+                    result = {"status": "preview", "network_used": False}
+                print(json.dumps({**result, "count": len(rows), "parent_page": payload["parent"]["page_id"]}))
+            except (ValueError, OSError, KeyError, TypeError, GrantUnavailable):
+                raise SystemExit("Notion sync failed or unconfirmed; inspect the target page before retrying") from None
         elif args.action == "knowledge-export":
             from javconnect.knowledge import deliver
             rows = select_records(engine, "local-operator", ids=args.export_id, all_records=args.all_records)
