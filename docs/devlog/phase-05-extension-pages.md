@@ -18,4 +18,11 @@
 
 ## 验证状态
 
-当前云端工作区未安装 `swift` 或 `xcodebuild`，因此本机无法运行 Swift Package/Xcode 测试。提交前需运行仓库 CI，包含 `swift test --package-path native`、iOS Simulator 构建和 UI 测试；Python 回归也需记录实际结果。此处不得把代码提交或 fixture 通过描述成真实服务验收通过。
+当前云端工作区未安装 `swift` 或 `xcodebuild`，本机原生测试无法运行；由 macOS GitHub CI 完成验证。阶段五 PR [#32](https://github.com/Darkspace-As/JavArchive-Connect/pull/32) 最新提交 `711acfd302320dc6b0fa0663299d7efa47902977` 的 8 项必需检查全部通过：
+
+- [CI run 46301160931](https://github.com/Darkspace-As/JavArchive-Connect/actions/runs/46301160931)：Swift Package 55 项测试通过；iOS Simulator Debug 构建成功；Python 3.12/3.13、browser、PostgreSQL 与 wheel jobs 均成功。browser 的一次 WebKit 断言波动在不改代码的单独重跑中通过。
+- [iOS Device Package run 46301160925](https://github.com/Darkspace-As/JavArchive-Connect/actions/runs/46301160925)：unsigned ARM64 IPA Release 构建成功并完成包校验；没有签名或发布。
+- [iOS Product Smoke Test run 46301160927](https://github.com/Darkspace-As/JavArchive-Connect/actions/runs/46301160927)：iOS Simulator 6 项 UI 测试全部通过，包括无来源状态下的足迹、排行与热评栏目。
+- 本地 Python 回归：`pytest -q`，96 passed、4 skipped；`git diff --check` 通过。
+
+CI 中曾修复 Swift/iOS 编译错误及扩展分栏 UI 测试查询问题；上述结果来自修复后的最新提交。当前没有已核验的真实来源，因此这些测试只验证通用模块、权限门控和无来源界面，不代表真实排行、评论、媒体授权、服务连通或设备播放验收。
