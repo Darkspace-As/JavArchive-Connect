@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.0 — Independent local Web workspace
+
+- v0.8.2 CI #288 passed all four jobs; PR #10 merged. Responsive home, hash navigation, public local search, pagination, detail, about view and system color scheme. HTTP guest boundary unchanged; add asset and isolation regression tests. New CI pending; browser/device, private Web workspace and PWA installation not yet verified.
+
 ## 0.8.2 — Local plugin lifecycle
 
 - v0.8.1 CI #273 passed four jobs; PR #9 merged. Add disabled-by-default local plugin preferences, explicit no-overwrite configuration creation, status and compatibility checks, managed public-only reference client and installed wheel smoke tests. No dynamic loading, actual host integration or device acceptance. New CI pending.
