@@ -24,6 +24,8 @@ def rows_for(store):
 
 def test_obsidian_preview_repeat_and_conflicts(store, tmp_path):
     rows = rows_for(store)
+    tmp_path = tmp_path / "output"
+    tmp_path.mkdir()
     preview = deliver(rows, "obsidian", tmp_path)
     assert preview["counts"]["new"] == 2
     assert not list(tmp_path.iterdir())
@@ -43,6 +45,8 @@ def test_obsidian_preview_repeat_and_conflicts(store, tmp_path):
 
 def test_notion_csv_and_idempotence(store, tmp_path):
     rows = rows_for(store)
+    tmp_path = tmp_path / "output"
+    tmp_path.mkdir()
     assert deliver(rows, "notion", tmp_path)["counts"]["new"] == 1
     assert not list(tmp_path.iterdir())
     result = deliver(rows, "notion", tmp_path, write=True)
@@ -58,6 +62,8 @@ def test_notion_csv_and_idempotence(store, tmp_path):
 
 def test_existing_link_and_missing_directory(store, tmp_path):
     rows = rows_for(store)
+    tmp_path = tmp_path / "output"
+    tmp_path.mkdir()
     planned = deliver(rows, "obsidian", tmp_path)["files"][0]["file"]
     outside = tmp_path / "untouched.txt"
     outside.write_text("preserve")
