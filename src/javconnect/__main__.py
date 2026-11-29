@@ -13,6 +13,7 @@ import sqlalchemy as sa
 from javconnect import __version__
 from javconnect.sdk import Record, StoragePolicy, SearchQuery, AccountGrant
 from javconnect.accounts import AccountService, key_file
+from javconnect.collections import CollectionService, parse_collection, MAX_FILE
 from javconnect.search import SearchService
 from javconnect.web import ASSETS
 from javconnect.storage import Store, migrate
@@ -84,11 +85,37 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["serve", "migrate", "seed-demo", "account-key-init", "account-demo", "accounts", "account-disconnect"], nargs="?", default="serve")
+    parser.add_argument("action", choices=["serve", "migrate", "seed-demo", "account-key-init", "account-demo", "accounts", "account-disconnect", "collection-import", "collection-create", "collections", "collection-items", "collection-remove", "library", "favorite", "record-status", "follow", "follows"], nargs="?", default="serve")
     parser.add_argument("--demo-provider", action="store_true", help="Enable synthetic demo only")
     parser.add_argument("--account-id", help="Local account ID to disconnect")
     parser.add_argument("--demo-subject", default="example", help="Synthetic account name only")
+    parser.add_argument("--file", type=Path, help="Authorized local JSON collection file")
+    parser.add_argument("--save", action="store_true", help="Explicitly save selected collection records")
+    parser.add_argument("--select", type=int, action="append", help="Zero-based record index after deduplication; repeat to select multiple")
+    parser.add_argument("--name", help="Local collection name")
+    parser.add_argument("--collection-id")
+    parser.add_argument("--record-id")
+    parser.add_argument("--status", choices=["planned", "in_progress", "completed", "archived"])
+    parser.add_argument("--source")
+    parser.add_argument("--external-id")
+    parser.add_argument("--label")
+    parser.add_argument("--remove", action="store_true", help="Remove favorite or follow")
     args = parser.parse_args()
+    collection_actions = {"collection-import", "collection-create", "collections", "collection-items",
+                          "collection-remove", "library", "favorite", "record-status", "follow", "follows"}
+    # A preview must not initialize even an empty database file.
+    if args.action == "collection-import":
+        if args.file is None:
+            parser.error("--file is required")
+        try:
+            with args.file.open("rb") as stream:
+                snapshot = parse_collection(stream.read(MAX_FILE + 1))
+            if not args.save:
+                result = CollectionService.preview(snapshot, selected=args.select)
+                print(json.dumps(result, ensure_ascii=False))
+                return
+        except (OSError, ValueError):
+            raise SystemExit("Invalid collection file or selection") from None
     account_actions = {"account-key-init", "account-demo", "accounts", "account-disconnect"}
     key = None
     if args.action in account_actions:
@@ -125,6 +152,35 @@ def main():
         elif args.action == "seed-demo":
             store.save((Record("fixture", "DEMO-001", "Synthetic museum catalog example"),),
                        policy=StoragePolicy.SAVE, guest_visible=True)
+        elif args.action in collection_actions:
+            service = CollectionService(engine, "local-operator")
+            try:
+                if args.action == "collection-import":
+                    result = service.import_snapshot(snapshot, selected=args.select, policy=StoragePolicy.SAVE)
+                elif args.action == "collection-create":
+                    result = {"collection_id": service.create(args.name)}
+                elif args.action == "collections":
+                    result = service.lists()
+                elif args.action == "collection-items":
+                    result = service.items(args.collection_id)
+                elif args.action == "collection-remove":
+                    result = {"removed": service.remove(args.collection_id, args.record_id)}
+                elif args.action == "library":
+                    result = service.library()
+                elif args.action == "favorite":
+                    service.favorite(args.record_id, enabled=not args.remove)
+                    result = {"ok": True}
+                elif args.action == "record-status":
+                    service.set_status(args.record_id, args.status)
+                    result = {"ok": True}
+                elif args.action == "follow":
+                    service.follow(args.source, args.external_id, args.label, enabled=not args.remove)
+                    result = {"ok": True}
+                else:
+                    result = service.follows()
+                print(json.dumps(result, ensure_ascii=False))
+            except ValueError:
+                raise SystemExit("Invalid collection operation or unavailable record") from None
         elif args.action in account_actions:
             service = AccountService(engine, key)
             owner = "local-operator"

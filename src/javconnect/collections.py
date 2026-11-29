@@ -93,19 +93,30 @@ class CollectionService:
                 personal.c.owner == self.owner, personal.c.record_id == records.c.id))))
         return conn.scalar(stmt) is not None
 
-    def import_snapshot(self, snapshot, *, selected=None, policy=StoragePolicy.PREVIEW):
-        if not isinstance(snapshot, CollectionSnapshot) or not isinstance(policy, StoragePolicy):
+    @staticmethod
+    def _selected(snapshot, selected):
+        if not isinstance(snapshot, CollectionSnapshot):
             raise ValueError("Invalid import")
         if selected is not None and (
                 not isinstance(selected, (tuple, list)) or
                 any(type(i) is not int or not 0 <= i < len(snapshot.records) for i in selected)):
             raise ValueError("Invalid selection")
         indices = range(len(snapshot.records)) if selected is None else sorted(set(selected))
-        batch = [snapshot.records[i] for i in indices]
+        return [snapshot.records[i] for i in indices]
+
+    @classmethod
+    def preview(cls, snapshot, *, selected=None):
+        batch = cls._selected(snapshot, selected)
+        return {"name": snapshot.name, "records": [
+            {"source": r.source, "external_id": r.external_id, "title": r.title} for r in batch],
+            "saved": False}
+
+    def import_snapshot(self, snapshot, *, selected=None, policy=StoragePolicy.PREVIEW):
+        if not isinstance(policy, StoragePolicy):
+            raise ValueError("Invalid import")
         if policy == StoragePolicy.PREVIEW:
-            return {"name": snapshot.name, "records": [
-                {"source": r.source, "external_id": r.external_id, "title": r.title} for r in batch],
-                "saved": False}
+            return self.preview(snapshot, selected=selected)
+        batch = self._selected(snapshot, selected)
         if not batch:
             raise ValueError("Select at least one record")
         with self.engine.begin() as conn:
@@ -167,9 +178,9 @@ class CollectionService:
             personal.c.owner == self.owner, personal.c.record_id == records.c.id)),
             sa.and_(records.c.guest_visible.is_(True), sa.or_(
                 sa.exists(sa.select(favorites.c.record_id).where(favorites.c.owner == self.owner,
-                         favorites.c.record_id == records.c.id)),
+                         favorites.c.record_id == records.c.id).correlate(records)),
                 sa.exists(sa.select(record_states.c.record_id).where(record_states.c.owner == self.owner,
-                         record_states.c.record_id == records.c.id)))))
+                         record_states.c.record_id == records.c.id).correlate(records)))))
         stmt = sa.select(records.c.id, records.c.title, sources.c.source, sources.c.external_id,
                          favorites.c.record_id.is_not(None).label("favorite"), record_states.c.status).select_from(
             records.join(sources).outerjoin(favorites, sa.and_(favorites.c.record_id == records.c.id,

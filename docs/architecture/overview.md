@@ -10,3 +10,6 @@ SearchQuery/SearchProvider contracts; SearchService combines explicitly guest-vi
 
 ## v0.3.0
 Optional account contracts and local operator-side vault. Two new tables separate account identity and authenticated encrypted grant. AES-GCM associated data binds identity and expiration. Key is a private externally selected file, never sent to web. Local owner scope is not server authentication; no HTTP account APIs or third-party login. Guest search remains independent. See accounts.md.
+
+## v0.4.0
+Five private tables and a local operator collection service. Authorized JSON snapshots are parsed without network, bounded to 1 MiB/500 entries, previewed without persistence, saved only explicitly. Owner scopes filter private projections; not production authentication. Source identity remains global; private records without matching owner access are rejected rather than exposed. Existing titles, visibility, notes and records are preserved. Guest web unchanged.

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0 — Local private collections
+
+- v0.3.0 CI passed: 22 tests in each of three environments.
+- Add five private collection/favorite/state/follow tables and migration 0003_collections.
+- Add strict bounded authorized JSON import, no-write preview, explicit selection and transactional save, local CLI and regression tests.
+- Preserve existing titles/notes and guest isolation; no remote collection reading or browser private account access. New CI pending.
+
 ## 0.3.0 — Optional account foundation
 
 - v0.2.0 CI passed on SQLite/Python 3.12, 3.13 and PostgreSQL 16 (17 tests each).

@@ -15,7 +15,7 @@
 | 0.10.0 | Native client and device acceptance |
 | 1.0.0 | Full acceptance and approved release |
 
-0.0.1 CI passed on Python 3.12 and 3.13. 0.1.0 CI failed: health test bind/version and PostgreSQL deduplication; 0.2.0 fixes both and adds a guest search UI/API with opt-in synthetic demo. v0.2.0 CI run 46233021684 passed (17 tests in each of three jobs). v0.3.0 adds local account contracts, vault, CLI and account isolation, new CI pending. Later phases are planned. External interfaces and login require explicit authorization; no simulated integration may be counted as a live connection. No-save mode must not create persistent records. Export must preserve handwritten notes and require explicit destination consent. Test data must be synthetic.
+0.0.1 CI passed on Python 3.12 and 3.13. 0.1.0 CI failed: health test bind/version and PostgreSQL deduplication; 0.2.0 fixes both and adds a guest search UI/API with opt-in synthetic demo. v0.2.0 CI run 46233021684 passed (17 tests in each of three jobs). v0.3.0 CI run 46234336601 passed (22 tests each). v0.4.0 adds local private collections, favorites, states, follows and explicit authorized file import; new CI pending. Later phases are planned. External interfaces and login require explicit authorization; no simulated integration may be counted as a live connection. No-save mode must not create persistent records. Export must preserve handwritten notes and require explicit destination consent. Test data must be synthetic.
 
 ## Required guest behavior
 
