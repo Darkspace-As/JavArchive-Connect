@@ -13,7 +13,7 @@ from javconnect import __version__
 from javconnect.accounts import AccountService, GrantUnavailable, key_file
 from javconnect.collections import CollectionService
 from javconnect.exporting import render, select_records
-from javconnect.notion_ledger import DeliveryLedger
+from javconnect.notion_ledger import DeliveryLedger, payload_digest
 from javconnect.notion_sync import list_pages, plan
 from javconnect.private_assets import ASSETS
 
@@ -27,6 +27,7 @@ class Workspace:
         self.library = CollectionService(engine, OWNER)
         self.accounts = accounts
         self.ledger = DeliveryLedger(engine, OWNER)
+        self.preview = None
 
     def call(self, action, p):
         lib = self.library
@@ -98,14 +99,26 @@ class Workspace:
             fields("account_id", "query", "cursor")
             return list_pages(authorized().grant(OWNER, p["account_id"]), p["query"], p["cursor"])
         if action in ("notion-preview", "notion-sync"):
-            fields("account_id", "ids", "parent_id", "confirmed")
+            fields("account_id", "ids", "parent_id", "confirmed", *(() if action == "notion-preview" else ("ticket",)))
             if type(p["confirmed"]) is not bool or p["confirmed"] != (action == "notion-sync"):
                 raise ValueError("Explicit confirmation required")
             rows = select_records(self.engine, OWNER, ids=p["ids"])
             payload = plan(rows, p["parent_id"])
+            digest = payload_digest(payload)
+            ids = tuple(sorted(row["id"] for row in rows))
+            binding = (p["account_id"], ids, payload["parent"]["page_id"], digest)
             if action == "notion-preview":
-                return {"count": len(rows), "parent_id": payload["parent"]["page_id"]}
-            return self.ledger.send(authorized(), p["account_id"], p["ids"], p["parent_id"])
+                grant = authorized().grant(OWNER, p["account_id"])
+                if grant.provider != "notion":
+                    raise ValueError("Notion authorization required")
+                ticket = secrets.token_urlsafe(32)
+                self.preview = (ticket, binding, time.monotonic() + 120)
+                return {"count": len(rows), "parent_id": payload["parent"]["page_id"], "ticket": ticket}
+            previous, self.preview = self.preview, None
+            if (previous is None or not isinstance(p["ticket"], str) or not hmac.compare_digest(p["ticket"].encode(), previous[0].encode())
+                    or previous[1] != binding or previous[2] <= time.monotonic()):
+                raise ValueError("Fresh matching preview required")
+            return self.ledger.send(authorized(), p["account_id"], p["ids"], p["parent_id"], expected_digest=digest)
         if action == "notion-history":
             fields()
             return self.ledger.history(limit=100)
@@ -175,7 +188,11 @@ class PrivateHandler(BaseHTTPRequestHandler):
             req = json.loads(raw.decode("utf-8"), object_pairs_hook=unique)
             if not isinstance(req, dict) or set(req) != {"action", "params"} or not isinstance(req["action"], str) or not isinstance(req["params"], dict):
                 raise ValueError("Invalid request")
+            if time.monotonic() >= self.server.deadline:
+                return self.respond(401, {"error": "session_required"})
             result = self.server.workspace.call(req["action"], req["params"])
+            if req["action"] == "settings":
+                result["remaining_seconds"] = max(0, int(self.server.deadline - time.monotonic()))
         except (ValueError, TypeError, KeyError, AttributeError, RecursionError, OSError, GrantUnavailable, sa.exc.SQLAlchemyError):
             return self.respond(400, {"error": "operation_failed"})
         self.respond(200, {"result": result})
