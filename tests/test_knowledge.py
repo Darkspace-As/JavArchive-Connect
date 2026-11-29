@@ -107,3 +107,44 @@ def test_conflict_copy_preserves_original_and_is_repeatable(store, tmp_path):
     assert original.read_text() == "User maintained note"
     with pytest.raises(ValueError):
         deliver(rows, "notion", dest, conflict_copy=True)
+
+
+
+def test_cli_knowledge_export_preview_and_explicit_write(tmp_path, monkeypatch):
+    import subprocess
+    import sys
+    import sqlalchemy as sa
+    from javconnect.storage import migrate
+
+    database = tmp_path / "cli.sqlite"
+    dest = tmp_path / "out"
+    dest.mkdir()
+    url = f"sqlite:///{database}"
+    monkeypatch.setenv("JAVCONNECT_DATABASE_URL", url)
+    engine = sa.create_engine(url)
+    try:
+        migrate(engine)
+        ctl = CollectionService(engine, "local-operator")
+        ctl.import_snapshot(CollectionSnapshot("Museum", (
+            Record("fixture", "A", "Synthetic museum"),)), policy=StoragePolicy.SAVE)
+    finally:
+        engine.dispose()
+
+    def run(*args):
+        return subprocess.run([sys.executable, "-m", "javconnect", "knowledge-export",
+                               *args], capture_output=True, text=True, timeout=20)
+
+    args = ("--target", "obsidian", "--all-records", "--output", str(dest))
+    preview = run(*args)
+    assert preview.returncode == 0, preview.stderr
+    assert json.loads(preview.stdout)["counts"]["new"] == 1
+    assert not list(dest.iterdir())
+    result = run(*args, "--write")
+    assert result.returncode == 0, result.stderr
+    original = next(dest.glob("*.md"))
+    original.write_text("Personal edits", encoding="utf-8")
+    assert run(*args, "--write").returncode == 1
+    retry = run(*args, "--conflict-copy", "--write")
+    assert retry.returncode == 0, retry.stderr
+    assert len(list(dest.glob("*.md"))) == 2
+    assert original.read_text() == "Personal edits"
