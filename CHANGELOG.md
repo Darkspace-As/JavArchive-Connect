@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.9.1 — Public Web search experience
+
+- v0.9.0 CI #302 passed four jobs; PR #11 merged. Add in-memory query history, page size, range, clear/retry and browser test job for Chromium/WebKit. Guest HTTP remains local and read-only. New CI pending; no real iOS or private Web authentication.
+
 ## 0.9.0 — Independent local Web workspace
 
 - v0.8.2 CI #288 passed all four jobs; PR #10 merged. Responsive home, hash navigation, public local search, pagination, detail, about view and system color scheme. HTTP guest boundary unchanged; add asset and isolation regression tests. New CI pending; browser/device, private Web workspace and PWA installation not yet verified.
