@@ -6,9 +6,9 @@
 
 连接授权资料来源、私人资料库与个人知识管理工具。
 
-![Version](https://img.shields.io/badge/version-0.0.1-blue)
+![Version](https://img.shields.io/badge/version-0.1.0-blue)
 ![Python](https://img.shields.io/badge/Python-3.12+-3776AB)
-![Status](https://img.shields.io/badge/status-initialization-lightgrey)
+![Status](https://img.shields.io/badge/status-development-lightgrey)
 
 [架构](docs/architecture/overview.md) · [路线图](docs/development/ROADMAP.md) · [更新记录](CHANGELOG.md)
 
@@ -22,15 +22,15 @@ JavArchive Connect（独立应用暂定名 JavConnect）是 [JavArchive](https:/
 
 | 模块 | 目标 | 状态 |
 |---|---|---|
-| Core / SDK | 独立数据模型与适配器契约 | 初始契约 |
-| Search | 宿主统一搜索、去重、预览 | 规划 |
+| Core / SDK | 独立数据模型与适配器契约 | 基础实现 |
+| Search | 无需外部登录的本机公共资料查询 | 基础 API；统一搜索待开发 |
 | Accounts | 获授权账号、收藏与清单读取 | 待授权接口 |
-| Storage | 选择性收录、SQLite / PostgreSQL | 规划 |
+| Storage | 选择性收录、SQLite / PostgreSQL | 基础实现，PostgreSQL 待 CI |
 | Export | MD、PDF、JSON、CSV | 规划 |
 | Integrations | Obsidian、Notion、WebDAV | 规划 |
 | Standalone | Web、PWA、Flutter、CLI | 规划 |
 
-当前仅提供最小健康检查、SDK 契约和合成测试；没有实际来源连接、登录、数据库或导出功能。
+当前支持数据库迁移、来源 ID 去重、预览不写入、仅主动公开的本机资料分页搜索。尚无外部来源连接、账号登录、前端或导出功能。
 
 ## 开发启动
 
@@ -40,11 +40,19 @@ Python 3.12+，在仓库根目录执行：
 python -m venv .venv
 source .venv/bin/activate
 python -m pip install -e '.[dev]'
-python -m javconnect
+python -m javconnect migrate
+python -m javconnect seed-demo
 python -m pytest
+python -m javconnect serve
 ```
 
-访问 http://127.0.0.1:8765/health 查看健康状态。服务仅本机开发使用，无生产认证，不可对外暴露。Windows 使用 .venv/Scripts/activate。
+访问 http://127.0.0.1:8765/health 查看健康状态，http://127.0.0.1:8765/catalog 查看合成资料 JSON，http://127.0.0.1:8765/catalog?q=DEMO 查看搜索结果（无需账号）。服务仅本机开发使用，无生产认证，不可对外暴露。Windows 使用 .venv/Scripts/activate。
+
+## 游客模式
+
+无需登录外部账号即可浏览和查询明确允许游客访问的本机资料。外部来源若允许匿名访问，可在后续授权适配器中支持；私人账号收藏、清单等必须经授权，且不得进入游客结果。游客是应用权限概念，不等于公网开放。默认保存为私有；仅明确标记的数据可进入游客视图。没有网页写入接口。
+
+数据库默认位于宿主机私有目录 ~/.javconnect/catalog.sqlite。PostgreSQL 配置与限制见 [数据库指南](docs/architecture/storage.md)。
 
 ## 工程结构
 

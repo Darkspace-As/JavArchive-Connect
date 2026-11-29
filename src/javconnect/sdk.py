@@ -1,4 +1,4 @@
-"""Initial offline contracts. No network or persistence implementation."""
+"""Independent offline SDK contracts."""
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Protocol
@@ -27,8 +27,9 @@ class ImportAdapter(Protocol):
 
 
 class StorageAdapter(Protocol):
-    def save(self, records: tuple[Record, ...]) -> None:
-        """Persist only after explicit confirmation."""
+    def save(self, records: tuple[Record, ...], *, policy: StoragePolicy = StoragePolicy.PREVIEW,
+             guest_visible: bool = False) -> tuple[Record, ...]:
+        """Preview by default; persist only with explicit SAVE policy."""
 
 
 class ExportAdapter(Protocol):

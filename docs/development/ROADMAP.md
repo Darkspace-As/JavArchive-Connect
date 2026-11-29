@@ -3,8 +3,8 @@
 | Version | Scope |
 |---|---|
 | 0.0.1 | Repository, SDK baseline, local health, tests, CI |
-| 0.1.0 | Models, source mappings, SQLite and PostgreSQL |
-| 0.2.0 | Unified local and authorized metadata search contract |
+| 0.1.0 | Models, source mappings, SQLite and PostgreSQL, local guest reads |
+| 0.2.0 | Unified local and authorized metadata search contract; guest-first, external login optional where authorized |
 | 0.3.0 | Authorized account contracts, credential isolation |
 | 0.4.0 | Authorized collections, user-supplied file import |
 | 0.5.0 | Explicit storage, sync and conflicts |
@@ -15,4 +15,8 @@
 | 0.10.0 | Native client and device acceptance |
 | 1.0.0 | Full acceptance and approved release |
 
-All phases after 0.0.1 are planned. External interfaces and login require explicit authorization; no simulated integration may be counted as a live connection. No-save mode must not create persistent records. Export must preserve handwritten notes and require explicit destination consent. Test data must be synthetic.
+0.0.1 CI passed on Python 3.12 and 3.13. 0.1.0 storage and local guest API are implemented, PostgreSQL and full CI pending. Later phases are planned. External interfaces and login require explicit authorization; no simulated integration may be counted as a live connection. No-save mode must not create persistent records. Export must preserve handwritten notes and require explicit destination consent. Test data must be synthetic.
+
+## Required guest behavior
+
+No external login is required for permitted guest catalog browsing/search. Do not redirect anonymous readers to external login. Private account data always requires authorization; storage defaults to private and preview must not persist. Future UI must distinguish public/guest-visible metadata from private library/account data. External guest search is conditional on a verified permitted interface, not a workaround for login restrictions.
