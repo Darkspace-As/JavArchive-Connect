@@ -342,6 +342,19 @@ public struct ReferenceInfo: Equatable {
     }
 }
 extension LocalCatalog {
+    /// Insert and classify in one transaction; never modify an existing identity.
+    public func addReference(_ record: LocalRecord, info: ReferenceInfo) throws -> Bool {
+        try execute("BEGIN IMMEDIATE")
+        do {
+            let inserted = try add(record)
+            if inserted { try setReferenceInfo(record,info:info,expected:ReferenceInfo()) }
+            try execute("COMMIT")
+            return inserted
+        } catch {
+            try? execute("ROLLBACK")
+            throw error
+        }
+    }
     public func referenceInfo(for record: LocalRecord) throws -> ReferenceInfo {
         let stmt = try prepare("SELECT category,summary FROM local_records WHERE source=? AND external_id=?")
         defer { sqlite3_finalize(stmt) }
