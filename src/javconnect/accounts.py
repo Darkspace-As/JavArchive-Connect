@@ -11,7 +11,7 @@ from sqlalchemy.dialects import sqlite, postgresql
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.exceptions import InvalidTag
 
-from javconnect.sdk import AccountGrant
+from javconnect.sdk import AccountGrant, valid_text
 from javconnect.storage import accounts, credentials
 
 
@@ -49,7 +49,7 @@ def key_file(path: Path, *, create=False):
 
 
 def _owner(value):
-    if not isinstance(value, str) or not value.strip() or len(value) > 100:
+    if not valid_text(value, 100):
         raise ValueError("Invalid owner")
     return value
 
@@ -92,12 +92,20 @@ class AccountService:
     def list(self, owner):
         _owner(owner)
         stmt = sa.select(accounts.c.id, accounts.c.provider, accounts.c.subject,
-                         credentials.c.expires_at).select_from(
+                         credentials.c.expires_at, credentials.c.nonce, credentials.c.ciphertext, accounts.c.owner).select_from(
             accounts.outerjoin(credentials)).where(accounts.c.owner == owner).order_by(accounts.c.id)
         with self.engine.connect() as conn:
-            return [{**row, "status": ("disconnected" if row["expires_at"] is None else
-                    "expired" if row["expires_at"] <= int(self.clock()) else "stored")}
-                    for row in conn.execute(stmt).mappings()]
+            result = []
+            for row in conn.execute(stmt).mappings():
+                expires = row["expires_at"]
+                status = "disconnected" if expires is None else "expired" if expires <= int(self.clock()) else "stored"
+                if status == "stored":
+                    try:
+                        self.aead.decrypt(row["nonce"], row["ciphertext"], _aad(row, expires))
+                    except (InvalidTag, ValueError, TypeError):
+                        status = "unavailable"
+                result.append({key: row[key] for key in ("id", "provider", "subject", "expires_at")} | {"status": status})
+            return result
 
     def grant(self, owner, account_id):
         """Trusted internal read only; no raw token may be returned by HTTP/CLI."""
