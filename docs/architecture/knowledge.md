@@ -1,0 +1,28 @@
+# v0.7.0 本地知识库文件交付
+
+仅适用于有权处理的非露骨结构化资料。本版本是本地文件集成，不是第三方 API 连接，不读取知识库中的现有内容（仅对目标同名文件做有限字节相等性检查），不访问网络或收集账号凭证。
+
+## 操作
+
+先选择一个已有、可信的本地输出目录。Obsidian 可选择已有 Vault 内专用文件夹，Notion 可选择普通本地导出目录。
+
+```sh
+javconnect knowledge-export --target obsidian --all-records --output ./vault/imports
+javconnect knowledge-export --target obsidian --all-records --output ./vault/imports --write
+javconnect knowledge-export --target notion --export-id RECORD_ID --output ./imports
+javconnect knowledge-export --target notion --export-id RECORD_ID --output ./imports --write
+```
+
+默认只预览；必须明确 --write 才创建文件。可以重复 --export-id 或明确 --all-records，最多 500 条；compact/detailed 模板沿用已有导出。桌面工作台提供“知识库”入口、选中资料、目录选择、数量确认和结果提示。
+
+## 文件行为
+
+- Obsidian：每条资料一个 Markdown 文件，名称使用来源及外部 ID 的确定性 SHA-256 摘要，不从标题构造路径。相同文件跳过；任何已有内容变化均报告冲突，不更新或删除手写笔记。
+- Notion：生成 UTF-8 BOM CSV 导入文件，文件名依据内容摘要，同一内容重复导出不会创建重复本地文件。CSV 由操作者自行在 Notion 中导入；不保证 Notion 重复导入时自动合并记录。
+- 已有符号链接、特殊文件和不同内容视为冲突。在缺少 O_NOFOLLOW 的环境，已有文件保守地视为冲突。
+- 写入仅创建新文件，不覆盖。批量逐文件原子发布，不是全批次事务；冲突和失败时可有其他文件已成功创建。CLI 非零退出状态表示有冲突/失败，读取输出报告后决定是否重试。
+- 不输出凭证和私人笔记。用户选择的目录必须可信，不应由不可信进程同时修改。如果目标目录已被其他软件同步，文件可能被该软件上传，需自行确认权限和隐私设置。
+
+## 验收边界
+
+新回归测试覆盖预览不落盘、同内容重复交付、手写文件保留、符号链接冲突、CSV 字段及缺失目录。新 CI 尚待确认；真实 Obsidian/Notion 客户端导入、Windows/iOS、Notion API、WebDAV 及远程同步未验收，不算已接入。此候选可作为后续经过授权的非露骨资料集成基础。
