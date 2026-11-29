@@ -90,7 +90,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["serve", "migrate", "seed-demo", "account-key-init", "account-demo", "accounts", "account-disconnect", "collection-import", "collection-create", "collections", "collection-items", "collection-remove", "library", "favorite", "record-status", "follow", "follows", "sync-preview", "sync-stage", "sync-history", "sync-resolve", "title-edit", "title-unlock", "export", "note", "note-set", "catalog-import", "collection-add", "collection-rename", "doctor", "backup", "backup-verify", "backup-restore", "desktop", "sync-run", "knowledge-export", "knowledge-profile", "notion-login", "notion-sync", "notion-refresh", "notion-pages", "notion-check", "notion-history", "notion-delivery", "notion-reconcile", "private-web"], nargs="?", default="serve")
+    parser.add_argument("action", choices=["serve", "compact-import", "migrate", "seed-demo", "account-key-init", "account-demo", "accounts", "account-disconnect", "collection-import", "collection-create", "collections", "collection-items", "collection-remove", "library", "favorite", "record-status", "follow", "follows", "sync-preview", "sync-stage", "sync-history", "sync-resolve", "title-edit", "title-unlock", "export", "note", "note-set", "catalog-import", "collection-add", "collection-rename", "doctor", "backup", "backup-verify", "backup-restore", "desktop", "sync-run", "knowledge-export", "knowledge-profile", "notion-login", "notion-sync", "notion-refresh", "notion-pages", "notion-check", "notion-history", "notion-delivery", "notion-reconcile", "private-web"], nargs="?", default="serve")
     parser.add_argument("--demo-provider", action="store_true", help="Enable synthetic demo only")
     parser.add_argument("--account-id", help="Local account ID for authorized account operations")
     parser.add_argument("--delivery-id", help="Local Notion delivery receipt ID")
@@ -235,17 +235,23 @@ def main():
                 snapshot = type(snapshot)(snapshot.name, tuple(CollectionService._selected(snapshot, args.select)))
         except (OSError, ValueError):
             raise SystemExit("Invalid snapshot") from None
-    collection_actions = {"collection-import", "collection-create", "collections", "collection-items",
+    collection_actions = {"compact-import", "collection-import", "collection-create", "collections", "collection-items",
                           "collection-remove", "library", "favorite", "record-status", "follow", "follows", "note", "note-set", "collection-add", "collection-rename"}
     # A preview must not initialize even an empty database file.
     if args.action == "catalog-import" and args.save != args.guest_visible:
         parser.error("Catalog publication requires both --save and --guest-visible")
-    if args.action in {"collection-import", "catalog-import"}:
+    if args.action == "compact-import" and args.guest_visible:
+        parser.error("Compact import is private only")
+    if args.action in {"compact-import", "collection-import", "catalog-import"}:
         if args.file is None:
             parser.error("--file is required")
         try:
             with args.file.open("rb") as stream:
-                snapshot = parse_collection(stream.read(MAX_FILE + 1))
+                if args.action == "compact-import":
+                    from javconnect.compact_exchange import parse_compact, MAX_COMPACT
+                    snapshot = parse_compact(stream.read(MAX_COMPACT + 1), args.name if args.name is not None else "Imported local references")
+                else:
+                    snapshot = parse_collection(stream.read(MAX_FILE + 1))
             if not args.save:
                 result = CollectionService.preview(snapshot, selected=args.select)
                 print(json.dumps(result, ensure_ascii=False))
@@ -429,7 +435,7 @@ def main():
         elif args.action in collection_actions:
             service = CollectionService(engine, "local-operator")
             try:
-                if args.action == "collection-import":
+                if args.action in {"collection-import", "compact-import"}:
                     result = service.import_snapshot(snapshot, selected=args.select, policy=StoragePolicy.SAVE)
                 elif args.action == "collection-create":
                     result = {"collection_id": service.create(args.name)}
