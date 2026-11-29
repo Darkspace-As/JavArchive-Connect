@@ -17,6 +17,7 @@
 | 0.7.0 | Obsidian, Notion and optional WebDAV |
 | 0.7.1 | Local knowledge conflict recovery and CLI acceptance |
 | 0.7.2 | Reusable local knowledge preferences and reference template |
+| 0.7.3 | Obsidian file export; Notion OAuth direct sync candidate |
 | 0.8.0 | JavArchive integration and compatibility |
 | 0.9.0 | Independent Web/PWA |
 | 0.10.0 | Native client and device acceptance |
@@ -41,3 +42,5 @@ v0.6.5 CI run 46237824761 passed all four jobs and PR #3 merged. v0.7.0 candidat
 v0.7.0 run 46238171554: SQLite jobs failed because test DB and output directory were shared; PostgreSQL and wheel passed. v0.7.1 candidate fixes test isolation and adds explicit conflict copies; new CI pending.
 
 v0.7.1 CI run 46238492006 passed all four jobs and PR #4 merged. v0.7.2 local profile and reference template candidate CI pending. Real clients, remote APIs and mobile devices remain unverified.
+
+v0.7.2 CI #186 failed during test collection (malformed version string); wheel passed. v0.7.3 fixes the assertion and adds Notion OAuth/direct page delivery, retaining Obsidian local files. Live authorization, token refresh, WebDAV and device acceptance remain pending.
