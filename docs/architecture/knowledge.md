@@ -30,3 +30,14 @@ javconnect knowledge-export --target notion --export-id RECORD_ID --output ./imp
 ## v0.7.1 冲突副本
 
 默认保留旧文件并报告冲突。仅 Obsidian 可显式追加 `--conflict-copy`（不加 `--write` 仍只预览），生成包含内容摘要的独立 Markdown 版本副本，不修改原笔记；相同副本跳过，副本被修改也报告冲突，不继续生成任意新副本。结果 `preserved_originals` 计数及 `preserved_original` 字段标示原文件；桌面可选择模板与冲突副本。v0.7.0 的 CI 失败源于 SQLite fixture 与输出目录共享，本轮修复并新增 CLI 测试，CI 待确认。未连接真实客户端或云端 API。
+
+## v0.7.2 可复用配置
+
+```sh
+javconnect knowledge-profile --target obsidian --template reference
+javconnect knowledge-profile --target obsidian --template reference --output profile.json --write
+javconnect knowledge-export --profile profile.json --all-records --output ./imports
+javconnect knowledge-export --profile profile.json --all-records --output ./imports --write
+```
+
+配置为严格 JSON（schema_version=1、target、template、conflict_copy），最多 4096 字节；拒绝未知/重复字段、无效版本、符号链接和无效类型；创建新文件不覆盖。配置不保存路径、资料 ID、凭证或写入权限。使用配置时不得混用 --target/--template/--conflict-copy，每次仍必须指定资料与目标目录并明确 --write。新增 reference 模板（title/source/external_id/status）不含内部 ID 和收藏标志；compact 最少字段，detailed 保留原有字段。桌面新增 reference 模板选择，配置文件本身由 CLI 管理。v0.7.1 CI 四项通过，v0.7.2 CI 待确认。
