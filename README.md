@@ -6,7 +6,7 @@
 
 连接授权资料来源、私人资料库与个人知识管理工具。
 
-![Version](https://img.shields.io/badge/version-0.6.2-blue)
+![Version](https://img.shields.io/badge/version-0.6.5-blue)
 ![Python](https://img.shields.io/badge/Python-3.12+-3776AB)
 ![Status](https://img.shields.io/badge/status-development-lightgrey)
 
@@ -79,6 +79,10 @@ python -m javconnect serve
 ## 维护与备份
 
 `javconnect doctor` 检查数据库结构；`javconnect backup --output ./catalog-backup.sqlite --write` 明确创建 SQLite 一致性备份，不覆盖文件。支持 `backup-verify --file` 校验当前结构备份及 `backup-restore --file ... --output ... --write` 恢复为新文件，不自动切换数据库。详见 [维护指南](docs/architecture/maintenance.md)。
+
+## 本机私人工作台（v0.6.3–v0.6.5）
+
+运行 `javconnect desktop` 打开可选 Tkinter 桌面窗口（需要 Python Tk 和图形环境），支持授权本地 JSON 导入预览、私人资料筛选、收藏、状态、笔记、加入清单、离线同步预览与文件导出。游客网页保持只读；窗口不监听网络。`javconnect sync-run --file snapshot.json` 预览，显式 `--save --receipt-dir ./private-runs` 生成待审核变更及私有运行回执。`javconnect export --all-records --format pdf --font ./font.ttf --render-preview` 验证内存渲染，不输出文件。中文 PDF 仍需合适字体。详见 [本机工作台](docs/architecture/local-workspace.md)。
 
 ## 工程结构
 
