@@ -6,14 +6,14 @@ import time
 import sqlalchemy as sa
 from sqlalchemy.dialects import sqlite, postgresql
 
-from javconnect.sdk import CollectionSnapshot, Record
+from javconnect.sdk import CollectionSnapshot, Record, valid_text
 from javconnect.storage import records, sources, personal, sync_changes
 
 
 class SyncService:
     """Trusted local operator scope only; not server authentication."""
     def __init__(self, engine, owner, *, clock=time.time):
-        if not isinstance(owner, str) or not owner.strip() or len(owner) > 100:
+        if not valid_text(owner, 100):
             raise ValueError("Invalid owner")
         if engine.dialect.name not in ("sqlite", "postgresql"):
             raise ValueError("Unsupported database")

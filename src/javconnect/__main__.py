@@ -3,6 +3,7 @@ import argparse
 import json
 import os
 import secrets
+import sqlite3
 import time
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -18,7 +19,9 @@ from javconnect.search import SearchService
 from javconnect.cache import DemoCache
 from javconnect.sync import SyncService
 from javconnect.web import ASSETS
+from javconnect.exporting import FORMATS, TEMPLATES, select_records, render, write_new
 from javconnect.storage import Store, migrate
+from javconnect.maintenance import doctor, backup_sqlite
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -87,11 +90,12 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["serve", "migrate", "seed-demo", "account-key-init", "account-demo", "accounts", "account-disconnect", "collection-import", "collection-create", "collections", "collection-items", "collection-remove", "library", "favorite", "record-status", "follow", "follows", "sync-preview", "sync-stage", "sync-history", "sync-resolve", "title-edit", "title-unlock"], nargs="?", default="serve")
+    parser.add_argument("action", choices=["serve", "migrate", "seed-demo", "account-key-init", "account-demo", "accounts", "account-disconnect", "collection-import", "collection-create", "collections", "collection-items", "collection-remove", "library", "favorite", "record-status", "follow", "follows", "sync-preview", "sync-stage", "sync-history", "sync-resolve", "title-edit", "title-unlock", "export", "note", "note-set", "catalog-import", "collection-add", "collection-rename", "doctor", "backup"], nargs="?", default="serve")
     parser.add_argument("--demo-provider", action="store_true", help="Enable synthetic demo only")
     parser.add_argument("--account-id", help="Local account ID to disconnect")
     parser.add_argument("--demo-subject", default="example", help="Synthetic account name only")
     parser.add_argument("--file", type=Path, help="Authorized local JSON collection file")
+    parser.add_argument("--guest-visible", action="store_true", help="Explicit approval for local guest catalog publication")
     parser.add_argument("--save", action="store_true", help="Explicitly save selected collection records")
     parser.add_argument("--select", type=int, action="append", help="Zero-based record index after deduplication; repeat to select multiple")
     parser.add_argument("--name", help="Local collection name")
@@ -106,7 +110,41 @@ def main():
     parser.add_argument("--change-id")
     parser.add_argument("--decision", choices=["accept", "ignore"])
     parser.add_argument("--title")
+    parser.add_argument("--format", choices=FORMATS, default="md")
+    parser.add_argument("--template", choices=TEMPLATES, default="detailed")
+    parser.add_argument("--export-id", action="append")
+    parser.add_argument("--all-records", action="store_true")
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--write", action="store_true")
+    parser.add_argument("--font", type=Path)
+    parser.add_argument("--query", default="")
+    parser.add_argument("--favorite-only", action="store_true")
+    parser.add_argument("--limit", type=int, default=100)
+    parser.add_argument("--offset", type=int, default=0)
     args = parser.parse_args()
+    if args.action == "backup" and (not args.write or args.output is None):
+        parser.error("backup requires --output and --write")
+    if args.action in {"collection-add", "collection-rename"}:
+        if not args.save or not args.collection_id or (args.action == "collection-add" and not args.record_id) or (args.action == "collection-rename" and not args.name):
+            parser.error("Explicit --save, --collection-id and record ID or name required")
+    if args.action == "note-set" and (not args.save or not args.record_id or args.file is None):
+        parser.error("note-set requires --record-id, --file and --save")
+    if args.action == "note" and not args.record_id:
+        parser.error("note requires --record-id")
+    if args.action == "note-set":
+        try:
+            with args.file.open("rb") as stream:
+                raw = stream.read(40001)
+            if len(raw) > 40000:
+                raise ValueError("Note too large")
+            note = raw.decode("utf-8")
+        except (OSError, ValueError):
+            raise SystemExit("Invalid note file") from None
+    if args.action == "export":
+        if bool(args.export_id) == args.all_records:
+            parser.error("Select --export-id or --all-records")
+        if args.write != (args.output is not None):
+            parser.error("--write and --output must be used together")
     sync_actions = {"sync-preview", "sync-stage", "sync-history", "sync-resolve", "title-edit", "title-unlock"}
     if args.demo_cache and not args.demo_provider:
         parser.error("--demo-cache requires --demo-provider")
@@ -123,9 +161,11 @@ def main():
         except (OSError, ValueError):
             raise SystemExit("Invalid snapshot") from None
     collection_actions = {"collection-import", "collection-create", "collections", "collection-items",
-                          "collection-remove", "library", "favorite", "record-status", "follow", "follows"}
+                          "collection-remove", "library", "favorite", "record-status", "follow", "follows", "note", "note-set", "collection-add", "collection-rename"}
     # A preview must not initialize even an empty database file.
-    if args.action == "collection-import":
+    if args.action == "catalog-import" and args.save != args.guest_visible:
+        parser.error("Catalog publication requires both --save and --guest-visible")
+    if args.action in {"collection-import", "catalog-import"}:
         if args.file is None:
             parser.error("--file is required")
         try:
@@ -150,10 +190,12 @@ def main():
         if args.action == "account-key-init":
             print("Private vault key initialized")
             return
+    # Only explicit migration may initialize a missing database.
+    existing_actions = args.action != "migrate"
     url = os.getenv("JAVCONNECT_DATABASE_URL")
     if not url:
         root = Path.home() / ".javconnect"
-        if args.action in {"sync-preview", "sync-history"} and not (root / "catalog.sqlite").is_file():
+        if existing_actions and not (root / "catalog.sqlite").is_file():
             raise SystemExit("Existing catalog required")
         root.mkdir(mode=0o700, exist_ok=True)
         if root.is_symlink() or not root.is_dir() or root.stat().st_mode & 0o077:
@@ -167,25 +209,60 @@ def main():
         if not path.is_file() or path.stat().st_mode & 0o077:
             raise SystemExit("Use a private database file")
         url = sa.URL.create("sqlite", database=str(path))
-    if args.action in {"sync-preview", "sync-history"}:
+    if existing_actions:
         parsed = sa.make_url(url)
         if parsed.get_backend_name() == "sqlite" and (not parsed.database or not Path(parsed.database).is_file()):
             raise SystemExit("Existing catalog required")
-    engine = sa.create_engine(url)
-    store = Store(engine)
     try:
+        engine = sa.create_engine(url, hide_parameters=True)
+        store = Store(engine)
+    except (ValueError, ImportError, sa.exc.SQLAlchemyError):
+        raise SystemExit("Invalid database configuration") from None
+    try:
+        if args.action == "doctor":
+            report = doctor(engine)
+            print(json.dumps(report, ensure_ascii=False))
+            if not report["ready"]:
+                raise SystemExit(1)
+            return
+        if args.action not in {"migrate", "backup"} and not doctor(engine)["ready"]:
+            raise SystemExit("Catalog schema not ready; back up and run migrate")
+        if args.action == "backup":
+            backup_sqlite(engine, args.output)
+            print(json.dumps({"written": True, "backend": "sqlite"}))
+            return
         if args.action == "migrate":
             migrate(engine)
+        elif args.action == "catalog-import":
+            try:
+                batch = tuple(CollectionService._selected(snapshot, args.select))
+                if not batch:
+                    raise ValueError("Select at least one record")
+                store.save(batch, policy=StoragePolicy.SAVE, guest_visible=True)
+                print(json.dumps({"submitted": len(batch), "guest_visible_requested": True,
+                                  "existing_records_unchanged": True}))
+            except ValueError:
+                raise SystemExit("Invalid catalog import") from None
         elif args.action == "seed-demo":
             store.save((Record("fixture", "DEMO-001", "Synthetic museum catalog example"),),
                        policy=StoragePolicy.SAVE, guest_visible=True)
+        elif args.action == "export":
+            try:
+                rows = select_records(engine, "local-operator", ids=args.export_id, all_records=args.all_records)
+                if args.write:
+                    data = render(rows, args.format, template=args.template, font_path=args.font)
+                    write_new(args.output, data, args.format)
+                print(json.dumps({"count": len(rows), "format": args.format,
+                                  "template": args.template, "written": args.write}))
+            except (ValueError, OSError, ImportError, sa.exc.SQLAlchemyError):
+                raise SystemExit("Export failed: check selection, existing catalog, destination or PDF support") from None
         elif args.action in sync_actions:
             service = SyncService(engine, "local-operator")
             try:
                 if args.action in {"sync-preview", "sync-stage"}:
                     result = service.compare(snapshot, stage=args.action == "sync-stage")
                 elif args.action == "sync-history":
-                    result = service.history()
+                    result = service.history(limit=args.limit, offset=args.offset)
                 elif args.action == "sync-resolve":
                     result = {"status": service.resolve(args.change_id, args.decision)}
                 elif args.action == "title-edit":
@@ -210,13 +287,25 @@ def main():
                     result = service.items(args.collection_id)
                 elif args.action == "collection-remove":
                     result = {"removed": service.remove(args.collection_id, args.record_id)}
+                elif args.action == "collection-add":
+                    service.add(args.collection_id, args.record_id)
+                    result = {"ok": True}
+                elif args.action == "collection-rename":
+                    service.rename(args.collection_id, args.name)
+                    result = {"ok": True}
                 elif args.action == "library":
-                    result = service.library()
+                    result = service.library(query=args.query, favorite_only=args.favorite_only,
+                                             status=args.status, limit=args.limit, offset=args.offset)
                 elif args.action == "favorite":
                     service.favorite(args.record_id, enabled=not args.remove)
                     result = {"ok": True}
                 elif args.action == "record-status":
                     service.set_status(args.record_id, args.status)
+                    result = {"ok": True}
+                elif args.action == "note":
+                    result = {"note": service.note(args.record_id)}
+                elif args.action == "note-set":
+                    service.set_note(args.record_id, note)
                     result = {"ok": True}
                 elif args.action == "follow":
                     service.follow(args.source, args.external_id, args.label, enabled=not args.remove)
@@ -250,6 +339,8 @@ def main():
                 server.demo_cache = DemoCache() if args.demo_cache else None
                 print("Development catalog: http://127.0.0.1:8765/", flush=True)
                 server.serve_forever()
+    except (sa.exc.SQLAlchemyError, OSError, sqlite3.Error, ValueError):
+        raise SystemExit("Database operation failed; check configuration, schema or destination") from None
     finally:
         engine.dispose()
 

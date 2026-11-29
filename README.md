@@ -6,7 +6,7 @@
 
 连接授权资料来源、私人资料库与个人知识管理工具。
 
-![Version](https://img.shields.io/badge/version-0.5.0-blue)
+![Version](https://img.shields.io/badge/version-0.6.1-blue)
 ![Python](https://img.shields.io/badge/Python-3.12+-3776AB)
 ![Status](https://img.shields.io/badge/status-development-lightgrey)
 
@@ -28,11 +28,11 @@ JavArchive Connect（独立应用暂定名 JavConnect）是 [JavArchive](https:/
 | Collections | 私人收藏、清单、关注、个人状态及 JSON 选择性导入 | 本机 CLI |
 | Storage | 选择性收录、SQLite / PostgreSQL | v0.4.0 SQLite / PostgreSQL CI 已通过 |
 | Sync | 离线文件比较、变更审核、标题锁定、可选演示内存缓存 | 本机 CLI / API 基础 |
-| Export | MD、PDF、JSON、CSV | 规划 |
+| Export | MD、PDF、JSON、CSV | 本机 CLI，CI 待确认 |
 | Integrations | Obsidian、Notion、WebDAV | 规划 |
 | Standalone | Web、PWA、Flutter、CLI | 规划 |
 
-当前支持数据库迁移、来源 ID 去重、预览不写入、本机游客资料搜索及详情网页。可显式启用仅含合成示例的演示来源。新增本机账号授权契约与加密凭证仓库，可用合成账号测试创建、状态和退出。新增本机私人清单与收藏、选择性 JSON 文件导入和状态管理。新增离线文件差异比较、变更建议与明确接受/忽略、手动标题锁定、可选演示内存缓存。尚无真实外部来源连接、第三方登录、保存网页接口或导出功能。
+当前支持数据库迁移、来源 ID 去重、预览不写入、本机游客资料搜索及详情网页。可显式启用仅含合成示例的演示来源。新增本机账号授权契约与加密凭证仓库，可用合成账号测试创建、状态和退出。新增本机私人清单与收藏、选择性 JSON 文件导入和状态管理。新增离线文件差异比较、变更建议与明确接受/忽略、手动标题锁定、可选演示内存缓存。新增本机选择性文件导出。尚无真实外部来源连接、第三方登录或保存网页接口。
 
 ## 开发启动
 
@@ -50,9 +50,13 @@ python -m javconnect serve
 
 打开 http://127.0.0.1:8765/ 直接进入游客搜索首页，无需账号。/health 为健康检查，/catalog 为兼容本地查询接口，/search 与 /record 为新版搜索及预览接口。可使用 python -m javconnect serve --demo-provider 显式启用合成演示来源，选择“全部已启用来源”查看合并结果。详见 [搜索契约](docs/architecture/search.md)。服务仅本机开发使用，无生产认证，不可对外暴露。Windows 使用 .venv/Scripts/activate。
 
+## 阶段复查
+
+详见 [阶段复查与验收清单](docs/development/STAGE_REVIEW.md)。初版与前两轮修补 CI 已通过；v0.6.1 新增诊断、备份和独立安装包测试，需重新验收。尚未接入真实外部服务。
+
 ## 游客模式
 
-无需登录外部账号即可浏览和查询明确允许游客访问的本机资料。外部来源若允许匿名访问，可在后续授权适配器中支持；私人账号收藏、清单等必须经授权，且不得进入游客结果。游客是应用权限概念，不等于公网开放。默认保存为私有；仅明确标记的数据可进入游客视图。没有网页写入接口。
+无需登录外部账号即可浏览和查询明确允许游客访问的本机资料。外部来源若允许匿名访问，可在后续授权适配器中支持；私人账号收藏、清单等必须经授权，且不得进入游客结果。游客是应用权限概念，不等于公网开放。默认保存为私有；仅明确标记的数据可进入游客视图。没有网页写入接口。可用 `catalog-import --file example.json` 预览获准公开的非露骨资料，明确追加 `--save --guest-visible` 才新增本地游客可见资料；不改变既有记录。
 
 数据库默认位于宿主机私有目录 ~/.javconnect/catalog.sqlite。PostgreSQL 配置与限制见 [数据库指南](docs/architecture/storage.md)。
 
@@ -62,11 +66,19 @@ python -m javconnect serve
 
 ## 收藏与清单
 
-本机操作者无需外部账号即可创建清单、预览授权 JSON 文件并明确选择收录、维护收藏和个人状态。默认预览不创建数据库文件。详见 [收藏与清单指南](docs/architecture/collections.md)。匿名网页不暴露私人清单。
+本机操作者无需外部账号即可创建清单、预览授权 JSON 文件并明确选择收录、维护收藏和个人状态。默认预览不创建数据库文件。详见 [收藏与清单指南](docs/architecture/collections.md)。匿名网页不暴露私人清单。使用 `note --record-id <id>` 查看笔记；`note-set --record-id <id> --file note.txt --save` 明确替换本机私人笔记。
 
 ## 保存与同步
 
 默认不保存查询结果。可选 `serve --demo-provider --demo-cache` 启用短期合成结果缓存。已收录私人资料可从获准的本地 JSON 文件比较差异、生成待审核标题变更并明确接受或忽略；不自动新增、删除或修改公共资料。详见 [保存与同步指南](docs/architecture/sync.md)。
+
+## 文件导出
+
+支持 MD、JSON、CSV、PDF，提供 compact/detailed 模板；默认仅预览数量，明确指定输出和 `--write` 才生成文件，不覆盖已有笔记。PDF Unicode 需要本机字体。详见 [导出指南](docs/architecture/export.md)。
+
+## 维护与备份
+
+`javconnect doctor` 检查数据库结构；`javconnect backup --output ./catalog-backup.sqlite --write` 明确创建 SQLite 一致性备份，不覆盖文件。详见 [维护指南](docs/architecture/maintenance.md)。
 
 ## 工程结构
 

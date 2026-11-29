@@ -5,7 +5,7 @@ from uuid import uuid4
 import sqlalchemy as sa
 from sqlalchemy.dialects import sqlite, postgresql
 
-from javconnect.sdk import CollectionSnapshot, Record, StoragePolicy
+from javconnect.sdk import CollectionSnapshot, Record, StoragePolicy, valid_text
 from javconnect.storage import records, sources, personal, collections, collection_items, favorites, record_states, followings
 
 MAX_FILE = 1024 * 1024
@@ -47,7 +47,7 @@ def parse_collection(payload: bytes):
 class CollectionService:
     """Trusted local operator only. Owner scope is not an authentication system."""
     def __init__(self, engine, owner):
-        if not isinstance(owner, str) or not owner.strip() or len(owner) > 100:
+        if not valid_text(owner, 100):
             raise ValueError("Invalid owner")
         if engine.dialect.name not in ("sqlite", "postgresql"):
             raise ValueError("Unsupported database")
@@ -142,6 +142,30 @@ class CollectionService:
         with self.engine.connect() as conn:
             return [dict(r) for r in conn.execute(stmt).mappings() if self._allowed(conn, r["id"])]
 
+    def rename(self, cid, name):
+        CollectionSnapshot(name, ())
+        with self.engine.begin() as conn:
+            try:
+                result = conn.execute(collections.update().where(
+                    collections.c.id == cid, collections.c.owner == self.owner
+                ).values(name=name).returning(collections.c.id)).scalar_one_or_none()
+            except sa.exc.IntegrityError:
+                raise ValueError("Collection name unavailable") from None
+            if result is None:
+                raise ValueError("Collection unavailable")
+
+    def add(self, cid, uid):
+        """Attach an accessible existing record without altering its metadata."""
+        with self.engine.begin() as conn:
+            target = conn.scalar(sa.select(collections.c.id).where(
+                collections.c.id == cid, collections.c.owner == self.owner).with_for_update())
+            if target is None or not self._allowed(conn, uid):
+                raise ValueError("Collection or record unavailable")
+            conn.execute(self.insert(personal).values(owner=self.owner, record_id=uid)
+                         .on_conflict_do_nothing(index_elements=["owner", "record_id"]))
+            conn.execute(self.insert(collection_items).values(collection_id=cid, record_id=uid)
+                         .on_conflict_do_nothing(index_elements=["collection_id", "record_id"]))
+
     def remove(self, cid, uid):
         with self.engine.begin() as conn:
             exists = conn.scalar(sa.select(collections.c.id).where(
@@ -173,7 +197,15 @@ class CollectionService:
             conn.execute(self.insert(record_states).values(owner=self.owner, record_id=uid, status=status)
                          .on_conflict_do_update(index_elements=["owner", "record_id"], set_={"status": status}))
 
-    def library(self):
+    def library(self, *, query="", favorite_only=False, status=None, limit=None, offset=0, ids=None):
+        if not valid_text(query, 200, allow_empty=True) or type(favorite_only) is not bool:
+            raise ValueError("Invalid library filters")
+        if status is not None and status not in ("planned", "in_progress", "completed", "archived"):
+            raise ValueError("Invalid library status")
+        if (limit is not None and (type(limit) is not int or not 1 <= limit <= 501)) or type(offset) is not int or not 0 <= offset <= 100000:
+            raise ValueError("Invalid library pagination")
+        if ids is not None and (not isinstance(ids, (tuple, list)) or not 1 <= len(ids) <= 500 or any(not valid_text(i, 36) for i in ids)):
+            raise ValueError("Invalid record selection")
         access = sa.or_(sa.exists(sa.select(personal.c.record_id).where(
             personal.c.owner == self.owner, personal.c.record_id == records.c.id)),
             sa.and_(records.c.guest_visible.is_(True), sa.or_(
@@ -186,8 +218,39 @@ class CollectionService:
             records.join(sources).outerjoin(favorites, sa.and_(favorites.c.record_id == records.c.id,
             favorites.c.owner == self.owner)).outerjoin(record_states, sa.and_(record_states.c.record_id == records.c.id,
             record_states.c.owner == self.owner))).where(access).order_by(records.c.title, records.c.id)
+        if query.strip():
+            stmt = stmt.where(sa.or_(records.c.title.icontains(query.strip(), autoescape=True),
+                                     sources.c.external_id.icontains(query.strip(), autoescape=True)))
+        if favorite_only:
+            stmt = stmt.where(favorites.c.record_id.is_not(None))
+        if status is not None:
+            stmt = stmt.where(record_states.c.status == status)
+        if ids is not None:
+            stmt = stmt.where(records.c.id.in_(ids))
+        if limit is not None:
+            stmt = stmt.limit(limit)
+        if offset:
+            stmt = stmt.offset(offset)
         with self.engine.connect() as conn:
             return [dict(r) for r in conn.execute(stmt).mappings()]
+
+    def note(self, uid):
+        with self.engine.connect() as conn:
+            if not self._allowed(conn, uid):
+                raise ValueError("Record unavailable")
+            value = conn.scalar(sa.select(personal.c.note).where(
+                personal.c.owner == self.owner, personal.c.record_id == uid))
+            return value if value is not None else ""
+
+    def set_note(self, uid, note):
+        """Explicit local edit, isolated per owner; never change source metadata."""
+        if not valid_text(note, 10000, allow_empty=True):
+            raise ValueError("Invalid note")
+        with self.engine.begin() as conn:
+            if not self._allowed(conn, uid):
+                raise ValueError("Record unavailable")
+            conn.execute(self.insert(personal).values(owner=self.owner, record_id=uid, note=note)
+                         .on_conflict_do_update(index_elements=["owner", "record_id"], set_={"note": note}))
 
     def follow(self, source, external_id, label, *, enabled=True):
         Record(source, external_id, label)

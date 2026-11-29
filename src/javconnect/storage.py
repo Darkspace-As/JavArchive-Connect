@@ -7,7 +7,7 @@ from alembic import command
 from alembic.config import Config
 from sqlalchemy.dialects import sqlite, postgresql
 
-from javconnect.sdk import Record, StoragePolicy
+from javconnect.sdk import Record, StoragePolicy, valid_text
 
 metadata = sa.MetaData()
 records = sa.Table(
@@ -143,7 +143,7 @@ class Store:
 
     def guest_page(self, *, query="", limit=24, offset=0):
         """Only explicitly visible local metadata; no owner fields or remote calls."""
-        if not isinstance(query, str) or len(query) > 200:
+        if not valid_text(query, 200, allow_empty=True):
             raise ValueError("Invalid query")
         if type(limit) is not int or type(offset) is not int or not 1 <= limit <= 100 or not 0 <= offset <= 100000:
             raise ValueError("Invalid pagination")
@@ -170,7 +170,7 @@ class Store:
 
     def guest_search(self, *, query="", limit=24, offset=0):
         """Return visible-only count and page."""
-        if not isinstance(query, str) or len(query) > 200:
+        if not valid_text(query, 200, allow_empty=True):
             raise ValueError("Invalid query")
         if type(limit) is not int or type(offset) is not int or not 1 <= limit <= 100 or not 0 <= offset <= 100000:
             raise ValueError("Invalid pagination")

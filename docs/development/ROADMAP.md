@@ -9,14 +9,19 @@
 | 0.4.0 | Authorized collections, user-supplied file import |
 | 0.5.0 | Explicit storage, sync and conflicts |
 | 0.6.0 | MD, PDF, JSON, CSV and templates |
+| 0.6.1 | Local acceptance, schema diagnostics, backup, wheel installation |
 | 0.7.0 | Obsidian, Notion and optional WebDAV |
 | 0.8.0 | JavArchive integration and compatibility |
 | 0.9.0 | Independent Web/PWA |
 | 0.10.0 | Native client and device acceptance |
 | 1.0.0 | Full acceptance and approved release |
 
-0.0.1 CI passed on Python 3.12 and 3.13. 0.1.0 CI failed: health test bind/version and PostgreSQL deduplication; 0.2.0 fixes both and adds a guest search UI/API with opt-in synthetic demo. v0.2.0 CI run 46233021684 passed (17 tests in each of three jobs). v0.3.0 CI run 46234336601 passed (22 tests each). v0.4.0 CI run 46234721098 passed (28 tests each). v0.5.0 adds offline snapshot comparison, explicit title change review, locks, history and opt-in synthetic memory cache; new CI pending. Later phases are planned. External interfaces and login require explicit authorization; no simulated integration may be counted as a live connection. No-save mode must not create persistent records. Export must preserve handwritten notes and require explicit destination consent. Test data must be synthetic.
+0.0.1 CI passed on Python 3.12 and 3.13. 0.1.0 CI failed: health test bind/version and PostgreSQL deduplication; 0.2.0 fixes both and adds a guest search UI/API with opt-in synthetic demo. v0.2.0 CI run 46233021684 passed (17 tests in each of three jobs). v0.3.0 CI run 46234336601 passed (22 tests each). v0.4.0 CI run 46234721098 passed (28 tests each). v0.5.0 adds offline snapshot comparison, explicit title change review, locks, history and opt-in synthetic memory cache; new CI pending. v0.6.0 initial export CI run 46235430129 passed in all three jobs. Subsequent early-stage hardening adds explicit local guest catalog import, note commands, grant integrity status, UTF-8 validation and no-create read guards; revised CI pending. See [stage review](STAGE_REVIEW.md). Later phases are planned. External interfaces and login require explicit authorization; no simulated integration may be counted as a live connection. No-save mode must not create persistent records. Export must preserve handwritten notes and require explicit destination consent. Test data must be synthetic.
 
 ## Required guest behavior
 
 No external login is required for permitted guest catalog browsing/search. Do not redirect anonymous readers to external login. Private account data always requires authorization; storage defaults to private and preview must not persist. Future UI must distinguish public/guest-visible metadata from private library/account data. External guest search is conditional on a verified permitted interface, not a workaround for login restrictions.
+
+First review CI run 46235807092 passed all three jobs. Second review adds local collection management, private library filters/pagination, sync-history pagination and bounded export queries; CI pending. Do not start 0.7.0 before prior-stage review gates.
+
+Second review CI run 46236146258 succeeded. v0.6.1 adds maintenance and installation acceptance; revised CI pending. External authorization and actual device validation remain separate gates.
