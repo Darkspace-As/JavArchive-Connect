@@ -25,3 +25,11 @@
 ## 验证状态
 
 阶段四改动已通过 `git diff --check`；本轮已有 Python 回归结果为 **96 passed, 4 skipped**。当前沙箱没有 Swift/Xcode 工具链，原生 Swift Package、iOS 模拟器构建及 UI 测试须由 PR 的 macOS GitHub Actions 验证。PR 和 CI 最终结果将在本日志后续验收记录中补齐；在通过前不宣称原生构建完成。
+
+## PR 与 CI 验收记录
+
+阶段四以 PR [#31](https://github.com/Darkspace-As/JavArchive-Connect/pull/31) 提交，8 项 PR 状态检查现已全部成功。CI run [46291804294](https://github.com/Darkspace-As/JavArchive-Connect/actions/runs/46291804294) 的 6 个 job 通过，涵盖 Swift Package 与 iOS 模拟器构建、Python 3.12/3.13、PostgreSQL、wheel 和 browser；独立的 [iOS UI 冒烟 run 46291804436](https://github.com/Darkspace-As/JavArchive-Connect/actions/runs/46291804436) 与[未签名 ARM64 设备包 run 46291804352](https://github.com/Darkspace-As/JavArchive-Connect/actions/runs/46291804352)也通过。设备构建 artifact 保留至 2026-12-06。
+
+首次 browser run 的 WebKit 测试在访问关于页时未能于 5 秒内完成 `/health` 状态请求，界面仍显示“正在读取版本…”。检查确认该测试、页面和健康接口不在阶段四变更范围内；只重跑失败 job 后通过，因此没有为该次暂态超时修改产品代码或测试。
+
+本阶段没有接入未经核验的数据源、没有开始阶段五，也没有发布新版本。PR 检查结果与合并后 `main` CI 是两项独立验证；`main` CI 应以合并后的 workflow 最新运行记录为准。
