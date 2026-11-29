@@ -11,6 +11,24 @@ final class LocalCatalogTests: XCTestCase {
         return dir.appendingPathComponent("native.sqlite")
     }
 
+    private func sqliteInteger(_ sql: String, path: URL) throws -> Int {
+        var db: OpaquePointer?
+        guard sqlite3_open_v2(path.path, &db, SQLITE_OPEN_READONLY, nil) == SQLITE_OK, let db else {
+            sqlite3_close(db)
+            throw CatalogError.storageUnavailable
+        }
+        defer { sqlite3_close(db) }
+        var statement: OpaquePointer?
+        let prepareResult = sql.withCString { sqlite3_prepare_v2(db, $0, -1, &statement, nil) }
+        guard prepareResult == SQLITE_OK, let statement else {
+            sqlite3_finalize(statement)
+            throw CatalogError.storageUnavailable
+        }
+        defer { sqlite3_finalize(statement) }
+        guard sqlite3_step(statement) == SQLITE_ROW else { throw CatalogError.storageUnavailable }
+        return Int(sqlite3_column_int64(statement, 0))
+    }
+
     func testPersistenceAndNoOverwrite() throws {
         let path = try temporary()
         let record = try LocalRecord(source: "fixture", externalID: "M-1", title: "博物馆")
@@ -129,6 +147,62 @@ final class LocalCatalogTests: XCTestCase {
         XCTAssertThrowsError(try reopened.setFavorite(unknown,enabled:true))
         XCTAssertThrowsError(try reopened.createList(name:" "))
         XCTAssertThrowsError(try reopened.setNote(record,note:String(repeating:"x",count:4001),expected:"私人笔记"))
+    }
+
+    func testVersionTwoMigrationPreservesRecordsListsAndIndex() throws {
+        let path = try temporary()
+        let versionTwoSchema = """
+        CREATE TABLE local_records(source TEXT NOT NULL,external_id TEXT NOT NULL,title TEXT NOT NULL,favorite INTEGER NOT NULL DEFAULT 0 CHECK(favorite IN (0,1)),status TEXT NOT NULL DEFAULT 'planned' CHECK(status IN ('planned','in_progress','completed','archived')),note TEXT NOT NULL DEFAULT '',PRIMARY KEY(source,external_id));
+        CREATE TABLE local_lists(id TEXT PRIMARY KEY,name TEXT NOT NULL);
+        CREATE TABLE local_list_items(list_id TEXT NOT NULL REFERENCES local_lists(id) ON DELETE CASCADE,source TEXT NOT NULL,external_id TEXT NOT NULL,PRIMARY KEY(list_id,source,external_id),FOREIGN KEY(source,external_id) REFERENCES local_records(source,external_id) ON DELETE CASCADE);
+        INSERT INTO local_records(source,external_id,title,favorite,status,note) VALUES ('fixture','A','Museum',1,'completed','existing note');
+        INSERT INTO local_lists(id,name) VALUES ('list-1','Legacy list');
+        INSERT INTO local_list_items(list_id,source,external_id) VALUES ('list-1','fixture','A');
+        PRAGMA application_id=1245922126;
+        PRAGMA user_version=2;
+        """
+        var db: OpaquePointer?
+        XCTAssertEqual(sqlite3_open(path.path, &db), SQLITE_OK)
+        let fixtureResult = versionTwoSchema.withCString { sqlite3_exec(db, $0, nil, nil, nil) }
+        XCTAssertEqual(fixtureResult, SQLITE_OK)
+        sqlite3_close(db)
+
+        let record = try LocalRecord(source:"fixture",externalID:"A",title:"Museum")
+        let list = LocalList(id:"list-1",name:"Legacy list")
+        do {
+            let catalog = try LocalCatalog(file:path)
+            XCTAssertEqual(try catalog.records(),[record])
+            let state = try catalog.state(for:record)
+            XCTAssertTrue(state.favorite)
+            XCTAssertEqual(state.status,.completed)
+            XCTAssertEqual(state.note,"existing note")
+            let info = try catalog.referenceInfo(for:record)
+            XCTAssertEqual(info.category,.other)
+            XCTAssertEqual(info.summary,"")
+            XCTAssertEqual(try catalog.lists(),[list])
+            XCTAssertEqual(try catalog.members(of:list),[record])
+        }
+        XCTAssertEqual(try sqliteInteger("PRAGMA user_version",path:path),3)
+        XCTAssertEqual(try sqliteInteger("SELECT count(*) FROM sqlite_master WHERE type='index' AND name='local_records_category_title'",path:path),1)
+    }
+
+    func testFailedVersionTwoMigrationRollsBackSchemaChanges() throws {
+        let path = try temporary()
+        let incompleteVersionTwoSchema = """
+        CREATE TABLE local_records(source TEXT NOT NULL,external_id TEXT NOT NULL,title TEXT NOT NULL,favorite INTEGER NOT NULL DEFAULT 0 CHECK(favorite IN (0,1)),status TEXT NOT NULL DEFAULT 'planned' CHECK(status IN ('planned','in_progress','completed','archived')),note TEXT NOT NULL DEFAULT '',PRIMARY KEY(source,external_id));
+        PRAGMA application_id=1245922126;
+        PRAGMA user_version=2;
+        """
+        var db: OpaquePointer?
+        XCTAssertEqual(sqlite3_open(path.path, &db), SQLITE_OK)
+        let fixtureResult = incompleteVersionTwoSchema.withCString { sqlite3_exec(db, $0, nil, nil, nil) }
+        XCTAssertEqual(fixtureResult, SQLITE_OK)
+        sqlite3_close(db)
+
+        XCTAssertThrowsError(try LocalCatalog(file:path))
+        XCTAssertEqual(try sqliteInteger("PRAGMA user_version",path:path),2)
+        XCTAssertEqual(try sqliteInteger("SELECT count(*) FROM sqlite_master WHERE type='index' AND name='local_records_category_title'",path:path),0)
+        XCTAssertEqual(try sqliteInteger("SELECT count(*) FROM pragma_table_info('local_records') WHERE name='category'",path:path),0)
     }
 
     func testRenameAndDeleteListPreservesRecords() throws {
