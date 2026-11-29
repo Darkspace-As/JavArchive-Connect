@@ -116,9 +116,10 @@ final class FirstLaunchTests: XCTestCase {
         app.buttons["settings.accounts"].tap()
         XCTAssertTrue(app.navigationBars["授权连接"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["home.javdb.manage"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.staticTexts["settings.accounts.boundary.visitor"].exists)
-        XCTAssertTrue(app.staticTexts["settings.accounts.boundary.authorization"].exists)
-        XCTAssertTrue(app.staticTexts["settings.accounts.boundary.private"].exists)
+        app.swipeUp()
+        XCTAssertTrue(app.staticTexts["settings.accounts.boundary.visitor"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["settings.accounts.boundary.authorization"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["settings.accounts.boundary.private"].waitForExistence(timeout: 5))
         // No remote requests or credentials are exercised by this test.
     }
 

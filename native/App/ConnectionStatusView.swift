@@ -14,6 +14,12 @@ struct ConnectionStatusView: View {
                 Text("首次打开即进入访客模式；首页、本地管理和设置不依赖第三方账号。")
                     .font(.footnote).foregroundStyle(.secondary)
             }
+            Section("JavDB · 非官方 API") {
+                LabeledContent("本机令牌", value: javdbState)
+                HomeJavDBSourceLink(model: model)
+                Text("账号令牌仅保存在本机 Keychain；当前搜索与详情使用通用 Repository，不会因保存令牌而自动连接 JavDB。")
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
             Section("访客与授权边界") {
                 LabeledContent("本地管理", value: "无需外部授权")
                 LabeledContent("访客在线", value: "仅限来源允许的能力")
@@ -33,12 +39,6 @@ struct ConnectionStatusView: View {
                 Text("请在知识库页管理手动授权连接、选择页面和确认同步。保存凭证不代表已验证远端账号。")
                     .font(.footnote).foregroundStyle(.secondary)
                 Button("刷新状态",action:reload)
-            }
-            Section("JavDB · 非官方 API") {
-                LabeledContent("本机令牌", value: javdbState)
-                HomeJavDBSourceLink(model: model)
-                Text("账号令牌仅保存在本机 Keychain；当前搜索与详情使用通用 Repository，不会因保存令牌而自动连接 JavDB。")
-                    .font(.footnote).foregroundStyle(.secondary)
             }
             Section("隐私") {
                 Text("此页不读取或显示令牌内容。JavDB 仍是未经核验的候选来源；当前没有注册已核验 Provider，搜索不会调用旧客户端。")
