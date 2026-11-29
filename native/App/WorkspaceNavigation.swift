@@ -142,7 +142,7 @@ struct HierarchicalSettings: View {
                     }.accessibilityIdentifier("settings.about")
                 }
             }
-            .listStyle(.insetGrouped)
+            .listStyle(.plain)
             .navigationTitle("设置")
         }
     }
