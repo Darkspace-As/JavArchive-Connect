@@ -2,7 +2,7 @@ import Foundation
 import CSQLite
 
 public enum CatalogError: Error, Equatable {
-    case invalidRecord, invalidLimit, unsupportedSchema, storageUnavailable
+    case invalidRecord, invalidLimit, unsupportedSchema, storageUnavailable, invalidImport
 }
 
 public struct LocalRecord: Equatable, Identifiable {
@@ -119,11 +119,35 @@ public final class LocalCatalog {
         return sqlite3_changes(db) == 1
     }
 
-    public func records(limit: Int = 50) throws -> [LocalRecord] {
-        guard (1...100).contains(limit) else { throw CatalogError.invalidLimit }
-        let statement = try prepare("SELECT source, external_id, title FROM local_records ORDER BY title, source, external_id LIMIT ?")
+    /// Explicit transaction: either all non-duplicate records are saved or none.
+    public func addBatch(_ records: [LocalRecord]) throws -> Int {
+        guard (1...100).contains(records.count),
+              Set(records.map(\.id)).count == records.count else { throw CatalogError.invalidImport }
+        try execute("BEGIN IMMEDIATE")
+        do {
+            var inserted = 0
+            for record in records {
+                if try add(record) { inserted += 1 }
+            }
+            try execute("COMMIT")
+            return inserted
+        } catch {
+            try? execute("ROLLBACK")
+            throw error
+        }
+    }
+
+    public func records(query: String = "", limit: Int = 50, offset: Int = 0) throws -> [LocalRecord] {
+        guard (1...100).contains(limit), (0...100000).contains(offset),
+              query.unicodeScalars.count <= 200, !query.contains("\0") else { throw CatalogError.invalidLimit }
+        let statement = try prepare("SELECT source, external_id, title FROM local_records WHERE (? = '' OR instr(lower(title), lower(?)) > 0 OR instr(lower(external_id), lower(?)) > 0) ORDER BY title, source, external_id LIMIT ? OFFSET ?")
         defer { sqlite3_finalize(statement) }
-        guard sqlite3_bind_int(statement, 1, Int32(limit)) == SQLITE_OK else { throw CatalogError.storageUnavailable }
+        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        for index in 1...3 {
+            guard term.withCString({ sqlite3_bind_text(statement, Int32(index), $0, -1, Self.transient) }) == SQLITE_OK else { throw CatalogError.storageUnavailable }
+        }
+        guard sqlite3_bind_int(statement, 4, Int32(limit)) == SQLITE_OK,
+              sqlite3_bind_int(statement, 5, Int32(offset)) == SQLITE_OK else { throw CatalogError.storageUnavailable }
         var result: [LocalRecord] = []
         while true {
             switch sqlite3_step(statement) {
