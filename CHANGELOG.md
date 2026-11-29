@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.0 — Selectable icons and native appearance candidate
+
+- Nine user-supplied icon crops; primary icon and eight alternate icons; native settings picker, adaptive rose accent and build checks. v0.14.0 CI passed after browser retry and device build passed; combined revision needs fresh verification. Real device switching not yet tested.
+
 ## 0.14.0 — Native experience repair candidate
 
 - Original opaque RGB AppIcon asset generator; icon preparation in native CI and device packaging, package icon declaration check. Replace developer-style home with labeled read-only synthetic ordinary reference cards and quick navigation. No provider integration; CI and device verification pending.
