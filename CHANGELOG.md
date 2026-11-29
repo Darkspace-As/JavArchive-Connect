@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.0 — Local file export
+
+- Explicit record selection and read-only preview; MD, JSON, CSV, optional PDF with compact/detailed projections.
+- Atomic no-clobber publication, no credential or note export, no remote access; synthetic regression tests. CI pending.
+
 ## 0.5.0 — Offline change review and memory cache
 
 - v0.4.0 CI passed 28 tests in all three environments.
