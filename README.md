@@ -6,7 +6,7 @@
 
 连接授权资料来源、私人资料库与个人知识管理工具。
 
-![Version](https://img.shields.io/badge/version-0.6.5-blue)
+![Version](https://img.shields.io/badge/version-0.7.0-blue)
 ![Python](https://img.shields.io/badge/Python-3.12+-3776AB)
 ![Status](https://img.shields.io/badge/status-development-lightgrey)
 
@@ -83,6 +83,10 @@ python -m javconnect serve
 ## 本机私人工作台（v0.6.3–v0.6.5）
 
 运行 `javconnect desktop` 打开可选 Tkinter 桌面窗口（需要 Python Tk 和图形环境），支持授权本地 JSON 导入预览、私人资料筛选、收藏、状态、笔记、加入清单、离线同步预览与文件导出。游客网页保持只读；窗口不监听网络。`javconnect sync-run --file snapshot.json` 预览，显式 `--save --receipt-dir ./private-runs` 生成待审核变更及私有运行回执。`javconnect export --all-records --format pdf --font ./font.ttf --render-preview` 验证内存渲染，不输出文件。中文 PDF 仍需合适字体。详见 [本机工作台](docs/architecture/local-workspace.md)。
+
+## 知识库文件交付（v0.7.0）
+
+`javconnect knowledge-export --target obsidian --all-records --output ./vault/imports` 预览，追加 `--write` 才创建 Markdown 文件。`--target notion` 生成可手动导入的 CSV。相同文件跳过，冲突不覆盖。桌面工作台也提供入口；无真实账号或云 API 接入。详见 [知识库交付](docs/architecture/knowledge.md)。
 
 ## 工程结构
 
