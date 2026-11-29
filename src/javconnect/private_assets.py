@@ -9,10 +9,12 @@ HTML = """<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta na
 PRIVATE_CSS = CSS + """.navigation{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.view{min-height:0}form input:not([type=checkbox]){width:100%}input[type=checkbox]{min-height:auto;width:18px;height:18px;vertical-align:middle}.tiles article{min-width:0}.tiles button,#lists button,#items button,#accounts button{margin:4px 4px 4px 0}.view>button,.view>select,.view>input{margin:4px}#parent{max-width:100%}#message{margin-top:18px;overflow-wrap:anywhere}code{overflow-wrap:anywhere}"""
 JS = """'use strict';
 const $=id=>document.getElementById(id);
-let token='',generation=0,offset=0,selected=new Set(),cursor=null,activeCollection=null;
+let token='',generation=0,offset=0,selected=new Set(),cursor=null,activeCollection=null,expiryTimer=null,expiry=0,pageRequest=0,libraryRequest=0;
 const say=text=>{$('message').textContent=text;};
 function locked(){
   generation++;token='';selected.clear();offset=0;cursor=null;activeCollection=null;
+  clearTimeout(expiryTimer);expiry=0;++pageRequest;++libraryRequest;
+  $('favorites').checked=false;$('state').value='';$('pages-next').disabled=true;
   $('token').value='';$('workspace').hidden=true;$('unlock').hidden=false;
   for(const id of ['rows','lists','items','accounts','parent','receipts'])$(id).replaceChildren();
   for(const id of ['query','name','account','page-query'])$(id).value='';
@@ -20,6 +22,7 @@ function locked(){
 }
 async function call(action,params={}){
   const current=generation;
+  if(expiry&&Date.now()>=expiry){locked();throw Error('会话已过期');}
   const r=await fetch('/api',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({action,params})});
   if(current!==generation)throw Error('会话已结束');
   if(r.status===401){locked();throw Error('会话过期或令牌错误');}
@@ -36,9 +39,11 @@ function tab(id){for(const name of ['library','collections','settings','knowledg
   if(id==='library')return library();
   if(id==='collections')return collections();
   if(id==='settings')return settings();}
-async function settings(){const data=await call('settings');$('info').textContent='版本 '+data.version+' · 凭证库 '+(data.vault_configured?'已配置':'未配置')+' · 本机临时会话';}
+async function settings(){const data=await call('settings');clearTimeout(expiryTimer);expiry=Date.now()+data.remaining_seconds*1000;expiryTimer=setTimeout(locked,Math.max(0,expiry-Date.now()));$('info').textContent='版本 '+data.version+' · 凭证库 '+(data.vault_configured?'已配置':'未配置')+' · 本机临时会话';}
 async function library(){
+  const serial=++libraryRequest;
   const data=await call('library',{query:$('query').value,favorite_only:$('favorites').checked,status:$('state').value||null,offset});
+  if(serial!==libraryRequest)return;
   $('rows').replaceChildren();
   for(const row of data.records){
     const card=document.createElement('article'), label=document.createElement('label'), checkbox=document.createElement('input');
@@ -59,8 +64,8 @@ async function collections(){
   }
 }
 async function showItems(id){activeCollection=id;$('items').replaceChildren();for(const row of await call('items',{collection_id:id})){const p=text('p',row.title);p.append(button('移出',async()=>{if(confirm('移出清单？')){await call('collection-remove',{collection_id:id,id:row.id});await showItems(id);}}));$('items').append(p);}}
-async function accounts(){const rows=await call('accounts');$('accounts').replaceChildren();for(const row of rows){const p=text('p',row.provider+' · '+row.status+' · '+row.id);p.append(button('使用此账号',async()=>{$('account').value=row.id;$('parent').replaceChildren();cursor=null;$('pages-next').disabled=true;await tab('knowledge');}),button('解除本地授权',async()=>{if(confirm('仅移除本机授权，继续？')){await call('disconnect',{account_id:row.id});await accounts();}}));$('accounts').append(p);}}
-async function pages(reset){if(reset){cursor=null;$('parent').replaceChildren();}const result=await call('notion-pages',{account_id:$('account').value,query:$('page-query').value,cursor});for(const row of result.pages){const option=text('option',row.title);option.value=row.id;$('parent').append(option);}cursor=result.next_cursor;$('pages-next').disabled=!cursor;}
+async function accounts(){const rows=await call('accounts');$('accounts').replaceChildren();for(const row of rows){const p=text('p',row.provider+' · '+row.status+' · '+row.id);p.append(button('使用此账号',async()=>{$('account').value=row.id;$('parent').replaceChildren();cursor=null;++pageRequest;$('pages-next').disabled=true;await tab('knowledge');}),button('解除本地授权',async()=>{if(confirm('仅移除本机授权，继续？')){await call('disconnect',{account_id:row.id});await accounts();}}));$('accounts').append(p);}}
+async function pages(reset){const serial=++pageRequest;if(reset){cursor=null;$('parent').replaceChildren();}const result=await call('notion-pages',{account_id:$('account').value,query:$('page-query').value,cursor});if(serial!==pageRequest)return;for(const row of result.pages){const option=text('option',row.title);option.value=row.id;$('parent').append(option);}cursor=result.next_cursor;$('pages-next').disabled=!cursor;}
 $('login').addEventListener('submit',task(async()=>{token=$('token').value;$('token').value='';await settings();$('unlock').hidden=true;$('workspace').hidden=false;await tab('library');}));
 $('lock').addEventListener('click',locked);
 for(const b of document.querySelectorAll('[data-tab]'))b.addEventListener('click',task(()=>tab(b.dataset.tab)));
@@ -70,12 +75,13 @@ $('next').addEventListener('click',task(async()=>{offset+=50;await library();}))
 $('create').addEventListener('submit',task(async()=>{await call('collection-create',{name:$('name').value});$('name').value='';await collections();}));
 $('accounts-load').addEventListener('click',task(accounts));
 $('export').addEventListener('click',task(async()=>{if(!selected.size||!confirm('生成已选择资料的本地文件？'))return;const result=await call('export',{ids:[...selected],format:$('format').value,template:'reference'});const url=URL.createObjectURL(new Blob([result.text],{type:'application/octet-stream'}));const a=document.createElement('a');a.href=url;a.download=result.filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);say('文件已交给浏览器下载，请自行选择 Obsidian 目录。');}));
-$('account').addEventListener('input',()=>{$('parent').replaceChildren();cursor=null;$('pages-next').disabled=true;});
-$('page-query').addEventListener('input',()=>{$('parent').replaceChildren();cursor=null;$('pages-next').disabled=true;});
+$('account').addEventListener('input',()=>{$('parent').replaceChildren();cursor=null;++pageRequest;$('pages-next').disabled=true;});
+$('page-query').addEventListener('input',()=>{$('parent').replaceChildren();cursor=null;++pageRequest;$('pages-next').disabled=true;});
 $('pages').addEventListener('click',task(()=>pages(true)));$('pages-next').addEventListener('click',task(()=>pages(false)));
-$('sync').addEventListener('click',task(async()=>{const payload={account_id:$('account').value,ids:[...selected],parent_id:$('parent').value,confirmed:false};const preview=await call('notion-preview',payload);if(confirm('将 '+preview.count+' 条资料直接同步到所选 Notion 页面？')){const result=await call('notion-sync',{...payload,confirmed:true});say('同步状态：'+result.status+' · '+result.id);}}));
+$('sync').addEventListener('click',task(async()=>{const payload={account_id:$('account').value,ids:[...selected],parent_id:$('parent').value,confirmed:false};const preview=await call('notion-preview',payload);if(confirm('将 '+preview.count+' 条资料直接同步到所选 Notion 页面？')){const result=await call('notion-sync',{...payload,confirmed:true,ticket:preview.ticket});say('同步状态：'+result.status+' · '+result.id);}}));
 $('history').addEventListener('click',task(async()=>{$('receipts').replaceChildren();for(const row of await call('notion-history'))$('receipts').append(text('p',row.status+' · '+row.id));}));
 window.addEventListener('pagehide',locked);
+document.addEventListener('visibilitychange',()=>{if(expiry&&Date.now()>=expiry)locked();});
 """
 ASSETS = {"/": ("text/html; charset=utf-8", HTML.encode()),
           "/private.css": ("text/css; charset=utf-8", PRIVATE_CSS.encode()),
