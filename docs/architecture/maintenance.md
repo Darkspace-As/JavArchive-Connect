@@ -23,3 +23,14 @@ javconnect doctor
 - 自动远程同步、后台任务、复杂字段冲突；不以离线文件比较冒充远程同步。
 - 中文 PDF 需用户自备合法字体；尚未进行 iOS 阅读测试。
 - v0.6.1 新 CI 未确认前，保留 main 不变；禁止将此前通过的 CI 算作本次通过。
+
+## v0.6.2 备份校验与恢复
+
+v0.6.1 CI 46236639460 四项通过，PR #1 已合并。新命令：
+
+```sh
+javconnect backup-verify --file ./catalog-backup.sqlite
+javconnect backup-restore --file ./catalog-backup.sqlite --output ./restored.sqlite --write
+```
+
+仅对本地可信的、已完成当前迁移的 SQLite 备份操作。校验检查完整性、外键、迁移版本、表与字段；旧版本备份不接受自动恢复，可保留原文件并在独立位置手动迁移。恢复要求明确目标及写入，不覆盖任何现有文件，不自动切换活动数据库；先在独立位置测试恢复副本，再手动切换。凭证密钥仍需要单独妥善保存。尚未验证 PostgreSQL 恢复及实际设备。v0.6.2 CI 待确认。
