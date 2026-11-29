@@ -65,3 +65,17 @@ jobs:
           "$RUNNER_TEMP/wheel-venv/bin/javconnect-plugin" config --enable --output "$RUNNER_TEMP/plugin.json" --write
           "$RUNNER_TEMP/wheel-venv/bin/javconnect-plugin" status --config "$RUNNER_TEMP/plugin.json" --catalog "$RUNNER_TEMP/wheel-test.sqlite"
           "$RUNNER_TEMP/wheel-venv/bin/python" -m pip check
+
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      JAVCONNECT_BROWSER_TEST: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -e '.[dev,browser]'
+      - run: python -m playwright install --with-deps chromium webkit
+      - run: python -m pytest -q tests/test_browser_workspace.py
