@@ -13,3 +13,6 @@ Optional account contracts and local operator-side vault. Two new tables separat
 
 ## v0.4.0
 Five private tables and a local operator collection service. Authorized JSON snapshots are parsed without network, bounded to 1 MiB/500 entries, previewed without persistence, saved only explicitly. Owner scopes filter private projections; not production authentication. Source identity remains global; private records without matching owner access are rejected rather than exposed. Existing titles, visibility, notes and records are preserved. Guest web unchanged.
+
+## v0.5.0
+Offline sync is a local file comparison workflow, not network synchronization. Compare only already-owned private records; explicit stage stores a deduplicated proposal and explicit resolve applies a compare-and-swap title update or records ignored/stale. Manual title edits lock the title and increment revision; notes, public metadata and other owners are unchanged. Optional bounded process memory cache only contains fixed synthetic demo results, no database cache, default disabled. Guest API unchanged.

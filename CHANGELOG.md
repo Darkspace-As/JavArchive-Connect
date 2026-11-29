@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0 — Offline change review and memory cache
+
+- v0.4.0 CI passed 28 tests in all three environments.
+- Migration 0004_sync adds title lock, revision and private change journal; compare local authorized snapshots without writing, explicitly stage/accept/ignore title changes, reject stale proposals and preserve notes.
+- Opt-in bounded expiring synthetic demo cache, never cache private/local catalog or persist queries; default off.
+- Local CLI and regression tests. No remote sync, background tasks or cursor API. New CI pending.
+
 ## 0.4.0 — Local private collections
 
 - v0.3.0 CI passed: 22 tests in each of three environments.

@@ -153,6 +153,8 @@ def main():
     url = os.getenv("JAVCONNECT_DATABASE_URL")
     if not url:
         root = Path.home() / ".javconnect"
+        if args.action in {"sync-preview", "sync-history"} and not (root / "catalog.sqlite").is_file():
+            raise SystemExit("Existing catalog required")
         root.mkdir(mode=0o700, exist_ok=True)
         if root.is_symlink() or not root.is_dir() or root.stat().st_mode & 0o077:
             raise SystemExit("Use a private database directory")
@@ -165,6 +167,10 @@ def main():
         if not path.is_file() or path.stat().st_mode & 0o077:
             raise SystemExit("Use a private database file")
         url = sa.URL.create("sqlite", database=str(path))
+    if args.action in {"sync-preview", "sync-history"}:
+        parsed = sa.make_url(url)
+        if parsed.get_backend_name() == "sqlite" and (not parsed.database or not Path(parsed.database).is_file()):
+            raise SystemExit("Existing catalog required")
     engine = sa.create_engine(url)
     store = Store(engine)
     try:

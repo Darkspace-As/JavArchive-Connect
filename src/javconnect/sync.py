@@ -53,7 +53,7 @@ class SyncService:
                 change = dict(id=cid, owner=self.owner, record_id=row["id"],
                     base_revision=row["revision"], old_title=row["title"], new_title=item.title,
                     status="pending", created_at=int(self.clock()))
-                if stage:
+                if stage and not row["title_locked"]:
                     conn.execute(self.insert(sync_changes).values(**change)
                                  .on_conflict_do_nothing(index_elements=["id"]))
                 prior = conn.execute(sa.select(sync_changes.c.status).where(
