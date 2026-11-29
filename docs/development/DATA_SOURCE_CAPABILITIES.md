@@ -34,7 +34,7 @@ JavDB《使用条款》第 6 节写明，未经运营方事先书面同意，不
 
 - 阶段一补充校验时读取的基线是 `0ff52f9`（PR #26 合并提交）。PR [#24](https://github.com/Darkspace-As/JavArchive-Connect/pull/24) 与 [#25](https://github.com/Darkspace-As/JavArchive-Connect/pull/25) 已重组首页/本地/设置三栏并把 JavDB 入口移至设置；当时的说明均未新增真实网络 API 或认证行为。
 - 在 `0ff52f9` 历史快照中，[`PreviewHomeView.swift`](https://github.com/Darkspace-As/JavArchive-Connect/blob/0ff52f9/native/App/PreviewHomeView.swift) 展示合成普通资料与演示评分榜，在线推荐尚未接入 Provider。此描述仅代表该历史版本，不是当前阶段三首页状态。JavDB 连接/账号入口在设置中，见 [`ConnectionStatusView.swift`](../../native/App/ConnectionStatusView.swift)。
-- 阶段二 PR [#28](https://github.com/Darkspace-As/JavArchive-Connect/pull/28) 已合并到 `e86074693c466760c0f34f6197d0e826b0b3a432`。本阶段三分支从该提交创建，正式访客首页已改为调用 `OnlineCatalogRepository`；其默认 Provider 集合为空，因而显示来源不可用，且不回退到本地或合成资料。阶段三没有发起真实 JavDB 请求。此分支状态在 PR 验证并合入后成为 `main` 的当前状态。
+- 阶段二 PR [#28](https://github.com/Darkspace-As/JavArchive-Connect/pull/28) 已合并到 `e86074693c466760c0f34f6197d0e826b0b3a432`；阶段三独立 PR [#29](https://github.com/Darkspace-As/JavArchive-Connect/pull/29) 已通过验证并合入 `main`，合并提交为 [`6e6d651`](https://github.com/Darkspace-As/JavArchive-Connect/commit/6e6d65137854dacf5e607c98389bc9397648a39a)。当前访客首页调用默认无 Provider 的 `OnlineCatalogRepository`，显示来源不可用，且不回退到本地或合成资料。阶段三没有发起真实 JavDB 请求。
 
 ## 已打开的来源
 

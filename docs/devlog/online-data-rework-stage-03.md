@@ -14,6 +14,6 @@
 
 ## 验证与合并
 
-UI 回归覆盖默认无来源和无在线卡片、加载/空/错误/离线状态、重试、访客启动、本地新增资料入口及设置导航。`git diff --check` 已通过；`python3 -m pytest -q` 为 **96 passed, 4 skipped**。当前计算环境没有 `swift` 或 `xcodebuild`，所以原生测试、iOS Simulator 构建及设备工作流须以独立 PR 上的 macOS CI 为准。
+UI 回归覆盖默认无来源和无在线卡片、加载/空/错误/离线状态、重试、访客启动、本地新增资料入口及设置导航。`git diff --check` 已通过；`python3 -m pytest -q` 为 **96 passed, 4 skipped**。
 
-**PR 编号、检查结果和合并提交：** GitHub PR 验证后补记。只有在所需检查通过并合入 `main` 后，阶段三才算完成；之后等待协调方推进，不开始阶段四。
+[PR #29](https://github.com/Darkspace-As/JavArchive-Connect/pull/29) 的 8 项 GitHub Actions 检查全部成功：Swift 原生/CI 检查、iOS Simulator UI 冒烟、未签名 iOS 设备包构建，以及 Python 3.12/3.13、PostgreSQL、wheel 和 browser 检查。PR 已合并，`main` 合并提交为 [`6e6d65137854dacf5e607c98389bc9397648a39a`](https://github.com/Darkspace-As/JavArchive-Connect/commit/6e6d65137854dacf5e607c98389bc9397648a39a)。合并后的 [main CI](https://github.com/Darkspace-As/JavArchive-Connect/actions/runs/46288194889) 也成功，合并提交的 native build、Swift Package 测试、Python、PostgreSQL、wheel 和 browser 检查全部通过。阶段三已完成；本次不开始阶段四，等待协调方推进。

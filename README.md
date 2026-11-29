@@ -21,15 +21,15 @@ JavArchive Connect（应用名称 **JavConnect**）是独立运行的资料归�
 
 项目采用本地优先设计：私人数据默认保存在本机；浏览合成示例不会自动写入数据库；导入、保存及对外写入须由用户明确选择。
 
-> **阶段三开发中（2026-11-30）：** 本次工作从阶段二合并提交 `e860746` 开始，访客首页改为调用 `OnlineCatalogRepository`；目前没有注册已核验的数据来源，因此页面显示真实的来源不可用状态，不以合成样例或本地资料回退。PR 和 macOS 原生验证尚待完成。应用与 Python 版本号仍为 0.20.0；本次不发布新版本。
+> **阶段三已完成（2026-11-30）：** PR [#29](https://github.com/Darkspace-As/JavArchive-Connect/pull/29) 已合入 `main`，合并提交为 `6e6d651`。8 项 PR 检查全部通过，涵盖 Swift/iOS 模拟器 UI、未签名设备包及 Python/PostgreSQL/browser 工作流。当前没有注册已核验的数据来源，首页如实显示来源不可用，不以合成样例或本地资料回退。应用与 Python 版本号仍为 0.20.0；本次不发布新版本。
 
 ## 下载与版本
 
 | 获取渠道 | 当前版本 / 内容 | 状态 |
 | --- | --- | --- |
 | [GitHub Releases](https://github.com/Darkspace-As/JavArchive-Connect/releases) | 已发布的预发行版本 v0.20.0、v0.13.0 | 历史发行附件 |
-| [最新已核验的设备构建](https://github.com/Darkspace-As/JavArchive-Connect/actions/runs/46276065680) | PR #24 的三栏导航更新；未签名 ARM64 IPA 构建 | 临时 Actions artifact |
-| [main 源码](https://github.com/Darkspace-As/JavArchive-Connect/tree/main) | 包含已合并的 PR #24 | 当前开发代码 |
+| [最新已核验的设备构建](https://github.com/Darkspace-As/JavArchive-Connect/actions/runs/46287163117) | PR #29 访客首页更新；未签名 ARM64 IPA 构建 | 临时 Actions artifact |
+| [main 源码](https://github.com/Darkspace-As/JavArchive-Connect/tree/main) | 包含已合并的 PR #29 | 当前开发代码 |
 | [构建与安装文档](docs/architecture/ios-installation.md) | iOS 17+ / iPadOS 17+，合法签名环境 | 设备验收待完成 |
 
 Actions 附件不是 Release 文件。GitHub 移动客户端可能不显示 Artifacts，需在浏览器登录 GitHub 后打开运行记录。构建附件通常是 ZIP 容器，按安装文档查看构建信息和校验值；附件保留 7 天，过期后需重新构建。项目不提供已签名的安装包，尚未上架 App Store 或 TestFlight。
@@ -202,10 +202,10 @@ JavArchive-Connect/
 
 | 项目 | 最新核验 |
 | --- | --- |
-| [合并后 main CI](https://github.com/Darkspace-As/JavArchive-Connect/actions/runs/46276981298) | 成功（合并提交 2e7ab8f） |
-| [PR #24 CI](https://github.com/Darkspace-As/JavArchive-Connect/actions/runs/46276065693) | 成功 |
-| [PR #24 iOS UI 冒烟](https://github.com/Darkspace-As/JavArchive-Connect/actions/runs/46276065684) | 成功 |
-| [PR #24 设备构建](https://github.com/Darkspace-As/JavArchive-Connect/actions/runs/46276065680) | 成功 |
+| [PR #29 CI](https://github.com/Darkspace-As/JavArchive-Connect/actions/runs/46287163017) | 成功：native、Python 3.12/3.13、PostgreSQL、wheel、browser |
+| [PR #29 iOS UI 冒烟](https://github.com/Darkspace-As/JavArchive-Connect/actions/runs/46287163064) | 成功：iOS Simulator UI 测试 |
+| [PR #29 设备构建](https://github.com/Darkspace-As/JavArchive-Connect/actions/runs/46287163117) | 成功：未签名 ARM64 IPA 构建 |
+| [合并后 main CI](https://github.com/Darkspace-As/JavArchive-Connect/actions/runs/46288194889) | 成功：合并提交 `6e6d651` 的 6 项检查 |
 | 实体 iPhone / iPad 签名安装 | 未验收 |
 | 真实外部接口与上游许可 | 未验收 |
 | 正式稳定版 1.0 | 未发行 |
