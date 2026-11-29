@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.10.4 — Combined native knowledge delivery and device protection
+
+- Add compact MD/JSON/CSV rendering, file exporter and explicit share file, official Notion connection token stored in device-only Keychain, authorized page selection and confirmed create-only delivery with protected local claim, complete file protection and mock tests. Public OAuth login, PDF, cross-device idempotency and physical device testing remain pending. Previous CI #428 reported five failures and queued native at initial check; logs unavailable. Main unchanged; combined CI pending.
+
 ## 0.10.2 — Native local personal library
 
 - v0.10.1 CI #404: native, SQLite and wheel jobs passed; PostgreSQL and browser failed, including retry; logs returned HTTP 404. Main unchanged. Add transactional native schema v2 migration, favorite/status, optimistic note update, lists/membership, personal SwiftUI views and migration tests. No external authorization or signed IPA. Combined candidate CI pending.
