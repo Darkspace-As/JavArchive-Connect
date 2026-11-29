@@ -15,6 +15,8 @@ final class FirstLaunchTests: XCTestCase {
         field.tap()
         field.typeText("DEMO-A01")
         XCTAssertTrue(app.staticTexts["城市建筑图鉴"].waitForExistence(timeout:5))
+        app.terminate()
+        app.launch()
         app.tabBars.buttons["资料"].tap()
         XCTAssertTrue(app.navigationBars["资料库"].waitForExistence(timeout:10))
         XCTAssertTrue(app.buttons["reference.add"].waitForExistence(timeout:5))
