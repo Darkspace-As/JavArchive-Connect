@@ -6,7 +6,7 @@
 
 连接授权资料来源、私人资料库与个人知识管理工具。
 
-![Version](https://img.shields.io/badge/version-0.5.0-blue)
+![Version](https://img.shields.io/badge/version-0.6.0-blue)
 ![Python](https://img.shields.io/badge/Python-3.12+-3776AB)
 ![Status](https://img.shields.io/badge/status-development-lightgrey)
 
@@ -28,11 +28,11 @@ JavArchive Connect（独立应用暂定名 JavConnect）是 [JavArchive](https:/
 | Collections | 私人收藏、清单、关注、个人状态及 JSON 选择性导入 | 本机 CLI |
 | Storage | 选择性收录、SQLite / PostgreSQL | v0.4.0 SQLite / PostgreSQL CI 已通过 |
 | Sync | 离线文件比较、变更审核、标题锁定、可选演示内存缓存 | 本机 CLI / API 基础 |
-| Export | MD、PDF、JSON、CSV | 规划 |
+| Export | MD、PDF、JSON、CSV | 本机 CLI，CI 待确认 |
 | Integrations | Obsidian、Notion、WebDAV | 规划 |
 | Standalone | Web、PWA、Flutter、CLI | 规划 |
 
-当前支持数据库迁移、来源 ID 去重、预览不写入、本机游客资料搜索及详情网页。可显式启用仅含合成示例的演示来源。新增本机账号授权契约与加密凭证仓库，可用合成账号测试创建、状态和退出。新增本机私人清单与收藏、选择性 JSON 文件导入和状态管理。新增离线文件差异比较、变更建议与明确接受/忽略、手动标题锁定、可选演示内存缓存。尚无真实外部来源连接、第三方登录、保存网页接口或导出功能。
+当前支持数据库迁移、来源 ID 去重、预览不写入、本机游客资料搜索及详情网页。可显式启用仅含合成示例的演示来源。新增本机账号授权契约与加密凭证仓库，可用合成账号测试创建、状态和退出。新增本机私人清单与收藏、选择性 JSON 文件导入和状态管理。新增离线文件差异比较、变更建议与明确接受/忽略、手动标题锁定、可选演示内存缓存。新增本机选择性文件导出。尚无真实外部来源连接、第三方登录或保存网页接口。
 
 ## 开发启动
 
@@ -67,6 +67,10 @@ python -m javconnect serve
 ## 保存与同步
 
 默认不保存查询结果。可选 `serve --demo-provider --demo-cache` 启用短期合成结果缓存。已收录私人资料可从获准的本地 JSON 文件比较差异、生成待审核标题变更并明确接受或忽略；不自动新增、删除或修改公共资料。详见 [保存与同步指南](docs/architecture/sync.md)。
+
+## 文件导出
+
+支持 MD、JSON、CSV、PDF，提供 compact/detailed 模板；默认仅预览数量，明确指定输出和 `--write` 才生成文件，不覆盖已有笔记。PDF Unicode 需要本机字体。详见 [导出指南](docs/architecture/export.md)。
 
 ## 工程结构
 
