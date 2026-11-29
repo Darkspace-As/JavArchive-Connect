@@ -6,7 +6,7 @@
 
 连接授权资料来源、私人资料库与个人知识管理工具。
 
-![Version](https://img.shields.io/badge/version-0.6.1-blue)
+![Version](https://img.shields.io/badge/version-0.6.2-blue)
 ![Python](https://img.shields.io/badge/Python-3.12+-3776AB)
 ![Status](https://img.shields.io/badge/status-development-lightgrey)
 
@@ -52,7 +52,7 @@ python -m javconnect serve
 
 ## 阶段复查
 
-详见 [阶段复查与验收清单](docs/development/STAGE_REVIEW.md)。初版与前两轮修补 CI 已通过；v0.6.1 新增诊断、备份和独立安装包测试，需重新验收。尚未接入真实外部服务。
+详见 [阶段复查与验收清单](docs/development/STAGE_REVIEW.md)。v0.6.1 四项 CI 已通过并合并 main；v0.6.2 新增备份校验和无覆盖恢复，CI 待确认。尚未接入真实外部服务。
 
 ## 游客模式
 
@@ -78,7 +78,7 @@ python -m javconnect serve
 
 ## 维护与备份
 
-`javconnect doctor` 检查数据库结构；`javconnect backup --output ./catalog-backup.sqlite --write` 明确创建 SQLite 一致性备份，不覆盖文件。详见 [维护指南](docs/architecture/maintenance.md)。
+`javconnect doctor` 检查数据库结构；`javconnect backup --output ./catalog-backup.sqlite --write` 明确创建 SQLite 一致性备份，不覆盖文件。支持 `backup-verify --file` 校验当前结构备份及 `backup-restore --file ... --output ... --write` 恢复为新文件，不自动切换数据库。详见 [维护指南](docs/architecture/maintenance.md)。
 
 ## 工程结构
 
