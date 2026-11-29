@@ -116,7 +116,7 @@ struct RootView: View {
             NavigationStack {
                 List {
                     Section("应用") {
-                        LabeledContent("版本", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.10.4")
+                        LabeledContent("版本", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.10.5")
                         LabeledContent("存储", value: "独立本地 SQLite")
                     }
                     Section("当前能力") {
