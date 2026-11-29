@@ -90,7 +90,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["serve", "migrate", "seed-demo", "account-key-init", "account-demo", "accounts", "account-disconnect", "collection-import", "collection-create", "collections", "collection-items", "collection-remove", "library", "favorite", "record-status", "follow", "follows", "sync-preview", "sync-stage", "sync-history", "sync-resolve", "title-edit", "title-unlock", "export", "note", "note-set", "catalog-import", "collection-add", "collection-rename", "doctor", "backup", "backup-verify", "backup-restore", "desktop", "sync-run"], nargs="?", default="serve")
+    parser.add_argument("action", choices=["serve", "migrate", "seed-demo", "account-key-init", "account-demo", "accounts", "account-disconnect", "collection-import", "collection-create", "collections", "collection-items", "collection-remove", "library", "favorite", "record-status", "follow", "follows", "sync-preview", "sync-stage", "sync-history", "sync-resolve", "title-edit", "title-unlock", "export", "note", "note-set", "catalog-import", "collection-add", "collection-rename", "doctor", "backup", "backup-verify", "backup-restore", "desktop", "sync-run", "knowledge-export"], nargs="?", default="serve")
     parser.add_argument("--demo-provider", action="store_true", help="Enable synthetic demo only")
     parser.add_argument("--account-id", help="Local account ID to disconnect")
     parser.add_argument("--demo-subject", default="example", help="Synthetic account name only")
@@ -122,8 +122,12 @@ def main():
     parser.add_argument("--limit", type=int, default=100)
     parser.add_argument("--offset", type=int, default=0)
     parser.add_argument("--receipt-dir", type=Path)
+    parser.add_argument("--target", choices=("obsidian", "notion"))
     parser.add_argument("--render-preview", action="store_true", help="Render export in memory before writing")
     args = parser.parse_args()
+    if args.action == "knowledge-export":
+        if not args.target or args.output is None or bool(args.export_id) == args.all_records:
+            parser.error("knowledge-export requires --target, existing --output directory and explicit record selection")
     if args.action == "sync-run" and (args.file is None or args.save != (args.receipt_dir is not None)):
         parser.error("sync-run requires --file; staging requires --save and --receipt-dir")
     if args.action in {"backup-verify", "backup-restore"}:
@@ -279,6 +283,13 @@ def main():
             from javconnect.local_tasks import run_snapshot
             print(json.dumps(run_snapshot(engine, "local-operator", args.file, stage=args.save,
                                           receipt_dir=args.receipt_dir), ensure_ascii=False))
+        elif args.action == "knowledge-export":
+            from javconnect.knowledge import deliver
+            rows = select_records(engine, "local-operator", ids=args.export_id, all_records=args.all_records)
+            result = deliver(rows, args.target, args.output, template=args.template, write=args.write)
+            print(json.dumps(result, ensure_ascii=False))
+            if result["counts"]["conflict"] or result["counts"]["failed"]:
+                raise SystemExit(1)
         elif args.action == "export":
             try:
                 rows = select_records(engine, "local-operator", ids=args.export_id, all_records=args.all_records)
