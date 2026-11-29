@@ -79,3 +79,15 @@ jobs:
       - run: python -m pip install -e '.[dev,browser]'
       - run: python -m playwright install --with-deps chromium webkit
       - run: python -m pytest -q tests/test_browser_workspace.py tests/test_private_workspace.py
+
+  native:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift --version && xcodebuild -version
+      - run: swift test --package-path native
+      - run: brew install xcodegen
+      - run: xcodegen generate
+        working-directory: native
+      - run: xcodebuild -project native/JavConnect.xcodeproj -scheme JavConnect -configuration Debug -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/javconnect-native-build" CODE_SIGNING_ALLOWED=NO build
