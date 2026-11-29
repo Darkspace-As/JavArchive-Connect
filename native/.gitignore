@@ -9,3 +9,6 @@ DerivedData/
 *.p12
 *.mobileprovision
 device-output/
+
+# Deterministically generated app icon; prepare-assets.sh recreates it.
+App/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png
