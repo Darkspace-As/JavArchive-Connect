@@ -84,7 +84,7 @@ struct KnowledgeView: View {
                 Section("Notion · 授权连接") {
                     Text(connected ? "已保存本机连接令牌（尚未验证远端）":"尚未配置")
                     SecureField("官方连接 API 令牌",text:$inputToken)
-                        .textInputAutocapitalization(.never).autocorrectionDisabled()
+                        .textInputAutocapitalization(.never).autocorrectionDisabled().disabled(busy)
                     Button("保存到 Keychain") {
                         do {
                             try ConnectionVault.save(inputToken)
@@ -121,6 +121,7 @@ struct KnowledgeView: View {
                 if !message.isEmpty { Text(message).foregroundStyle(.secondary) }
             }
             .navigationTitle("知识库")
+            .onDisappear { inputToken = "" }
             .onAppear {
                 model.open(); reload()
                 do { connected = try ConnectionVault.read() != nil }
@@ -184,6 +185,7 @@ struct KnowledgeView: View {
     }
     private func prepareShare() {
         clearShare()
+        guard shareURL == nil else { return }
         do {
             let dir = try ProtectedWorkspace.directory().appendingPathComponent("share-"+UUID().uuidString,isDirectory:true)
             try FileManager.default.createDirectory(at:dir,withIntermediateDirectories:true,attributes:[.protectionKey:FileProtectionType.complete])
