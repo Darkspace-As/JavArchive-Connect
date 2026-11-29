@@ -2,7 +2,7 @@ import Foundation
 import CSQLite
 
 public enum CatalogError: Error, Equatable {
-    case invalidRecord, invalidLimit, unsupportedSchema, storageUnavailable
+    case invalidRecord, invalidLimit, unsupportedSchema, storageUnavailable, invalidImport, conflict, notFound
 }
 
 public struct LocalRecord: Equatable, Identifiable {
@@ -44,6 +44,7 @@ public final class LocalCatalog {
         }
         do {
             guard sqlite3_busy_timeout(db, 5000) == SQLITE_OK else { throw CatalogError.storageUnavailable }
+            try execute("PRAGMA foreign_keys=ON")
             try execute("BEGIN IMMEDIATE")
             do {
                 let version = try integer("PRAGMA user_version")
@@ -57,12 +58,23 @@ public final class LocalCatalog {
                     try execute("PRAGMA application_id=1245922126")
                     try execute("PRAGMA user_version=1")
                 } else {
-                    guard version == 1, try integer("PRAGMA application_id") == 1245922126 else {
+                    guard (1...2).contains(version), try integer("PRAGMA application_id") == 1245922126 else {
                         throw CatalogError.unsupportedSchema
                     }
                     // Verify the expected projection can be prepared before exposing the store.
                     _ = try integer("SELECT count(*) FROM local_records")
                 }
+                if version < 2 {
+                    try execute("ALTER TABLE local_records ADD COLUMN favorite INTEGER NOT NULL DEFAULT 0 CHECK(favorite IN (0,1))")
+                    try execute("ALTER TABLE local_records ADD COLUMN status TEXT NOT NULL DEFAULT 'planned' CHECK(status IN ('planned','in_progress','completed','archived'))")
+                    try execute("ALTER TABLE local_records ADD COLUMN note TEXT NOT NULL DEFAULT ''")
+                    try execute("CREATE TABLE local_lists(id TEXT PRIMARY KEY, name TEXT NOT NULL)")
+                    try execute("CREATE TABLE local_list_items(list_id TEXT NOT NULL REFERENCES local_lists(id) ON DELETE CASCADE, source TEXT NOT NULL, external_id TEXT NOT NULL, PRIMARY KEY(list_id,source,external_id), FOREIGN KEY(source,external_id) REFERENCES local_records(source,external_id) ON DELETE CASCADE)")
+                    try execute("PRAGMA user_version=2")
+                }
+                _ = try integer("SELECT count(favorite)+count(status)+count(note) FROM local_records")
+                _ = try integer("SELECT count(*) FROM local_lists")
+                _ = try integer("SELECT count(*) FROM local_list_items")
                 try execute("COMMIT")
             } catch {
                 try? execute("ROLLBACK")
@@ -119,11 +131,35 @@ public final class LocalCatalog {
         return sqlite3_changes(db) == 1
     }
 
-    public func records(limit: Int = 50) throws -> [LocalRecord] {
-        guard (1...100).contains(limit) else { throw CatalogError.invalidLimit }
-        let statement = try prepare("SELECT source, external_id, title FROM local_records ORDER BY title, source, external_id LIMIT ?")
+    /// Explicit transaction: either all non-duplicate records are saved or none.
+    public func addBatch(_ records: [LocalRecord]) throws -> Int {
+        guard (1...100).contains(records.count),
+              Set(records.map(\.id)).count == records.count else { throw CatalogError.invalidImport }
+        try execute("BEGIN IMMEDIATE")
+        do {
+            var inserted = 0
+            for record in records {
+                if try add(record) { inserted += 1 }
+            }
+            try execute("COMMIT")
+            return inserted
+        } catch {
+            try? execute("ROLLBACK")
+            throw error
+        }
+    }
+
+    public func records(query: String = "", limit: Int = 50, offset: Int = 0) throws -> [LocalRecord] {
+        guard (1...100).contains(limit), (0...100000).contains(offset),
+              query.unicodeScalars.count <= 200, !query.contains("\0") else { throw CatalogError.invalidLimit }
+        let statement = try prepare("SELECT source, external_id, title FROM local_records WHERE (? = '' OR instr(lower(title), lower(?)) > 0 OR instr(lower(external_id), lower(?)) > 0) ORDER BY title, source, external_id LIMIT ? OFFSET ?")
         defer { sqlite3_finalize(statement) }
-        guard sqlite3_bind_int(statement, 1, Int32(limit)) == SQLITE_OK else { throw CatalogError.storageUnavailable }
+        let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        for index in 1...3 {
+            guard term.withCString({ sqlite3_bind_text(statement, Int32(index), $0, -1, Self.transient) }) == SQLITE_OK else { throw CatalogError.storageUnavailable }
+        }
+        guard sqlite3_bind_int(statement, 4, Int32(limit)) == SQLITE_OK,
+              sqlite3_bind_int(statement, 5, Int32(offset)) == SQLITE_OK else { throw CatalogError.storageUnavailable }
         var result: [LocalRecord] = []
         while true {
             switch sqlite3_step(statement) {
@@ -138,6 +174,128 @@ public final class LocalCatalog {
                     values.append(value)
                 }
                 result.append(try LocalRecord(source: values[0], externalID: values[1], title: values[2]))
+            default: throw CatalogError.storageUnavailable
+            }
+        }
+    }
+}
+
+
+public enum RecordStatus: String, CaseIterable, Identifiable {
+    case planned, inProgress = "in_progress", completed, archived
+    public var id: String { rawValue }
+}
+public struct RecordState: Equatable {
+    public let favorite: Bool
+    public let status: RecordStatus
+    public let note: String
+}
+public struct LocalList: Identifiable, Equatable {
+    public let id: String
+    public let name: String
+}
+
+extension LocalCatalog {
+    private func bind(_ values: [String], to statement: OpaquePointer) throws {
+        for (index, value) in values.enumerated() {
+            guard value.withCString({ sqlite3_bind_text(statement, Int32(index+1), $0, -1, Self.transient) }) == SQLITE_OK else { throw CatalogError.storageUnavailable }
+        }
+    }
+
+    private func string(_ statement: OpaquePointer, _ index: Int32) throws -> String {
+        guard let pointer = sqlite3_column_text(statement, index),
+              let value = String(validatingCString: UnsafeRawPointer(pointer).assumingMemoryBound(to: CChar.self)) else {
+            throw CatalogError.storageUnavailable
+        }
+        return value
+    }
+
+    private func update(_ sql: String, _ values: [String]) throws -> Int {
+        let stmt = try prepare(sql)
+        defer { sqlite3_finalize(stmt) }
+        try bind(values, to: stmt)
+        guard sqlite3_step(stmt) == SQLITE_DONE else { throw CatalogError.storageUnavailable }
+        return Int(sqlite3_changes(db))
+    }
+
+    public func state(for record: LocalRecord) throws -> RecordState {
+        let stmt = try prepare("SELECT favorite,status,note FROM local_records WHERE source=? AND external_id=?")
+        defer { sqlite3_finalize(stmt) }
+        try bind([record.source,record.externalID], to: stmt)
+        let result = sqlite3_step(stmt)
+        if result == SQLITE_DONE { throw CatalogError.notFound }
+        guard result == SQLITE_ROW, let status = RecordStatus(rawValue: try string(stmt, 1)) else { throw CatalogError.storageUnavailable }
+        return RecordState(favorite: sqlite3_column_int(stmt,0) == 1, status: status, note: try string(stmt,2))
+    }
+
+    public func setFavorite(_ record: LocalRecord, enabled: Bool) throws {
+        guard try update("UPDATE local_records SET favorite=? WHERE source=? AND external_id=?", [enabled ? "1":"0",record.source,record.externalID]) == 1 else { throw CatalogError.notFound }
+    }
+
+    public func setStatus(_ record: LocalRecord, status: RecordStatus) throws {
+        guard try update("UPDATE local_records SET status=? WHERE source=? AND external_id=?", [status.rawValue,record.source,record.externalID]) == 1 else { throw CatalogError.notFound }
+    }
+
+    public func setNote(_ record: LocalRecord, note: String, expected: String) throws {
+        guard note.unicodeScalars.count <= 4000, expected.unicodeScalars.count <= 4000,
+              !note.contains("\0"), !expected.contains("\0") else { throw CatalogError.invalidRecord }
+        guard try update("UPDATE local_records SET note=? WHERE source=? AND external_id=? AND note=?", [note,record.source,record.externalID,expected]) == 1 else { throw CatalogError.conflict }
+    }
+
+    public func createList(name: String) throws -> LocalList {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, trimmed.unicodeScalars.count <= 100, !trimmed.contains("\0") else { throw CatalogError.invalidRecord }
+        let list = LocalList(id: UUID().uuidString, name: trimmed)
+        _ = try update("INSERT INTO local_lists(id,name) VALUES (?,?)", [list.id,list.name])
+        return list
+    }
+
+    public func lists(limit: Int = 100, offset: Int = 0) throws -> [LocalList] {
+        guard (1...100).contains(limit), (0...100000).contains(offset) else { throw CatalogError.invalidLimit }
+        let stmt = try prepare("SELECT id,name FROM local_lists ORDER BY name,id LIMIT ? OFFSET ?")
+        defer { sqlite3_finalize(stmt) }
+        guard sqlite3_bind_int(stmt,1,Int32(limit)) == SQLITE_OK, sqlite3_bind_int(stmt,2,Int32(offset)) == SQLITE_OK else { throw CatalogError.storageUnavailable }
+        var result: [LocalList] = []
+        while true {
+            switch sqlite3_step(stmt) {
+            case SQLITE_DONE: return result
+            case SQLITE_ROW: result.append(LocalList(id:try string(stmt,0),name:try string(stmt,1)))
+            default: throw CatalogError.storageUnavailable
+            }
+        }
+    }
+
+    public func addToList(_ record: LocalRecord, list: LocalList) throws {
+        _ = try update("INSERT INTO local_list_items(list_id,source,external_id) VALUES (?,?,?) ON CONFLICT DO NOTHING", [list.id,record.source,record.externalID])
+    }
+
+    public func removeFromList(_ record: LocalRecord, list: LocalList) throws {
+        _ = try update("DELETE FROM local_list_items WHERE list_id=? AND source=? AND external_id=?", [list.id,record.source,record.externalID])
+    }
+
+    public func members(of list: LocalList, limit: Int = 100, offset: Int = 0) throws -> [LocalRecord] {
+        try filteredRecords(listID:list.id, favoriteOnly:false, limit:limit, offset:offset)
+    }
+
+    public func favorites(limit: Int = 100, offset: Int = 0) throws -> [LocalRecord] {
+        try filteredRecords(listID:nil, favoriteOnly:true, limit:limit, offset:offset)
+    }
+
+    private func filteredRecords(listID: String?, favoriteOnly: Bool, limit: Int, offset: Int) throws -> [LocalRecord] {
+        guard (1...100).contains(limit), (0...100000).contains(offset) else { throw CatalogError.invalidLimit }
+        let sql = favoriteOnly
+            ? "SELECT source,external_id,title FROM local_records WHERE favorite=1 ORDER BY title,source,external_id LIMIT ? OFFSET ?"
+            : "SELECT r.source,r.external_id,r.title FROM local_records r JOIN local_list_items i ON r.source=i.source AND r.external_id=i.external_id WHERE i.list_id=? ORDER BY r.title,r.source,r.external_id LIMIT ? OFFSET ?"
+        let stmt = try prepare(sql)
+        defer { sqlite3_finalize(stmt) }
+        var index: Int32 = 1
+        if let listID { try bind([listID],to:stmt); index = 2 }
+        guard sqlite3_bind_int(stmt,index,Int32(limit)) == SQLITE_OK, sqlite3_bind_int(stmt,index+1,Int32(offset)) == SQLITE_OK else { throw CatalogError.storageUnavailable }
+        var result: [LocalRecord] = []
+        while true {
+            switch sqlite3_step(stmt) {
+            case SQLITE_DONE: return result
+            case SQLITE_ROW: result.append(try LocalRecord(source:string(stmt,0),externalID:string(stmt,1),title:string(stmt,2)))
             default: throw CatalogError.storageUnavailable
             }
         }

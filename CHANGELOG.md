@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.10.4 — Combined native knowledge delivery and device protection
+
+- Add compact MD/JSON/CSV rendering, file exporter and explicit share file, official Notion connection token stored in device-only Keychain, authorized page selection and confirmed create-only delivery with protected local claim, complete file protection and mock tests. Public OAuth login, PDF, cross-device idempotency and physical device testing remain pending. Previous CI #428 reported five failures and queued native at initial check; logs unavailable. Main unchanged; combined CI pending.
+
+## 0.10.2 — Native local personal library
+
+- v0.10.1 CI #404: native, SQLite and wheel jobs passed; PostgreSQL and browser failed, including retry; logs returned HTTP 404. Main unchanged. Add transactional native schema v2 migration, favorite/status, optimistic note update, lists/membership, personal SwiftUI views and migration tests. No external authorization or signed IPA. Combined candidate CI pending.
+
+## 0.10.1 — Native local library and explicit compact import
+
+- v0.10.0 CI #387 passed all six jobs; PR #14 merged. Add SwiftUI local library, literal bounded search, paging, details and compact JSON preview with atomic explicit save and duplicate preservation. Add Swift core tests. New CI pending; no device run, signed IPA, external source, credentials or full database migration.
+
 ## 0.10.0 — Native iOS foundation
 
 - v0.9.6 CI #363 passed all five jobs; PR #13 merged. Add independent Swift package, versioned SQLite schema, explicit synthetic sample storage, SwiftUI home/settings, XcodeGen project specification and macOS Swift/iOS simulator build job. New CI pending. No signed IPA, device run, cross-client migration, or external service authorization.

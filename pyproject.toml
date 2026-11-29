@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "javarchive-connect"
-version = "0.10.0"
+version = "0.10.4"
 description = "Independent privacy-first metadata archive foundation"
 requires-python = ">=3.12"
 dependencies = ["SQLAlchemy>=2.0,<2.1", "alembic>=1.14,<2", "cryptography>=46,<50"]
