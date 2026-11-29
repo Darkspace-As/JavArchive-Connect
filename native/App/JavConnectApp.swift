@@ -83,15 +83,19 @@ struct RootView: View {
             NavigationStack {
                 List {
                     Section("应用") {
-                        LabeledContent("版本", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.14.0")
+                        LabeledContent("版本", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.15.0")
                         LabeledContent("存储", value: "独立本地 SQLite")
                     }
-                    Section("显示与隐私") {
+                    Section("外观") {
+                        NavigationLink { AppIconPickerView() } label: { Label("应用图标", systemImage: "app.badge") }
+
                         Picker("外观", selection: $appearance) {
                             Text("跟随系统").tag("system")
                             Text("浅色").tag("light")
                             Text("深色").tag("dark")
                         }
+                    }
+                    Section("隐私") {
                         Toggle("离开应用时遮挡内容", isOn: $privacyCover)
                         Text("仅为界面遮挡，不是身份验证，也不能保证系统截图被阻止。").font(.caption)
                     }
@@ -102,6 +106,7 @@ struct RootView: View {
                 }.navigationTitle("设置")
             }.tabItem { Label("设置", systemImage: "gearshape") }.tag(4)
         }
+        .tint(Color.accentColor)
         .preferredColorScheme(appearance == "light" ? .light : appearance == "dark" ? .dark : nil)
         .overlay {
             if privacyCover && phase != .active {
