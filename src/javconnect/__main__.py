@@ -90,7 +90,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["serve", "migrate", "seed-demo", "account-key-init", "account-demo", "accounts", "account-disconnect", "collection-import", "collection-create", "collections", "collection-items", "collection-remove", "library", "favorite", "record-status", "follow", "follows", "sync-preview", "sync-stage", "sync-history", "sync-resolve", "title-edit", "title-unlock", "export", "note", "note-set", "catalog-import", "collection-add", "collection-rename", "doctor", "backup", "backup-verify", "backup-restore"], nargs="?", default="serve")
+    parser.add_argument("action", choices=["serve", "migrate", "seed-demo", "account-key-init", "account-demo", "accounts", "account-disconnect", "collection-import", "collection-create", "collections", "collection-items", "collection-remove", "library", "favorite", "record-status", "follow", "follows", "sync-preview", "sync-stage", "sync-history", "sync-resolve", "title-edit", "title-unlock", "export", "note", "note-set", "catalog-import", "collection-add", "collection-rename", "doctor", "backup", "backup-verify", "backup-restore", "desktop", "sync-run"], nargs="?", default="serve")
     parser.add_argument("--demo-provider", action="store_true", help="Enable synthetic demo only")
     parser.add_argument("--account-id", help="Local account ID to disconnect")
     parser.add_argument("--demo-subject", default="example", help="Synthetic account name only")
@@ -121,7 +121,11 @@ def main():
     parser.add_argument("--favorite-only", action="store_true")
     parser.add_argument("--limit", type=int, default=100)
     parser.add_argument("--offset", type=int, default=0)
+    parser.add_argument("--receipt-dir", type=Path)
+    parser.add_argument("--render-preview", action="store_true", help="Render export in memory before writing")
     args = parser.parse_args()
+    if args.action == "sync-run" and (args.file is None or args.save != (args.receipt_dir is not None)):
+        parser.error("sync-run requires --file; staging requires --save and --receipt-dir")
     if args.action in {"backup-verify", "backup-restore"}:
         if args.file is None:
             parser.error("Backup file required via --file")
@@ -265,14 +269,27 @@ def main():
         elif args.action == "seed-demo":
             store.save((Record("fixture", "DEMO-001", "Synthetic museum catalog example"),),
                        policy=StoragePolicy.SAVE, guest_visible=True)
+        elif args.action == "desktop":
+            try:
+                from javconnect.desktop import launch
+                launch(engine)
+            except ImportError:
+                raise SystemExit("Desktop requires Tkinter and a graphical environment") from None
+        elif args.action == "sync-run":
+            from javconnect.local_tasks import run_snapshot
+            print(json.dumps(run_snapshot(engine, "local-operator", args.file, stage=args.save,
+                                          receipt_dir=args.receipt_dir), ensure_ascii=False))
         elif args.action == "export":
             try:
                 rows = select_records(engine, "local-operator", ids=args.export_id, all_records=args.all_records)
-                if args.write:
+                summary = {"count": len(rows), "format": args.format,
+                           "template": args.template, "written": args.write}
+                if args.write or args.render_preview:
                     data = render(rows, args.format, template=args.template, font_path=args.font)
-                    write_new(args.output, data, args.format)
-                print(json.dumps({"count": len(rows), "format": args.format,
-                                  "template": args.template, "written": args.write}))
+                    summary["bytes"] = len(data)
+                    if args.write:
+                        write_new(args.output, data, args.format)
+                print(json.dumps(summary))
             except (ValueError, OSError, ImportError, sa.exc.SQLAlchemyError):
                 raise SystemExit("Export failed: check selection, existing catalog, destination or PDF support") from None
         elif args.action in sync_actions:

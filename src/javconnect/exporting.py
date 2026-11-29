@@ -78,6 +78,10 @@ def _pdf(rows, fields, font_path):
     doc = canvas.Canvas(out, pagesize=A4, invariant=1)
     doc.setTitle("Catalog export")
     width, height = A4
+    page = 1
+    def footer():
+        doc.setFont("Helvetica", 9)
+        doc.drawRightString(width - 48, 25, f"Page {page}")
     y = height - 48
     for line, size in lines:
         line = line.replace("\r", " ").replace("\t", " ")
@@ -90,11 +94,14 @@ def _pdf(rows, fields, font_path):
                     chunks[-1] += c
             for chunk in chunks:
                 if y < 48:
+                    footer()
                     doc.showPage()
+                    page += 1
                     y = height - 48
                 doc.setFont(font, size)
                 doc.drawString(48, y, chunk)
                 y -= size + 5
+    footer()
     doc.save()
     return out.getvalue()
 

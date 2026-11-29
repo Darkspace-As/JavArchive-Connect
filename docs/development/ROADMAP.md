@@ -11,6 +11,9 @@
 | 0.6.0 | MD, PDF, JSON, CSV and templates |
 | 0.6.1 | Local acceptance, schema diagnostics, backup, wheel installation |
 | 0.6.2 | Local backup verification and non-destructive recovery |
+| 0.6.3 | Optional local private desktop workspace |
+| 0.6.4 | Offline snapshot run receipts and explicit retry |
+| 0.6.5 | Rendered export preview and PDF page numbering |
 | 0.7.0 | Obsidian, Notion and optional WebDAV |
 | 0.8.0 | JavArchive integration and compatibility |
 | 0.9.0 | Independent Web/PWA |
@@ -28,3 +31,5 @@ First review CI run 46235807092 passed all three jobs. Second review adds local 
 Second review CI run 46236146258 succeeded. v0.6.1 adds maintenance and installation acceptance; revised CI pending. External authorization and actual device validation remain separate gates.
 
 v0.6.1 CI run 46236639460 passed all four jobs and PR #1 was merged. v0.6.2 recovery validation pending CI; external interfaces remain unverified.
+
+v0.6.2 CI run 46237331159 passed all four jobs; PR #2 merged. 0.6.3–0.6.5 are one candidate at version 0.6.5; CI pending. Tk desktop requires graphical OS; no native iOS or real external provider acceptance.

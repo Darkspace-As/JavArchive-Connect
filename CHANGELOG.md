@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.5 — Combined local workspace (0.6.3–0.6.5)
+
+- 0.6.2 CI run 46237331159 passed all four jobs and PR #2 merged. Optional local Tk desktop, explicit offline sync receipts and safe re-run, note compare-and-set, export render preview and PDF page numbers. New CI pending; no remote source, native iOS or graphical device acceptance.
+
 ## 0.6.2 — Non-destructive local recovery
 
 - v0.6.1 CI run 46236639460 passed all four jobs; PR #1 merged. Add read-only SQLite backup verification, schema/foreign-key checks, explicit restore to a new file and regression tests. New CI pending.

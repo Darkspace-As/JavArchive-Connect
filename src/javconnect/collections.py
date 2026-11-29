@@ -242,15 +242,20 @@ class CollectionService:
                 personal.c.owner == self.owner, personal.c.record_id == uid))
             return value if value is not None else ""
 
-    def set_note(self, uid, note):
+    def set_note(self, uid, note, *, expected=None):
         """Explicit local edit, isolated per owner; never change source metadata."""
-        if not valid_text(note, 10000, allow_empty=True):
+        if not valid_text(note, 10000, allow_empty=True) or (expected is not None and not valid_text(expected, 10000, allow_empty=True)):
             raise ValueError("Invalid note")
         with self.engine.begin() as conn:
             if not self._allowed(conn, uid):
                 raise ValueError("Record unavailable")
-            conn.execute(self.insert(personal).values(owner=self.owner, record_id=uid, note=note)
-                         .on_conflict_do_update(index_elements=["owner", "record_id"], set_={"note": note}))
+            conn.execute(self.insert(personal).values(owner=self.owner, record_id=uid, note="")
+                         .on_conflict_do_nothing(index_elements=["owner", "record_id"]))
+            stmt = personal.update().where(personal.c.owner == self.owner, personal.c.record_id == uid)
+            if expected is not None:
+                stmt = stmt.where(personal.c.note == expected)
+            if conn.execute(stmt.values(note=note).returning(personal.c.record_id)).scalar_one_or_none() is None:
+                raise ValueError("Note changed since preview")
 
     def follow(self, source, external_id, label, *, enabled=True):
         Record(source, external_id, label)
