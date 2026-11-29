@@ -1,5 +1,5 @@
 """Independent offline SDK contracts."""
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Protocol
 
@@ -59,3 +59,27 @@ class SearchProvider(Protocol):
     """Read-only bounded contract for trusted non-explicit metadata."""
     def search(self, query: SearchQuery) -> tuple[Record, ...]:
         """Return a bounded batch; no persistence or authentication implied."""
+
+
+@dataclass(frozen=True, slots=True)
+class AccountGrant:
+    """Result of a permitted authorization flow, never a password or cookie."""
+    provider: str
+    subject: str
+    expires_at: int
+    access_token: bytes = field(repr=False)
+
+    def __post_init__(self):
+        for value, limit in ((self.provider, 80), (self.subject, 200)):
+            if not isinstance(value, str) or not value.strip() or len(value) > limit:
+                raise ValueError("Invalid account identity")
+        if type(self.expires_at) is not int or not 0 < self.expires_at < 2**63:
+            raise ValueError("Invalid expiration")
+        if not isinstance(self.access_token, bytes) or not 1 <= len(self.access_token) <= 8192:
+            raise ValueError("Invalid grant")
+
+
+class AccountProvider(Protocol):
+    """Contract only: implementations require separate source authorization review."""
+    def complete_authorization(self, response: bytes) -> AccountGrant:
+        """Validate the provider-authorized response and return a bounded grant."""
