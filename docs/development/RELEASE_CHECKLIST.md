@@ -3,7 +3,8 @@
 ## 当前基线
 
 - [x] Stage 7 PR [#35](https://github.com/Darkspace-As/JavArchive-Connect/pull/35) 已合入 main，合并提交 `a8beb8433a689a34849f8e940697ccbccada7fd3`。
-- [x] Stage 7 合并后 main CI [run 46311928546](https://github.com/Darkspace-As/JavArchive-Connect/actions/runs/46311928546) 成功；PR 检查通过，Python 回归为 97 passed、4 skipped。
+- [x] Stage 7 合并后 main CI [run 46311928546](https://github.com/Darkspace-As/JavArchive-Connect/actions/runs/46311928546) 成功；PR 检查通过。
+- [x] Stage 8 版本统一后本地运行 `python3 -m pytest -q`：97 passed、4 skipped（2026-11-30）；这是本地回归结果，不是 GitHub CI 结论。
 - [ ] 签名 iPhone/iPad 真机安装和运行：用户选择暂时跳过，仍待测；不得以模拟器、IPA 构建或自动化测试替代。
 - [ ] 已核验且获准的在线数据来源、游客权限和媒体播放权限：目前没有；不访问 JavDB，不把模拟数据当在线数据。
 

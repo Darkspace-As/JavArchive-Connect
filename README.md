@@ -21,17 +21,18 @@ JavArchive Connect（应用名称 **JavConnect**）是独立运行的资料归�
 
 项目采用本地优先设计：私人数据默认保存在本机；iOS 在线目录不以本地或合成示例冒充远端结果；导入、保存及对外写入须由用户明确选择。Python 本机工作台的 `seed-demo` 是独立的可选演示数据，不是在线来源。
 
-> **阶段四至七已合入 main（截至 2026-11-30）：** PR [#31](https://github.com/Darkspace-As/JavArchive-Connect/pull/31) 完成通用在线搜索、筛选、分页和详情绑定；PR [#32](https://github.com/Darkspace-As/JavArchive-Connect/pull/32) 增加按来源能力门控的足迹、排行、热评及播放器；PR [#33](https://github.com/Darkspace-As/JavArchive-Connect/pull/33) 与 [#34](https://github.com/Darkspace-As/JavArchive-Connect/pull/34) 完成账号边界和文档；PR [#35](https://github.com/Darkspace-As/JavArchive-Connect/pull/35) 完成自动化测试阶段。Stage 7 PR 检查通过，合并后的 [main CI run 46311928546](https://github.com/Darkspace-As/JavArchive-Connect/actions/runs/46311928546) 成功；Python 回归为 97 passed、4 skipped。用户选择跳过签名真机验收，因此真机安装与运行仍待测，不能视为已通过。
+> **阶段四至七已合入 main（截至 2026-11-30）：** PR [#31](https://github.com/Darkspace-As/JavArchive-Connect/pull/31) 完成通用在线搜索、筛选、分页和详情绑定；PR [#32](https://github.com/Darkspace-As/JavArchive-Connect/pull/32) 增加按来源能力门控的足迹、排行、热评及播放器；PR [#33](https://github.com/Darkspace-As/JavArchive-Connect/pull/33) 与 [#34](https://github.com/Darkspace-As/JavArchive-Connect/pull/34) 完成账号边界和文档；PR [#35](https://github.com/Darkspace-As/JavArchive-Connect/pull/35) 完成自动化测试阶段。Stage 7 PR 检查通过，合并后的 [main CI run 46311928546](https://github.com/Darkspace-As/JavArchive-Connect/actions/runs/46311928546) 成功；此前本地 Python 回归为 97 passed、4 skipped。用户选择跳过签名真机验收，因此真机安装与运行仍待测，不能视为已通过。
 
-> **阶段八版本候选：** 新候选统一为 `0.21.0`，iOS build 为 `10`。Preview 发行会在 main CI、未签名 ARM64 IPA 与 Python wheel 均核验后，按具体载荷人工审核发布；现有自动发行工作流只针对已存在的历史 `v0.13.0`，不会自动创建 `v0.21.0`。当前没有已核验/获准的实时数据来源；本轮不访问 JavDB。
+> **阶段八版本候选：** [PR #36](https://github.com/Darkspace-As/JavArchive-Connect/pull/36) 准备 `0.21.0`，iOS build 为 `10`。本次版本统一后的本地 `python3 -m pytest -q` 为 97 passed、4 skipped；这是本地回归，不代替 PR/main CI。Preview 发行会在 main CI、未签名 ARM64 IPA 与 Python wheel 均核验后，按具体载荷人工审核发布；现有自动发行工作流只针对已存在的历史 `v0.13.0`，不会自动创建 `v0.21.0`。当前没有已核验/获准的实时数据来源；本轮不访问 JavDB。
 
 ## 下载与版本
 
 | 获取渠道 | 当前版本 / 内容 | 状态 |
 | --- | --- | --- |
-| [GitHub Releases](https://github.com/Darkspace-As/JavArchive-Connect/releases) | 当前预发行版与历史版本（以发布页为准） | 查看每个版本的正文、来源提交及附件 |
+| [GitHub Releases](https://github.com/Darkspace-As/JavArchive-Connect/releases) | 已创建的预发行版和历史版本 | 当前公开版本、正文与附件以发布页实际内容为准 |
 | [iOS Device Package 工作流](https://github.com/Darkspace-As/JavArchive-Connect/actions/workflows/ios-device.yml) | main 上手动生成的未签名 ARM64 IPA | 临时 Actions artifact，通常保留 7 天 |
-| [main 源码](https://github.com/Darkspace-As/JavArchive-Connect/tree/main) | 阶段七自动化验收已合并；阶段八候选统一为 v0.21.0 | 当前开发代码 |
+| [main 源码](https://github.com/Darkspace-As/JavArchive-Connect/tree/main) | 已合入 main 的当前源码 | 仅代表已合并代码 |
+| [Stage 8 PR #36](https://github.com/Darkspace-As/JavArchive-Connect/pull/36) | v0.21.0 Preview 版本候选 | PR 页面显示验收与合并状态；是否公开发行以 Releases 页面为准 |
 | [构建与安装文档](docs/architecture/ios-installation.md) | iOS 17+ / iPadOS 17+，合法签名环境 | 设备验收待完成 |
 
 Actions 附件不是 Release 文件。GitHub 移动客户端可能不显示 Artifacts，需在浏览器登录 GitHub 后打开运行记录。构建附件通常是 ZIP 容器，按安装文档查看构建信息和校验值；附件过期后需重新构建。项目只生成未签名设备包，不提供已签名的安装包，尚未上架 App Store 或 TestFlight。
