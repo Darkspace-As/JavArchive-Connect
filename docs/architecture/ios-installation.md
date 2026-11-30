@@ -2,15 +2,11 @@
 
 JavConnect 原生应用支持 iOS / iPadOS 17 及以上版本。设备构建会生成 **未签名** 的 ARM64 IPA；它用于后续由设备所有者自行签名和安装，不是可直接安装的 App Store、TestFlight 或已签名安装包。
 
-## 已验证的 GitHub Actions 构建
+## 历史主分支设备构建记录
 
-主分支提交 `473fbbe8e9b20ba7c7f8445ba0c42b41836c8cd4` 的 [iOS Device Package 构建记录（run 46271272366）](https://github.com/Darkspace-As/JavArchive-Connect/actions/runs/46271272366) 已成功生成设备包。该次运行上传的 artifact 名称为：
+Stage 7 的 main 提交 `a8beb8433a689a34849f8e940697ccbccada7fd3` 已成功构建过 `0.20.0` 设备候选；其 `BUILD-INFO.txt` 记录 build `9`、`iPhoneOS`、`arm64` 和 `unsigned`。这是历史基线包，不是 Stage 8 的 `0.21.0` 候选。查看当前构建请打开 [iOS Device Package 工作流](https://github.com/Darkspace-As/JavArchive-Connect/actions/workflows/ios-device.yml)。
 
-```text
-JavConnect-unsigned-device-473fbbe8e9b20ba7c7f8445ba0c42b41836c8cd4
-```
-
-解开下载的 artifact ZIP 后，里面包括 `JavConnect-0.20.0-unsigned-arm64.ipa`、`SHA256SUMS.txt` 和 `BUILD-INFO.txt`。artifact 保留 7 天；下载需要登录 GitHub 并拥有此仓库的读取权限。GitHub Release 没有因此创建。artifact 过期后，可按下方步骤重新触发构建。
+工作流上传的 artifact 命名为 `JavConnect-unsigned-device-<提交 SHA>`；解压后包含版本化 IPA、`SHA256SUMS.txt` 和 `BUILD-INFO.txt`。artifact 通常保留 7 天；下载需要登录 GitHub 并拥有此仓库的读取权限。Actions artifact 不等于 GitHub Release，历史版本也不能替代新候选的重新构建。artifact 过期后，可按下方步骤重新触发构建。
 
 ## 手动触发和下载
 
@@ -48,10 +44,10 @@ bash native/scripts/build-device-ipa.sh ./device-output
 
 ## 安装后的基础使用
 
-JavConnect 的 iOS 原生资料库保存在本机应用沙盒，和项目的 Python、Web 数据库分开，不会自动跨端同步。首次打开后可在首页浏览本地记录和只读合成示例；示例不会自动写入私人资料库。用户可手动添加有权保存的普通资料，在详情中管理收藏、状态与笔记，并使用搜索、分类、清单和筛选整理内容。知识库页面可按应用内提供的选项导出资料；设置中的备份与恢复用于本机私人数据迁移。
+JavConnect 的 iOS 原生资料库保存在本机应用沙盒，和项目的 Python、Web 数据库分开，不会自动跨端同步。首次打开后默认进入访客首页；没有已核验且允许访问的数据来源时，首页显示真实的来源不可用状态，不显示本地记录或合成示例来冒充在线数据。本地栏目用于管理私人资料；用户可手动添加有权保存的普通资料，并在详情中管理收藏、状态与笔记，使用搜索、分类、清单和筛选整理内容。知识库页面可按应用内提供的选项导出资料；设置中的备份与恢复用于本机私人数据迁移。
 
 备份文件是**未加密 JSON**，应只保存到可信私人位置。恢复前会验证备份；为避免覆盖资料，只允许恢复到没有记录和清单的空库。备份不等同于跨设备同步，也不包含账号凭证。
 
 ## 验收边界
 
-上述成功记录证明该提交通过了 iPhoneOS ARM64 未签名 IPA 的构建和脚本校验，不证明签名成功、已安装到实体设备、功能已在真机验收，也不代表发布了 GitHub Release、TestFlight 或 App Store 版本。请在签名后自行验证目标设备上的安装与所需功能。
+自动化成功记录证明相应提交通过了 iPhoneOS ARM64 未签名 IPA 的构建和脚本校验，不证明签名成功、已安装到实体设备或功能已在真机验收，也不代表发布了 GitHub Release、TestFlight 或 App Store 版本。Stage 7 真机签名安装按用户选择暂时跳过，仍待测。请在签名后自行验证目标设备上的安装与所需功能。

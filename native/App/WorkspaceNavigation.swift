@@ -133,7 +133,7 @@ struct HierarchicalSettings: View {
                     NavigationLink {
                         List {
                             LabeledContent("应用", value: "JavConnect")
-                            LabeledContent("版本", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.20.0")
+                            LabeledContent("版本", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.21.0")
                             Text("Independent · Local-first · Privacy-first")
                                 .font(.footnote).foregroundStyle(.secondary)
                         }.navigationTitle("关于").navigationBarTitleDisplayMode(.inline)

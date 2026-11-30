@@ -1,18 +1,26 @@
 # Changelog
 
-## Unreleased — Guest-first home layout
+## Historical candidate notes (not released)
+
+### Guest-first home layout candidate (unreleased)
 
 - Move optional connection management out of the first screen, keep default guest preview visible without credentials, refine header and shortcut layout, and update UI regression tests. Existing synthetic data remains labeled; no new remote data or authentication behavior. CI and device verification pending.
 
-## Unreleased — Native three-tab navigation candidate
+### Native three-tab navigation candidate (unreleased)
 
 - Restore the original optional provider entry and connection management under the home tabs, with local-only credential status. Preserve the existing API behavior; no automatic requests or live validation.
 
 - Reorganize iOS navigation into Home, Local and Settings, group local tools, introduce nested settings and a three-column synthetic preview layout. Update UI test paths; Xcode and device verification pending. No database or network protocol changes.
 
-## Unreleased — Private catalog + JavDB API integration candidate
+### Private catalog + JavDB API integration candidate (unreleased)
 
 - Keep the AVPlay-inspired synthetic local catalog separate, and add an opt-in native JavDB account/API adapter based on the unofficial `javdb-cli` v0.8.5 reference: login, device-only Keychain token, manual token check, read-only search/details/single-page reviews/rankings, and explicit local save. Passwords are transient; no CLI auth.json, third-party mirror, cross-site redirect, media assets, magnets, playback, downloads, or account mutations. Upstream permission and protocol stability remain unverified by the owner; no live JavDB request, native Xcode/Simulator CI, device acceptance, merge or release has been performed.
+
+## 0.21.0 — Preview release candidate (2026-11-30)
+
+- Align the iOS app, Python project and SDK at version `0.21.0`; set the iOS build number to `10`.
+- Refresh release and acceptance documentation for the merged Stage 7 baseline and Stage 8 Preview process. Signed physical-device installation remains pending at the owner's request; this is not a stable `1.0.0` acceptance.
+- No online provider has been verified or authorized. This release work makes no JavDB or other external catalog requests and does not represent a live-source validation.
 
 ## 0.20.0 — Consolidated local product experience candidate
 
