@@ -11,7 +11,7 @@
 ## v0.21.0 Preview 发布门槛
 
 - [ ] iOS、Python 项目和 Python SDK 均为 `0.21.0`；iOS build 为 `10`；包名、BUILD-INFO 和发布标签一致。
-- [ ] Stage 8 PR 指向 main；PR CI、iOS Simulator UI、未签名 ARM64 设备包工作流全部通过。
+- [x] PR [#36](https://github.com/Darkspace-As/JavArchive-Connect/pull/36) 的候选提交 `c1624a1` 已通过 CI [run 46330446595](https://github.com/Darkspace-As/JavArchive-Connect/actions/runs/46330446595)、Simulator UI [run 46330446520](https://github.com/Darkspace-As/JavArchive-Connect/actions/runs/46330446520) 和设备包 [run 46330446523](https://github.com/Darkspace-As/JavArchive-Connect/actions/runs/46330446523)。如 PR 继续更新，合并前最终 head 仍须通过相同检查。
 - [ ] 合并后，以待发行的 main 提交通过 main CI；从该确切 main 提交手动构建未签名 ARM64 IPA。
 - [ ] 核实 `BUILD-INFO.txt` 中源码提交、版本、build、`iPhoneOS`、`arm64` 和 `unsigned`；校验 IPA ZIP、架构、Mach-O 平台、九款图标资源，以及不存在签名描述文件和 `_CodeSignature`。
 - [ ] 构建 Python wheel；校验 wheel 可安装及 CLI smoke test；SHA256 清单覆盖 IPA 与 wheel，并逐项复核。
